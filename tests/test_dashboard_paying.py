@@ -30,6 +30,22 @@ class DashboardPaying(unittest.TestCase):
         self.assertIn("revoke all on function public.dashboard_paying(timestamptz) from public, anon, authenticated;", sql)
         self.assertIn("grant execute on function public.dashboard_paying(timestamptz) to service_role;", sql)
 
+    def test_cancellation_counts(self):
+        # Cancellation-rate tile (owner, 2026-11-28): who started Plus in the
+        # range, whose free month is over, and who ended before / after paying.
+        with open(os.path.join(ROOT, "db", "0080_dashboard_plus_cancellation.sql")) as f:
+            sql = f.read()
+        for key in ("'cx_started'", "'cx_decided'", "'cx_trial_cancelled'", "'cx_paid'", "'cx_paid_cancelled'"):
+            self.assertIn(key, sql)
+        # Still-in-trial people are not "decided": paid_since or ended only.
+        self.assertIn("where paid_since is not null or gone", sql)
+        self.assertIn("where paid_since is null and gone", sql)
+        # The earlier keys stay: the Plus customers tile reads them.
+        for key in ("'plus'", "'plus_new'", "'paying_now'", "'trialing'", "'ended'"):
+            self.assertIn(key, sql)
+        self.assertIn("revoke all on function public.dashboard_paying(timestamptz) from public, anon, authenticated;", sql)
+        self.assertIn("grant execute on function public.dashboard_paying(timestamptz) to service_role;", sql)
+
 
 if __name__ == "__main__":
     unittest.main()

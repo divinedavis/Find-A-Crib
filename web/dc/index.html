@@ -825,6 +825,14 @@
   .rs-sd { width: 26px; height: 26px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; background: var(--surface-3); color: var(--ink-2); }
   .rs-sd.ok { background: var(--ok-bg); color: var(--ok-ink); } .rs-sd.bad { background: var(--err-bg); color: var(--err-ink); }
   .rs-foot { font-size: 12.5px; color: var(--ink-2); margin: 12px 0 2px; }
+  .rs-details { display: inline-flex; align-items: center; gap: 2px; margin-top: 6px; padding: 5px 11px; border-radius: 99px; background: var(--surface-3); color: var(--blue); font-size: 12.5px; font-weight: 700; }
+  .rs-chev { display: inline-block; transition: transform .2s ease; line-height: 1; }
+  .rs-d-hide, .rs-item[open] .rs-d-show { display: none; }
+  .rs-item[open] .rs-d-hide { display: inline; }
+  .rs-item[open] .rs-chev { transform: rotate(180deg); }
+  .rs-hpd { animation: rs-open .18s ease; }
+  @keyframes rs-open { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .rs-hpd { animation: none; } .rs-chev { transition: none; } }
   .rs-foot a { color: var(--blue); }
   @media (max-width: 760px) {
     .viol-backdrop { align-items: flex-end; padding: 0; }
@@ -1412,7 +1420,12 @@
     aside.results {
       position: fixed; left: 0; right: 0; bottom: var(--ad-h, 0px); top: var(--header-h);
       border-left: none; border-top: none; z-index: 1400;
-      transform: translateY(110%); transition: transform .28s ease;
+      /* Closed, it slides past the screen's bottom edge by more than the
+         header and ad space: 110% of its own height fell short whenever the
+         ad space was reserved (the sheet is shorter by it), and its first
+         card peeked up under the map with no ad drawn over it (owner,
+         2026-11-29, "a view at the bottom of this screen that looks misplaced"). */
+      transform: translateY(calc(100% + var(--header-h) + var(--ad-h, 0px) + 40px)); transition: transform .28s ease;
       box-shadow: 0 -8px 24px rgba(0,0,0,0.18);
     }
     body.list-open aside.results { transform: translateY(0); }
@@ -4886,10 +4899,14 @@ function favActive() {
       const m = [x.novissueddate ? 'Issued ' + x.novissueddate.slice(0, 10) : '', x.apartment ? 'Apt ' + x.apartment : '', floorLabel(x.story), t.cite, cls ? 'Class ' + cls + (CLS_WORD[cls] ? ' — ' + CLS_WORD[cls] : '') : ''].filter(Boolean).join(' · ');
       return `<div class="rs-hpd-txt">${esc(t.body || 'No description on file.')}</div><div class="rs-meta">${esc(m)}</div>${violLastHtml(x)}`;
     }).join('');
-    return `<details class="rs-card rs-item"><summary><span class="rs-ico" aria-hidden="true">${p.icon}</span><span class="rs-txt"><span class="rs-t">${esc(p.title)}</span><span class="rs-meta">${esc(meta)}</span></span>${pill}</summary>
+    return `<details class="rs-card rs-item"><summary><span class="rs-ico" aria-hidden="true">${p.icon}</span><span class="rs-txt"><span class="rs-t">${esc(p.title)}</span><span class="rs-meta">${esc(meta)}</span>${RS_DETAILS}</span>${pill}</summary>
       <div class="rs-hpd"><div class="rs-hpd-head">HPD's wording</div>${hpd}</div></details>`;
   }
   const RS_YEAR_SHOWN = 4;
+  // Rows start closed; a visible Details toggle says they open (owner,
+  // 2026-11-29: "touch on a details button and it expands instead of showing
+  // all at once"). The whole row still toggles.
+  const RS_DETAILS = '<span class="rs-details"><span class="rs-d-show">Details</span><span class="rs-d-hide">Hide details</span> <span class="rs-chev" aria-hidden="true">⌄</span></span>';
   function violListHtml(rows) {
     if (!rows.length) {
       return `<div class="rs-card rs-hero"><span class="rs-hero-ico ok" aria-hidden="true">✓</span><span><span class="rs-h ok">Nothing open right now</span><span class="rs-meta">Everything HPD cited here has been closed or dismissed.</span></span></div>`;
@@ -4963,12 +4980,12 @@ function favActive() {
       const st = isOpen(r) ? rsPill('Open', 'bad') : (/DISMISS/i.test(r.currentstatus || '') ? rsPill('Dismissed', 'mute') : rsPill('Fixed', 'ok'));
       const meta = [r.apartment ? 'Apt ' + r.apartment : '', monYear(r.novissueddate)].filter(Boolean).join(' · ');
       const t = violText(r.novdescription);
-      return `<details class="rs-item"><summary><span class="rs-ico" aria-hidden="true">${p.icon}</span><span class="rs-txt"><span class="rs-t">${esc(p.title)}</span><span class="rs-meta">${esc(meta)}</span></span>${st}</summary>
+      return `<details class="rs-item"><summary><span class="rs-ico" aria-hidden="true">${p.icon}</span><span class="rs-txt"><span class="rs-t">${esc(p.title)}</span><span class="rs-meta">${esc(meta)}</span>${RS_DETAILS}</span>${st}</summary>
         <div class="rs-hpd"><div class="rs-hpd-head">HPD's wording</div><div class="rs-hpd-txt">${esc(t.body)}</div>${violLastHtml(r)}</div></details>`;
     }).join('');
     return `<div class="rs-card">${hero}<div class="rs-sep">${esc(note)}</div></div>
       <div class="rs-label">On record</div><div class="rs-card rs-list">${items}</div>
-      <div class="rs-foot">Tap a row for HPD's exact wording.</div>${rsSource('wvxf-dwi5')}`;
+      <div class="rs-foot">Tap Details for HPD's exact wording.</div>${rsSource('wvxf-dwi5')}`;
   }
   // Bedbugs: one row per filing year (a landlord re-files the same year), the
   // streak of clean years first.

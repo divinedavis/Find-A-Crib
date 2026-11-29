@@ -651,6 +651,10 @@ class Runner:
         self.ok('open violation' in vs['title'], f"violations sheet title should count open ones: {vs['title']!r}", j)
         self.ok((vs['years'] and vs['items'] and vs['hpd'] >= vs['items']) or vs['clean'], f'violations sheet should group by year with HPD wording behind each, or say nothing is open: {vs}', j)
         self.ok(not vs['shout'], f'violation titles should be plain words, not HPD capitals: {vs}', j)
+        # Rows start closed with a visible Details button that opens HPD's wording.
+        dt = page.evaluate("""(() => { const d = document.querySelector('#viol-body details.rs-item'); if (!d) return null;
+            const was = d.open; d.querySelector('summary').click(); return {was, btn: !!d.querySelector('.rs-details'), now: d.open}; })()""")
+        self.ok(dt is None or (not dt['was'] and dt['btn'] and dt['now']), f'violation rows should start closed and open from Details: {dt}', j)
         page.evaluate("document.querySelector('#viol-sheet .sheet-close')?.click()"); time.sleep(0.3)
         self.click(page, '#detail-sheet [data-detail="complaints"]'); self.sheet_loaded(page)
         self.ok(page.evaluate("!!document.querySelector('.viol-backdrop:not([hidden])')"), 'Complaints button did not open a sheet', j)
@@ -721,6 +725,10 @@ class Runner:
             # 2026-11-29: "a blue bar under the image").
             gap = page.evaluate("(() => { const c = document.querySelector('#building-card .street-photo-card'), v = c && c.querySelector('.apple-street-preview'); return c && v ? Math.round(c.getBoundingClientRect().bottom - v.getBoundingClientRect().bottom) : 0; })()")
             self.ok(abs(gap) <= 1, f'the pin card photo area should end where the street photo ends, not {gap}px below it', j)
+            # The closed results list must sit wholly below the screen, even with
+            # ad space reserved (owner, 2026-11-29: a card peeked under the map).
+            peek = page.evaluate("(() => { document.documentElement.style.setProperty('--ad-h', '100px'); const t = document.querySelector('aside.results').getBoundingClientRect().top; document.documentElement.style.removeProperty('--ad-h'); return [Math.round(t), innerHeight]; })()")
+            self.ok(peek[0] >= peek[1], f'the closed list should be off screen, top {peek[0]} vs screen {peek[1]}', j)
 
     def j_search_area(self, page, j, device):
         self.boot(page)

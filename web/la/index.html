@@ -778,6 +778,54 @@
   .viol-sub { font-size: 12.5px; color: var(--ink-2); margin-bottom: 10px; }
   .viol-body { overflow-y: auto; -webkit-overflow-scrolling: touch; min-height: 60px; border-top: 1px solid var(--line); }
   .viol-body .hpd-viol-note:first-child { border: none; }
+  /* Record sheets, plain-words look (owner, 2026-11-29): Violations as a
+     timeline by year, Pests / Bedbugs / Rats as an answer-first card. */
+  .rs-card { background: var(--surface-2); border-radius: 16px; padding: 12px 14px; margin: 10px 0 0; }
+  .rs-note, .rs-hero { display: flex; gap: 12px; align-items: center; font-size: 13px; color: var(--ink-2); line-height: 1.45; }
+  .rs-note b { color: var(--ink); }
+  .rs-hero-ico { width: 42px; height: 42px; border-radius: 13px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800; background: var(--surface-3); }
+  .rs-hero-ico.ok { background: var(--ok-bg); color: var(--ok-ink); } .rs-hero-ico.bad { background: var(--err-bg); color: var(--err-ink); }
+  .rs-h { display: block; font-size: 17px; font-weight: 800; letter-spacing: -.2px; color: var(--ink); }
+  .rs-h.ok { color: var(--ok-ink); } .rs-h.bad { color: var(--err-ink); }
+  .rs-meta { display: block; font-size: 12.5px; color: var(--ink-2); margin-top: 1px; }
+  .rs-sep { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; color: var(--ink-2); }
+  .rs-label { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); margin: 16px 0 0; }
+  .rs-list { padding: 2px 14px; }
+  .rs-row, .rs-item > summary { display: flex; gap: 12px; align-items: center; padding: 10px 0; }
+  .rs-list > .rs-row + .rs-row, .rs-list > .rs-item + .rs-item { border-top: 1px solid var(--line); }
+  .rs-item > summary { list-style: none; cursor: pointer; }
+  .rs-item > summary::-webkit-details-marker { display: none; }
+  .rs-card.rs-item { padding: 0 12px; margin-top: 8px; }
+  .rs-ico { width: 34px; height: 34px; border-radius: 11px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 17px; background: var(--surface-3); }
+  .rs-txt { flex: 1; min-width: 0; }
+  .rs-t { display: block; font-size: 14.5px; font-weight: 650; color: var(--ink); }
+  .rs-pill { flex: none; font-size: 11.5px; font-weight: 700; padding: 4px 9px; border-radius: 99px; background: var(--surface-3); color: var(--ink-2); white-space: nowrap; }
+  .rs-pill.bad { background: var(--err-bg); color: var(--err-ink); } .rs-pill.warn { background: var(--warn-bg); color: var(--warn-ink); }
+  .rs-pill.ok { background: var(--ok-bg); color: var(--ok-ink); }
+  .rs-pills { display: flex; gap: 8px; margin-top: 10px; }
+  .rs-hpd { padding: 0 0 12px 46px; font-size: 12px; color: var(--ink-2); }
+  .rs-hpd-head { font-weight: 700; text-transform: uppercase; letter-spacing: .05em; font-size: 10.5px; margin-bottom: 3px; }
+  .rs-hpd-txt { color: var(--ink); margin: 6px 0 2px; }
+  .rs-hpd .hpd-viol-last { margin-top: 2px; }
+  .rs-timeline { position: relative; margin-top: 14px; padding-left: 22px; }
+  .rs-timeline::before { content: ""; position: absolute; left: 5px; top: 6px; bottom: 6px; width: 2px; background: var(--line); }
+  .rs-year { position: relative; margin-bottom: 14px; }
+  .rs-dot { position: absolute; left: -22px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--ink-2); }
+  .rs-dot.bad { background: var(--err-ink); } .rs-dot.warn { background: var(--warn-ink); }
+  .rs-year-h { font-weight: 800; font-size: 15px; color: var(--ink); }
+  .rs-year-h span { font-weight: 600; font-size: 12.5px; color: var(--ink-2); }
+  .rs-more-btn { background: none; border: 0; padding: 8px 0 0; color: var(--blue); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
+  .rs-bars { display: flex; align-items: flex-end; gap: 6px; height: 64px; margin-top: 12px; }
+  .rs-bar { flex: 1; text-align: center; font-size: 10.5px; color: var(--ink-2); }
+  .rs-bar b { display: block; margin: 0 auto 4px; border-radius: 5px; background: var(--line); }
+  .rs-bar b.warn { background: var(--warn-ink); }
+  .rs-step { display: flex; gap: 12px; position: relative; padding-bottom: 12px; }
+  .rs-step:last-child { padding-bottom: 0; }
+  .rs-step:not(:last-child)::before { content: ""; position: absolute; left: 12px; top: 26px; bottom: 0; width: 2px; background: var(--line); }
+  .rs-sd { width: 26px; height: 26px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; background: var(--surface-3); color: var(--ink-2); }
+  .rs-sd.ok { background: var(--ok-bg); color: var(--ok-ink); } .rs-sd.bad { background: var(--err-bg); color: var(--err-ink); }
+  .rs-foot { font-size: 12.5px; color: var(--ink-2); margin: 12px 0 2px; }
+  .rs-foot a { color: var(--blue); }
   @media (max-width: 760px) {
     .viol-backdrop { align-items: flex-end; padding: 0; }
     .viol-panel { max-width: none; max-height: calc(var(--avail-h) * .85); border-radius: 16px 16px 0 0; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
@@ -4763,40 +4811,241 @@ function favActive() {
     return `<div class="hpd-viol-last">Last HPD action: ${esc(word)}${whenTxt ? ' · ' + esc(whenTxt) : ''}</div>`;
   }
 
-  function violRowHtml(r) {
-    const cls = (r.class || '').toUpperCase();
-    const chipCls = cls === 'C' ? 'bad' : (cls === 'B' ? 'warn' : '');
-    const when = (r.novissueddate || '').slice(0, 10);
-    const { cite, body } = violText(r.novdescription);
-    const meta = [
-      when ? 'Issued ' + when : '',
-      r.apartment ? 'Apt ' + r.apartment : '',
-      floorLabel(r.story),
-      cite,
-    ].filter(Boolean).join(' · ');
-    return `<div class="hpd-viol">
-      <div class="hpd-viol-head">
-        ${cls ? `<span class="hpd-stat ${chipCls}">Class ${esc(cls)}${CLS_WORD[cls] ? ' — ' + CLS_WORD[cls] : ''}</span>` : ''}
-      </div>
-      <div class="hpd-viol-txt">${esc(body || 'No description on file.')}</div>
-      ${meta ? `<div class="hpd-viol-meta">${esc(meta)}</div>` : ''}
-      ${violLastHtml(r)}
-    </div>`;
-  }
 
+  // ---------- record sheets, plain-words look (owner, 2026-11-29) ----------
+  // Violations read as a timeline by year ("option 3"); Pests, Bedbugs and
+  // Rats as a summary card with the answer first. HPD's own wording stays one
+  // tap away on every violation (<details>), so nothing is hidden, only
+  // translated. Titles come from VIOL_PLAIN; anything it does not know shows
+  // HPD's text in sentence case.
+  const VIOL_PLAIN = [
+    [/WINDOW GUARD/, '🪟', 'Window guards missing or broken'],
+    [/CARBON MONOXIDE/, '💨', 'Carbon monoxide alarm not working'],
+    [/SMOKE DETECT/, '🔥', 'Smoke detector not working'],
+    [/(INCINERATOR|COMPACTOR|HOPPER|CHUTE)/, '🗑️', 'Trash chute problem'],
+    [/SELF[- ]CLOSING/, '🚪', 'Door doesn\'t close by itself'],
+    [/(FIRE ESCAPE|FIRE EGRESS)/, '🪜', 'Fire escape blocked or broken'],
+    [/(ROACH)/, '🪳', 'Roaches'],
+    [/\bMICE\b/, '🐭', 'Mice'],
+    [/\bRATS?\b/, '🐀', 'Rats'],
+    [/BED ?BUG/, '🛏️', 'Bedbugs'],
+    [/MOLD/, '🍄', 'Mold'],
+    [/LEAD[- ]BASED|LEAD PAINT|\bLEAD\b/, '🎨', 'Lead paint hazard'],
+    [/(PAINT|PLASTER)/, '🎨', 'Peeling paint or broken plaster'],
+    [/\bLEAK/, '💧', 'Leak'],
+    [/HOT WATER/, '🚿', 'No hot water'],
+    [/\bHEAT\b/, '🌡️', 'Not enough heat'],
+    [/(ELECTRIC|WIRING|OUTLET|LIGHT FIXTURE|LIGHTS?\b)/, '💡', 'Electrical or lighting problem'],
+    [/(WINDOW|SASH|GLASS|PANE)/, '🪟', 'Broken window'],
+    [/(TOILET|WATER CLOSET|BASIN|SINK|BATHTUB|SHOWER|FAUCET|PLUMBING|DRAIN)/, '🚰', 'Plumbing problem'],
+    [/ELEVATOR/, '🛗', 'Elevator problem'],
+    [/(STAIR|HANDRAIL|BANISTER)/, '🪜', 'Stairs or railing problem'],
+    [/\bGAS\b/, '🔥', 'Gas problem'],
+    [/(LOCK|DOOR)/, '🚪', 'Door or lock problem'],
+    [/(FLOOR|TILE)/, '🧱', 'Damaged floor'],
+    [/CEILING/, '🧱', 'Damaged ceiling'],
+    [/(LEGALIZE|ALTERATION|FILE PLANS)/, '📄', 'Unapproved alteration'],
+    [/(REGISTRATION|REGISTER|FILE .*REPORT|POST .*NOTICE|SIGN)/, '📄', 'Paperwork not filed'],
+  ];
+  function violPlain(desc) {
+    const { cite, body } = violText(desc);
+    const up = body.toUpperCase();
+    for (const [re, icon, title] of VIOL_PLAIN) if (re.test(up)) return { icon, title, cite, body };
+    const s = body.toLowerCase().replace(/^[a-z]/, c => c.toUpperCase());
+    return { icon: '📋', title: s.length > 64 ? s.slice(0, 61).replace(/\s+\S*$/, '') + '…' : (s || 'Violation'), cite, body };
+  }
+  // currentstatus in a few words, lower case, for the line under a title.
+  const STATUS_SHORT = {
+    'FIRST NO ACCESS TO RE- INSPECT VIOLATION': 'HPD couldn\'t get in to check',
+    'SECOND NO ACCESS TO RE-INSPECT VIOLATION': 'HPD couldn\'t get in to check',
+    'NOT COMPLIED WITH': 'owner didn\'t certify a fix',
+    'VIOLATION WILL BE REINSPECTED': 're-inspection pending',
+    'NOV SENT OUT': 'notice sent to the owner',
+    'NOV CERTIFIED LATE': 'owner certified a fix late',
+    'DEFECT LETTER ISSUED': 'owner\'s fix rejected',
+    'VIOLATION DISMISSED': 'dismissed by HPD',
+    'VIOLATION CLOSED': 'closed',
+  };
+  function statusShort(r) {
+    const raw = String(r.currentstatus || '').replace(/\s+/g, ' ').trim().toUpperCase();
+    return STATUS_SHORT[raw] || (raw ? raw.toLowerCase() : '');
+  }
+  const noAccess = r => /NO ACCESS/i.test(r.currentstatus || '');
+  const monYear = iso => { const d = iso ? new Date(String(iso).slice(0, 10) + 'T00:00') : null; return d && !isNaN(d) ? d.toLocaleString('en-US', { month: 'short', year: 'numeric' }) : ''; };
+  function rsPill(text, tone) { return `<span class="rs-pill ${tone || ''}">${esc(text)}</span>`; }
+  // One violation (or several that say the same thing) as a tappable card.
+  function violCardHtml(group) {
+    const r = group[0], p = violPlain(r.novdescription);
+    const cls = (r.class || '').toUpperCase();
+    const apts = [...new Set(group.map(x => x.apartment).filter(Boolean))];
+    const where = apts.length ? (apts.length === 1 ? 'Apt ' + apts[0] : 'Apts ' + apts.join(', ')) : (r.story ? floorLabel(r.story) : 'Common areas');
+    const meta = [where, group.length > 1 ? plural(group.length, 'violation') : '', statusShort(r)].filter(Boolean).join(' · ');
+    const pill = cls === 'C' ? rsPill('Urgent', 'bad') : (cls === 'A' ? rsPill('Minor', 'mute') : '');
+    const hpd = group.map(x => {
+      const t = violText(x.novdescription);
+      const m = [x.novissueddate ? 'Issued ' + x.novissueddate.slice(0, 10) : '', x.apartment ? 'Apt ' + x.apartment : '', floorLabel(x.story), t.cite, cls ? 'Class ' + cls + (CLS_WORD[cls] ? ' — ' + CLS_WORD[cls] : '') : ''].filter(Boolean).join(' · ');
+      return `<div class="rs-hpd-txt">${esc(t.body || 'No description on file.')}</div><div class="rs-meta">${esc(m)}</div>${violLastHtml(x)}`;
+    }).join('');
+    return `<details class="rs-card rs-item"><summary><span class="rs-ico" aria-hidden="true">${p.icon}</span><span class="rs-txt"><span class="rs-t">${esc(p.title)}</span><span class="rs-meta">${esc(meta)}</span></span>${pill}</summary>
+      <div class="rs-hpd"><div class="rs-hpd-head">HPD's wording</div>${hpd}</div></details>`;
+  }
+  const RS_YEAR_SHOWN = 4;
   function violListHtml(rows) {
     if (!rows.length) {
-      return '<div class="hpd-viol-note" style="border:none">Nothing open right now — everything HPD cited at this building has been closed out or dismissed.</div>';
+      return `<div class="rs-card rs-hero"><span class="rs-hero-ico ok" aria-hidden="true">✓</span><span><span class="rs-h ok">Nothing open right now</span><span class="rs-meta">Everything HPD cited here has been closed or dismissed.</span></span></div>`;
     }
-    const sorted = rows.slice().sort((a, b) => {
-      const ra = CLS_RANK[(a.class || '').toUpperCase()] ?? 3;
-      const rb = CLS_RANK[(b.class || '').toUpperCase()] ?? 3;
-      return ra - rb || String(b.novissueddate || '').localeCompare(String(a.novissueddate || ''));
+    const year = r => String(r.novissueddate || '').slice(0, 4) || 'Undated';
+    const byYear = new Map();
+    rows.slice().sort((a, b) => String(b.novissueddate || '').localeCompare(String(a.novissueddate || ''))).forEach(r => {
+      if (!byYear.has(year(r))) byYear.set(year(r), []);
+      byYear.get(year(r)).push(r);
     });
-    const head = sorted.length >= VIOL_LIMIT
-      ? `<div class="hpd-viol-note" style="border:none">The ${VIOL_LIMIT} most recent violations HPD still has open here — most serious first. See the full HPD record below for the rest.</div>`
-      : `<div class="hpd-viol-note" style="border:none">${sorted.length} violation${sorted.length === 1 ? '' : 's'} HPD still has open here — most serious first.</div>`;
-    return head + sorted.map(violRowHtml).join('');
+    const newest = [...byYear.keys()][0];
+    const thisYear = new Date().getFullYear();
+    const blocked = rows.filter(noAccess).length;
+    let note;
+    if (/^\d{4}$/.test(newest) && thisYear - Number(newest) >= 2) {
+      note = `<b>None newer than ${esc(newest)}.</b> HPD lists them open because nobody confirmed a fix${blocked * 2 > rows.length ? ', mostly because inspectors couldn\'t get in' : ''}.`;
+    } else {
+      const latest = monYear(rows.reduce((m, r) => (r.novissueddate || '') > m ? r.novissueddate : m, ''));
+      note = `<b>Newest from ${esc(latest || newest)}.</b> An open violation stays open until the owner certifies the fix or an inspector checks it.`;
+    }
+    const capped = rows.length >= VIOL_LIMIT ? `<div class="rs-foot">The ${VIOL_LIMIT} most recent open violations. The full HPD record is below on the building page.</div>` : '';
+    const years = [...byYear.entries()].map(([y, list]) => {
+      // Same title in the same year reads once: "Apts C3, D4 · 2 violations".
+      const groups = new Map();
+      list.sort((a, b) => (CLS_RANK[(a.class || '').toUpperCase()] ?? 3) - (CLS_RANK[(b.class || '').toUpperCase()] ?? 3)).forEach(r => {
+        const k = violPlain(r.novdescription).title + '|' + (r.class || '');
+        if (!groups.has(k)) groups.set(k, []);
+        groups.get(k).push(r);
+      });
+      const cards = [...groups.values()].map(violCardHtml);
+      const worst = list.some(r => (r.class || '').toUpperCase() === 'C') ? 'bad' : (list.some(r => (r.class || '').toUpperCase() === 'B') ? 'warn' : 'mute');
+      const more = cards.length - RS_YEAR_SHOWN;
+      return `<div class="rs-year"><span class="rs-dot ${worst}" aria-hidden="true"></span>
+        <div class="rs-year-h">${esc(y)} <span>· ${plural(list.length, 'violation')}</span></div>
+        ${cards.slice(0, RS_YEAR_SHOWN).join('')}
+        ${more > 0 ? `<div class="rs-more" hidden>${cards.slice(RS_YEAR_SHOWN).join('')}</div><button type="button" class="rs-more-btn" data-rs-more>+ ${more} more from ${esc(y)}</button>` : ''}
+      </div>`;
+    }).join('');
+    return `<div class="rs-card rs-note"><span class="rs-hero-ico" aria-hidden="true">🕰️</span><span>${note}</span></div><div class="rs-timeline">${years}</div>${capped}`;
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-rs-more]');
+    if (!b) return;
+    const box = b.previousElementSibling;
+    if (box) box.hidden = false;
+    b.remove();
+  });
+  function rsSource(id) { return `<div class="rs-foot"><a href="https://data.cityofnewyork.us/d/${id}" target="_blank" rel="noopener">Source: NYC Open Data ↗</a></div>`; }
+  function rsHero(tone, icon, head, sub) {
+    return `<span class="rs-hero"><span class="rs-hero-ico ${tone}" aria-hidden="true">${icon}</span><span><span class="rs-h ${tone}">${esc(head)}</span>${sub ? `<span class="rs-meta">${esc(sub)}</span>` : ''}</span></span>`;
+  }
+  // Pests: open or not, then each one in a word.
+  function pestsHtml(rows) {
+    if (!rows.length) return `<div class="rs-card">${rsHero('ok', '✓', 'No pest violations on record', 'HPD has never cited roaches, mice, rats or bedbugs here.')}</div>${rsSource('wvxf-dwi5')}`;
+    const isOpen = r => String(r.violationstatus || '').toLowerCase() === 'open';
+    const open = rows.filter(isOpen).length;
+    const y = String(new Date().getFullYear());
+    const thisYear = rows.filter(r => String(r.novissueddate || '').startsWith(y)).length;
+    const apts = new Set(rows.map(r => r.apartment || '?'));
+    const months = [...new Set(rows.map(r => monYear(r.novissueddate)).filter(Boolean))];
+    const dismissed = rows.filter(r => /DISMISS/i.test(r.currentstatus || '')).length;
+    const note = `${rows.length} on record`
+      + (apts.size === 1 && rows.length > 1 ? `, ${rows.length === 2 ? 'both' : 'all'} from one apartment` : '')
+      + (months.length === 1 ? ` in ${months[0]}` : '') + '.'
+      + (dismissed && dismissed === rows.length ? ` HPD dismissed ${rows.length === 1 ? 'it' : (rows.length === 2 ? 'both' : 'all of them')}.` : '');
+    const hero = open
+      ? rsHero('bad', '!', `${plural(open, 'open pest violation')}`, thisYear ? `${thisYear} cited in ${y}` : `None cited in ${y}`)
+      : rsHero('ok', '✓', 'No open pest violations', thisYear ? `${thisYear} cited in ${y}, since closed` : `None cited in ${y}`);
+    const items = rows.map(r => {
+      const p = violPlain(r.novdescription);
+      const st = isOpen(r) ? rsPill('Open', 'bad') : (/DISMISS/i.test(r.currentstatus || '') ? rsPill('Dismissed', 'mute') : rsPill('Fixed', 'ok'));
+      const meta = [r.apartment ? 'Apt ' + r.apartment : '', monYear(r.novissueddate)].filter(Boolean).join(' · ');
+      const t = violText(r.novdescription);
+      return `<details class="rs-item"><summary><span class="rs-ico" aria-hidden="true">${p.icon}</span><span class="rs-txt"><span class="rs-t">${esc(p.title)}</span><span class="rs-meta">${esc(meta)}</span></span>${st}</summary>
+        <div class="rs-hpd"><div class="rs-hpd-head">HPD's wording</div><div class="rs-hpd-txt">${esc(t.body)}</div>${violLastHtml(r)}</div></details>`;
+    }).join('');
+    return `<div class="rs-card">${hero}<div class="rs-sep">${esc(note)}</div></div>
+      <div class="rs-label">On record</div><div class="rs-card rs-list">${items}</div>
+      <div class="rs-foot">Tap a row for HPD's exact wording.</div>${rsSource('wvxf-dwi5')}`;
+  }
+  // Bedbugs: one row per filing year (a landlord re-files the same year), the
+  // streak of clean years first.
+  function bedbugsHtml(rows) {
+    if (!rows.length) return `<div class="rs-card">${rsHero('mute', '–', 'No bedbug filings on record', 'Landlords file a yearly bedbug report; none is on file here.')}</div>${rsSource('wz6d-d3jb')}`;
+    const per = new Map();
+    rows.forEach(r => {
+      const k = String(r.filing_period_start_date || r.filing_date || '').slice(0, 10);
+      const g = per.get(k) || { start: r.filing_period_start_date, end: r.filling_period_end_date, filings: [] };
+      g.filings.push(r); per.set(k, g);
+    });
+    const years = [...per.values()].map(g => {
+      g.filings.sort((a, b) => String(b.filing_date || '').localeCompare(String(a.filing_date || '')));
+      const f = g.filings[0];
+      return { ...g, latest: f, n: n0(f.infested_dwelling_unit_count), treated: n0(f.eradicated_unit_count), units: n0(f.of_dwelling_units) };
+    }).sort((a, b) => String(b.start || '').localeCompare(String(a.start || '')));
+    const yy = d => String(d || '').slice(2, 4);
+    const span = g => `${String(g.start || '').slice(0, 4)}–${yy(g.end)}`;
+    let streak = 0; for (const g of years) { if (g.n) break; streak++; }
+    const top = years[0];
+    const periodTxt = `${monYear(top.start)} – ${monYear(top.end)}`;
+    const hero = top.n
+      ? rsHero('bad', '!', `${top.n} of ${top.units} units had bedbugs`, periodTxt)
+      : rsHero('ok', '✓', streak === years.length ? `None reported in ${plural(streak, 'year')} of filings` : `None reported for ${plural(streak, 'year')}`, `0 of ${top.units} units, ${periodTxt}`);
+    const chartYears = years.slice(0, 8).reverse();
+    const max = Math.max(1, ...chartYears.map(g => g.n));
+    const bars = chartYears.map(g => `<span class="rs-bar"><b class="${g.n ? 'warn' : ''}" style="height:${g.n ? Math.max(8, Math.round(g.n / max * 46)) : 4}px"></b>'${esc(yy(g.end))}</span>`).join('');
+    const rowsHtml = [];
+    for (let i = 0; i < years.length; i++) {
+      const g = years[i];
+      // A run of clean years after the latest reads as one row.
+      let j = i;
+      if (i > 0 && !g.n) while (j + 1 < years.length && !years[j + 1].n) j++;
+      const pill = g.n ? rsPill(plural(g.n, 'unit'), 'warn') : rsPill('0 units', 'ok');
+      let t, m;
+      if (j > i) { t = `${String(years[j].start || '').slice(0, 4)}–${yy(years[j].end)} to ${span(g)}`; m = `${j - i + 1} yearly filings`; }
+      else {
+        t = span(g);
+        m = g.filings.length > 1 ? `Filed ${g.filings.length} times, latest ${monYear(g.latest.filing_date)}` : `Filed ${monYear(g.latest.filing_date)}`;
+        if (g.treated) m += ` · ${g.treated} treated`;
+      }
+      rowsHtml.push(`<div class="rs-row"><span class="rs-txt"><span class="rs-t">${esc(t)}</span><span class="rs-meta">${esc(m)}</span></span>${pill}</div>`);
+      i = j;
+    }
+    return `<div class="rs-card">${hero}<div class="rs-bars" aria-hidden="true">${bars}</div><div class="rs-meta">Units with bedbugs per year · each year ends Oct 31</div></div>
+      <div class="rs-label">By year</div><div class="rs-card rs-list">${rowsHtml.join('')}</div>
+      <div class="rs-foot">The landlord's own report, about a year behind. Pests shows what inspectors found this year.</div>${rsSource('wz6d-d3jb')}`;
+  }
+  // Rats: the last visit's answer, then what each visit found.
+  function ratsHtml(rows) {
+    if (!rows.length) return `<div class="rs-card">${rsHero('mute', '–', 'Never inspected for rats', 'The Health Department inspects on complaint or by neighborhood sweep.')}</div>${rsSource('p937-wjvj')}`;
+    const bad = r => /fail|rat activity|problem/i.test(r.result || '');
+    const passed = r => /^pass/i.test(r.result || '');
+    const follow = r => /compliance/i.test(r.inspection_type || '');
+    const sorted = rows.slice().sort((a, b) => String(b.inspection_date || '').localeCompare(String(a.inspection_date || '')));
+    const last = sorted[0];
+    let fails = 0; for (const r of sorted.slice(1)) { if (!bad(r)) break; fails++; }
+    const hero = bad(last)
+      ? rsHero('bad', '!', 'Rats found at its last inspection', fmtDate(last.inspection_date))
+      : passed(last) ? rsHero('ok', '✓', 'Passed its last inspection', fmtDate(last.inspection_date) + (fails ? ` · after ${plural(fails, 'failed visit')}` : ''))
+      : rsHero('mute', '•', String(last.result || 'Inspected'), fmtDate(last.inspection_date));
+    const nPass = sorted.filter(passed).length, nBad = sorted.filter(bad).length;
+    const say = r => bad(r) ? (/rat activity/i.test(r.result || '') ? (follow(r) ? 'Rats still found on the follow-up' : 'Signs of rats found') : (follow(r) ? 'Failed the follow-up' : 'Failed')) : passed(r) ? (follow(r) ? 'Passed the follow-up' : 'Passed') : String(r.result || 'Visit');
+    const steps = [];
+    sorted.forEach(r => {
+      const t = say(r), prev = steps[steps.length - 1];
+      if (prev && prev.t === t) prev.dates.push(r.inspection_date); else steps.push({ t, r, dates: [r.inspection_date] });
+    });
+    const stepHtml = steps.map(s => {
+      const tone = bad(s.r) ? 'bad' : (passed(s.r) ? 'ok' : 'mute');
+      const when = s.dates.length === 1 ? fmtDate(s.dates[0]) + (follow(s.r) || bad(s.r) ? '' : '') : (s.dates.length === 2 ? `${fmtDate(s.dates[0])} and ${fmtDate(s.dates[1])}` : `${s.dates.length} times, latest ${fmtDate(s.dates[0])}`);
+      const kind = s.dates.length === 1 && !follow(s.r) && /initial/i.test(s.r.inspection_type || '') && bad(s.r) ? ' · first visit' : '';
+      return `<div class="rs-step"><span class="rs-sd ${tone}" aria-hidden="true">${tone === 'ok' ? '✓' : (tone === 'bad' ? '!' : '•')}</span><span class="rs-txt"><span class="rs-t">${esc(s.t)}</span><span class="rs-meta">${esc(when + kind)}</span></span></div>`;
+    }).join('');
+    return `<div class="rs-card">${hero}<div class="rs-pills">${nPass ? rsPill(nPass + ' passed', 'ok') : ''}${nBad ? rsPill(nBad + ' found rats', 'bad') : ''}</div></div>
+      <div class="rs-label">What happened</div><div class="rs-card">${stepHtml}</div>
+      <div class="rs-foot">The city checks outside and in shared areas, on complaint or by neighborhood sweep. Mice indoors show under Pests.</div>${rsSource('p937-wjvj')}`;
   }
 
   function esc(s){return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -8530,9 +8779,9 @@ function favActive() {
     const v = (rec.h && rec.h.violations) || {};
     const total = v.total != null ? v.total : (v.open || 0);
     const open = v.open || 0;
-    document.getElementById('viol-title').textContent = rec.a || 'Violations';
+    document.getElementById('viol-title').textContent = `${open} open violation${open === 1 ? '' : 's'}`;
     document.getElementById('viol-sub').textContent =
-      `${total} violation${total === 1 ? '' : 's'} on record · ${open} open — NYC HPD`;
+      `${titleCase(rec.a || '')} · ${total} on record · NYC HPD`.replace(/^ · /, '');
     const body = document.getElementById('viol-body');
     body.innerHTML = '<div class="hpd-viol-note" style="border:none">Loading violations from NYC Open Data…</div>';
     violSheet.hidden = false;
@@ -8601,7 +8850,7 @@ function favActive() {
                    sub: n => `${n} HPD violation${n === 1 ? '' : 's'} for roaches, mice, rats or bedbugs — what an inspector confirmed inside an apartment`,
                    // Same row as the Violations sheet — it is the same dataset,
                    // and a pest violation should not read differently there.
-                   row: r => violRowHtml(r),
+                   row: r => '', render: pestsHtml, sheetTitle: 'Pests', sheetSub: 'HPD inspections inside apartments',
                    none: 'No pest violations on record for this building.' },
     bedbugs:     { id: 'wz6d-d3jb', bbl: b => `bbl='${b}'`, order: 'filing_date DESC', title: "Bedbug filings (landlord's)", unit: ['bedbug filing', 'bedbug filings'],
                    // red when a filing this year reported infested units
@@ -8609,14 +8858,14 @@ function favActive() {
                    cleanWord: 'none infested in the filed period',
                    sub: n => `${n} annual filing${n === 1 ? '' : 's'} by the landlord, not an inspection — each covers the year to the previous 31 October, so it runs about a year behind. See Pest violations for this year.`,
                    row: r => `<div class="hpd-row"><b>${esc(fmtDate(r.filing_date))}</b> · ${n0(r.infested_dwelling_unit_count)} of ${n0(r.of_dwelling_units)} unit${n0(r.of_dwelling_units) === 1 ? '' : 's'} infested${n0(r.re_infested_dwelling_unit) ? ' · ' + n0(r.re_infested_dwelling_unit) + ' re-infested' : ''}${n0(r.eradicated_unit_count) ? ' · ' + n0(r.eradicated_unit_count) + ' treated' : ''}<br><span style="color:var(--ink-2)">period ${esc(fmtDate(r.filing_period_start_date))} – ${esc(fmtDate(r.filling_period_end_date))}</span></div>`,
-                   none: 'No bedbug filings on record for this building.' },
+                   none: 'No bedbug filings on record for this building.', render: bedbugsHtml, sheetTitle: 'Bedbugs', sheetSub: "the landlord's yearly report" },
     rodents:     { id: 'p937-wjvj', bbl: b => `bbl=${Number(b)}`, order: 'inspection_date DESC', title: 'Rat inspections (Health Dept.)', unit: ['inspection', 'inspections'],
                    // red when an inspection this year found rat activity or failed
                    thisYear: (b, y) => `bbl=${Number(b)} AND inspection_date >= '${y}-01-01' AND (upper(result) like '%RAT ACTIVITY%' OR upper(result) like '%FAIL%')`, thisYearWord: 'failed',
                    cleanWord: 'none failed this year',
                    sub: n => `${n} Health Department rat inspection${n === 1 ? '' : 's'} on record — the city inspects for rats on complaint or by neighbourhood sweep, so a building with none was never inspected. Mice indoors are a pest violation, not one of these.`,
                    row: r => `<div class="hpd-row"><b>${esc(fmtDate(r.inspection_date))}</b> · ${esc(r.inspection_type || 'inspection')} · <span class="${/fail|rat activity|problem/i.test(r.result || '') ? 'bad' : ''}">${esc(r.result || '')}</span></div>`,
-                   none: 'No rodent inspections on record for this building.' },
+                   none: 'No rodent inspections on record for this building.', render: ratsHtml, sheetTitle: 'Rats', sheetSub: 'Health Department visits' },
   };
   function n0(v) { const x = Number(v); return isFinite(x) ? x : 0; }
   function fmtDate(iso) {
@@ -8673,8 +8922,8 @@ function favActive() {
   function openOpenDataSheet(kind, rec) {
     const c = OPEN_DATA[kind];
     const known = (OD_COUNTS.get(rec.bbl) || {})[kind];
-    document.getElementById('viol-title').textContent = rec.a || c.title;
-    document.getElementById('viol-sub').textContent = known != null ? c.sub(known) : c.title;
+    document.getElementById('viol-title').textContent = c.render ? c.sheetTitle : (rec.a || c.title);
+    document.getElementById('viol-sub').textContent = c.render ? `${titleCase(rec.a || '')} · ${c.sheetSub}` : (known != null ? c.sub(known) : c.title);
     const body = document.getElementById('viol-body');
     body.innerHTML = `<div class="hpd-viol-note" style="border:none">Loading ${c.title.toLowerCase()} from NYC Open Data…</div>`;
     violSheet.hidden = false;
@@ -8683,6 +8932,7 @@ function favActive() {
     odFetch(kind, rec.bbl, true).then(rows => {
       if (!sheetCurrent(gen)) return;
       if (violSheet.hidden) return;
+      if (c.render) { body.innerHTML = c.render(rows); return; }
       document.getElementById('viol-sub').textContent = c.sub(rows.length);
       body.innerHTML = rows.length
         ? rows.map(c.row).join('') + `<div class="hpd-link"><a href="https://data.cityofnewyork.us/d/${c.id}" target="_blank" rel="noopener">Source: NYC Open Data ↗</a></div>`

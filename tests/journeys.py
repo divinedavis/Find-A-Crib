@@ -640,8 +640,17 @@ class Runner:
             self.ok(any(want in b for b in btns), f'building sheet lacks "{want}" button: {btns}', j)
         self.ok(not any('my apartment' in b.lower() for b in btns), f'my-apartment button should be gone, got {btns}', j)
         # every button does something
-        self.click(page, '#detail-sheet [data-detail="violations"]'); time.sleep(0.8)
+        self.click(page, '#detail-sheet [data-detail="violations"]'); self.sheet_loaded(page)
         self.ok(not page.evaluate("document.getElementById('viol-sheet').hidden"), 'Violations button did not open the sheet', j)
+        # Plain-words timeline by year (owner, 2026-11-29): a year heading per
+        # group, plain titles, and HPD's own wording one tap away.
+        vs = page.evaluate("""(() => { const b = document.getElementById('viol-body');
+            return {title: document.getElementById('viol-title').textContent, years: b.querySelectorAll('.rs-year').length,
+                    items: b.querySelectorAll('details.rs-item').length, hpd: b.querySelectorAll('details.rs-item .rs-hpd-txt').length,
+                    clean: !!b.querySelector('.rs-h.ok'), shout: /[A-Z]{4,} [A-Z]{4,} [A-Z]{4,}/.test([...b.querySelectorAll('.rs-t')].map(e => e.textContent).join(' '))} })()""")
+        self.ok('open violation' in vs['title'], f"violations sheet title should count open ones: {vs['title']!r}", j)
+        self.ok((vs['years'] and vs['items'] and vs['hpd'] >= vs['items']) or vs['clean'], f'violations sheet should group by year with HPD wording behind each, or say nothing is open: {vs}', j)
+        self.ok(not vs['shout'], f'violation titles should be plain words, not HPD capitals: {vs}', j)
         page.evaluate("document.querySelector('#viol-sheet .sheet-close')?.click()"); time.sleep(0.3)
         self.click(page, '#detail-sheet [data-detail="complaints"]'); self.sheet_loaded(page)
         self.ok(page.evaluate("!!document.querySelector('.viol-backdrop:not([hidden])')"), 'Complaints button did not open a sheet', j)
@@ -687,8 +696,7 @@ class Runner:
         # sheet, and listing the same rows (owner, 2026-09-23).
         self.click(page, '#detail-sheet [data-detail="pests"]'); self.sheet_loaded(page)
         body = page.evaluate("document.getElementById('viol-body').innerText")
-        self.ok('No pest violation' in body or 'Class' in body,
-                f'pest sheet should list the violations or say there are none, got {body[:140]!r}', j)
+        self.ok('pest violation' in body.lower(), f'pest sheet should answer whether any are open, got {body[:140]!r}', j)
         self.ok(page.evaluate("document.getElementById('auth-modal').hidden"), 'pest violations must not be behind the account gate', j)
         page.evaluate("document.querySelectorAll('.viol-backdrop .sheet-close').forEach(b=>b.click())"); time.sleep(0.3)
         # Bedbug and rodent records open signed out, no account wall (owner,
@@ -697,6 +705,7 @@ class Runner:
             self.click(page, f'#detail-sheet [data-detail="{act}"]'); self.sheet_loaded(page)
             self.ok(page.evaluate("document.getElementById('auth-modal').hidden"), f'signed out, {act} records must not ask for an account', j)
             self.ok(page.evaluate("!document.getElementById('viol-sheet').hidden"), f'signed out, the {act} sheet should open', j)
+            self.ok(page.evaluate("!!document.querySelector('#viol-body .rs-h')"), f'the {act} sheet should lead with its answer card', j)
             page.evaluate("document.querySelectorAll('.viol-backdrop .sheet-close').forEach(b=>b.click())"); time.sleep(0.3)
         self.click(page, '#detail-sheet [data-detail="evictions"]'); self.sheet_loaded(page)
         body = page.evaluate("document.getElementById('viol-body').innerText")

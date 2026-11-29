@@ -1836,10 +1836,6 @@
       "back" : "Receive alerts as soon as they open, not once a day",
       "src" : "59f88ff5847dd07e"
     },
-    "Get alerts when a new one opens" : {
-      "back" : "Receive alerts when a new one is opened",
-      "src" : "33eeb697551bf355"
-    },
     "Get alerts when one opens" : {
       "back" : "Receive alerts when one is opened",
       "src" : "64c50f70cec6e21f"
@@ -2400,6 +2396,10 @@
       "back" : "Lottery / waiting list",
       "src" : "bb7191cbdcb43db0"
     },
+    "Lottery & re-rental alerts" : {
+      "back" : "Lottery and subletting alerts",
+      "src" : "2b53295b8309e33d"
+    },
     "lottery & waitlist site" : {
       "back" : "Lottery site and waiting list",
       "src" : "b53dfcfa6d18193b"
@@ -2600,13 +2600,13 @@
       "back" : "New lotteries and subleases in the neighborhoods you choose",
       "src" : "c69252e18040e37f"
     },
-    "New lotteries and re-rentals in your boroughs, by in-app notification and email the minute they open." : {
-      "back" : "New lotteries and subleases in your neighborhoods, through notification in the application and email at the time they open.",
-      "src" : "79c75e203fbdc4ff"
+    "New ones in your boroughs, 8 AM daily" : {
+      "back" : "New in your neighborhoods, 8 a.m. every day",
+      "src" : "b263cc0d0ed290b3"
     },
-    "New lotteries and re-rentals in your boroughs, by in-app notifications and emails at 8 AM daily. Upgrade to Plus for instant notifications and emails." : {
-      "back" : "New lotteries and subleases in your neighborhoods, through notifications in the application and emails at 8 a.m. every day. Upgrade to Plus to receive instant notifications and emails.",
-      "src" : "4fecbf428f29a9bd"
+    "New ones in your boroughs, the minute they open" : {
+      "back" : "New ones in your neighborhoods, as soon as they open",
+      "src" : "46bcdf1d61f7ec00"
     },
     "New rent" : {
       "back" : "New rental",
@@ -3835,10 +3835,6 @@
     "Sign out" : {
       "back" : "Log out",
       "src" : "ad4124c971f7ac29"
-    },
-    "Sign up for lottery alerts" : {
-      "back" : "Register to receive lottery alerts",
-      "src" : "4cf1d4b43bd2df63"
     },
     "Sign up to comment" : {
       "back" : "Register to comment",
@@ -6666,10 +6662,6 @@
       "back" : "Get notifications as soon as it opens, not once a day.",
       "src" : "59f88ff5847dd07e"
     },
-    "Get alerts when a new one opens" : {
-      "back" : "I receive a notification when a new notification opens.",
-      "src" : "33eeb697551bf355"
-    },
     "Get alerts when one opens" : {
       "back" : "I get a notification when one opens.",
       "src" : "64c50f70cec6e21f"
@@ -7230,6 +7222,10 @@
       "back" : "Lottery / Waiting list",
       "src" : "bb7191cbdcb43db0"
     },
+    "Lottery & re-rental alerts" : {
+      "back" : "Lottery and re-rental notification",
+      "src" : "2b53295b8309e33d"
+    },
     "lottery & waitlist site" : {
       "back" : "Lottery and waiting list site",
       "src" : "b53dfcfa6d18193b"
@@ -7430,13 +7426,13 @@
       "back" : "New lottery and re-renting in the autonomous district you chose.",
       "src" : "c69252e18040e37f"
     },
-    "New lotteries and re-rentals in your boroughs, by in-app notification and email the minute they open." : {
-      "back" : "Receive instant notifications and emails in the app about new lotteries and re-rental information held in the relevant area.",
-      "src" : "79c75e203fbdc4ff"
+    "New ones in your boroughs, 8 AM daily" : {
+      "back" : "New things in your district, every morning at 8 a.m.",
+      "src" : "b263cc0d0ed290b3"
     },
-    "New lotteries and re-rentals in your boroughs, by in-app notifications and emails at 8 AM daily. Upgrade to Plus for instant notifications and emails." : {
-      "back" : "Notifications in the app and emails every morning at 8 a.m. will inform you of new lottery and re-rental information in your community. Upgrade to Plus for instant notifications and emails.",
-      "src" : "4fecbf428f29a9bd"
+    "New ones in your boroughs, the minute they open" : {
+      "back" : "The new things that have been created in your autonomous district, as soon as they open",
+      "src" : "46bcdf1d61f7ec00"
     },
     "New rent" : {
       "back" : "New rent",
@@ -8665,10 +8661,6 @@
     "Sign out" : {
       "back" : "Log out",
       "src" : "ad4124c971f7ac29"
-    },
-    "Sign up for lottery alerts" : {
-      "back" : "Sign up for lottery notifications.",
-      "src" : "4cf1d4b43bd2df63"
     },
     "Sign up to comment" : {
       "back" : "Sign up to leave a comment.",
@@ -11496,10 +11488,6 @@
       "back" : "Receive reminders immediately when they open, instead of once a day.",
       "src" : "59f88ff5847dd07e"
     },
-    "Get alerts when a new one opens" : {
-      "back" : "Receive a reminder when a new one is opened.",
-      "src" : "33eeb697551bf355"
-    },
     "Get alerts when one opens" : {
       "back" : "Receive a reminder when one is opened.",
       "src" : "64c50f70cec6e21f"
@@ -12060,6 +12048,10 @@
       "back" : "Lottery/waiting list",
       "src" : "bb7191cbdcb43db0"
     },
+    "Lottery & re-rental alerts" : {
+      "back" : "Lottery and re-rental reminders",
+      "src" : "2b53295b8309e33d"
+    },
     "lottery & waitlist site" : {
       "back" : "Lottery and waiting list website",
       "src" : "b53dfcfa6d18193b"
@@ -12260,13 +12252,13 @@
       "back" : "The new lottery and re-rental of the district you selected",
       "src" : "c69252e18040e37f"
     },
-    "New lotteries and re-rentals in your boroughs, by in-app notification and email the minute they open." : {
-      "back" : "New lottery tickets and re-rentals in your area will be notified to you through in-app notifications and email notifications when they are open.",
-      "src" : "79c75e203fbdc4ff"
+    "New ones in your boroughs, 8 AM daily" : {
+      "back" : "New products in your district, every morning at 8 o'clock.",
+      "src" : "b263cc0d0ed290b3"
     },
-    "New lotteries and re-rentals in your boroughs, by in-app notifications and emails at 8 AM daily. Upgrade to Plus for instant notifications and emails." : {
-      "back" : "New lottery tickets and re-rentals in your urban area will be notified to you through app notifications and email notifications every morning at 8 a.m. Upgrade to Plus for instant notifications and email notifications.",
-      "src" : "4fecbf428f29a9bd"
+    "New ones in your boroughs, the minute they open" : {
+      "back" : "The new store in your district opens for business as soon as it opens.",
+      "src" : "46bcdf1d61f7ec00"
     },
     "New rent" : {
       "back" : "New rent",
@@ -13495,10 +13487,6 @@
     "Sign out" : {
       "back" : "leave",
       "src" : "ad4124c971f7ac29"
-    },
-    "Sign up for lottery alerts" : {
-      "back" : "Lottery registration reminder",
-      "src" : "4cf1d4b43bd2df63"
     },
     "Sign up to comment" : {
       "back" : "Register comments",
@@ -16326,10 +16314,6 @@
       "back" : "You receive an alert the moment they open, not once a day.",
       "src" : "59f88ff5847dd07e"
     },
-    "Get alerts when a new one opens" : {
-      "back" : "Get reminders when a new one opens",
-      "src" : "33eeb697551bf355"
-    },
     "Get alerts when one opens" : {
       "back" : "When one is turned on, it receives a warning.",
       "src" : "64c50f70cec6e21f"
@@ -16890,6 +16874,10 @@
       "back" : "Lottery/Candidate List",
       "src" : "bb7191cbdcb43db0"
     },
+    "Lottery & re-rental alerts" : {
+      "back" : "Lottery and re-rental reminders",
+      "src" : "2b53295b8309e33d"
+    },
     "lottery & waitlist site" : {
       "back" : "Lottery and candidate list websites",
       "src" : "b53dfcfa6d18193b"
@@ -17090,13 +17078,13 @@
       "back" : "New lottery tickets and re-rental in the district you selected",
       "src" : "c69252e18040e37f"
     },
-    "New lotteries and re-rentals in your boroughs, by in-app notification and email the minute they open." : {
-      "back" : "New lottery tickets and re-leases in your area will be notified to you through in-app notifications and email notifications the moment they open.",
-      "src" : "79c75e203fbdc4ff"
+    "New ones in your boroughs, 8 AM daily" : {
+      "back" : "New products in your district, every morning at 8 o'clock.",
+      "src" : "b263cc0d0ed290b3"
     },
-    "New lotteries and re-rentals in your boroughs, by in-app notifications and emails at 8 AM daily. Upgrade to Plus for instant notifications and emails." : {
-      "back" : "New lottery tickets and re-rentals in your area will be notified to you every morning at 8 a.m. through app notifications and email notifications. Upgrade to Plus for instant notifications and email.",
-      "src" : "4fecbf428f29a9bd"
+    "New ones in your boroughs, the minute they open" : {
+      "back" : "New stores in your district open for business as soon as they open.",
+      "src" : "46bcdf1d61f7ec00"
     },
     "New rent" : {
       "back" : "New rent",
@@ -18325,10 +18313,6 @@
     "Sign out" : {
       "back" : "Log out",
       "src" : "ad4124c971f7ac29"
-    },
-    "Sign up for lottery alerts" : {
-      "back" : "Lottery registration reminder",
-      "src" : "4cf1d4b43bd2df63"
     },
     "Sign up to comment" : {
       "back" : "Register to comment",

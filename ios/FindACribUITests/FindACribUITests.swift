@@ -212,8 +212,9 @@ final class FindACribUITests: XCTestCase {
         app.buttons["Delete everything"].tap()
     }
 
-    /// Under Search: one fixed "Sign up for lottery alerts" link, no rotating
-    /// Plus row (owner, 2026-10-14). Signed out it opens the alerts sign-in.
+    /// Under Search: the alerts banner (owner, 2026-11-29; was one fixed
+    /// "Sign up for lottery alerts" link since 2026-10-14), no rotating Plus
+    /// row. Signed out it opens the alerts sign-in.
     func testSearchShowsLotteryAlertsLink() throws {
         app.terminate()
         app.launchArguments = ["--no-launch-prompt", "--no-launch-splash"]
@@ -221,7 +222,10 @@ final class FindACribUITests: XCTestCase {
         let link = app.buttons["search-lottery-alerts"]
         for _ in 0..<6 where !link.isHittable { app.swipeUp() }
         XCTAssertTrue(link.waitForExistence(timeout: 30), "Search shows the lottery alerts link")
-        XCTAssertTrue(link.label.contains("Sign up for lottery alerts"))
+        XCTAssertTrue(link.label.contains("Lottery & re-rental alerts"), link.label)
+        XCTAssertTrue(link.label.contains("8 AM daily"), "without Plus, alerts come at 8 AM: \(link.label)")
+        XCTAssertGreaterThanOrEqual(link.frame.height, 44, "the banner is one big tap target")
+        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "search-alerts-banner"; shot.lifetime = .keepAlways; add(shot)
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'plus-promo-'")).firstMatch.exists, "the rotating Plus row is gone")
         XCTAssertFalse(app.staticTexts["Have AI review your lease"].exists)
         link.tap()
@@ -1460,6 +1464,23 @@ final class FindACribUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Your apartment hunt, with AI"].exists)
         app.buttons["paywall-close"].tap()
         XCTAssertTrue(go.waitForExistence(timeout: 5), "closing returns to Profile")
+    }
+
+    /// Screenshots of the alerts banner on Search and Lotteries, in dark
+    /// (2026-11-29), kept for review and the #updates post.
+    func testAlertsBannerScreenshots() throws {
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--dark"]
+        app.launch()
+        let banner = app.buttons["search-lottery-alerts"]
+        XCTAssertTrue(banner.waitForExistence(timeout: 30), "Search shows the alerts banner")
+        XCTAssertLessThan(banner.frame.minY, app.staticTexts["City"].frame.minY, "the banner sits above City, under the header")
+        sleep(1)
+        let s1 = XCTAttachment(screenshot: app.screenshot()); s1.name = "1-search-alerts-banner"; s1.lifetime = .keepAlways; add(s1)
+        app.buttons["tab-Lotteries"].tap()
+        XCTAssertTrue(app.buttons["lotteries-signup"].waitForExistence(timeout: 15), "Lotteries shows the same banner")
+        sleep(2)
+        let s2 = XCTAttachment(screenshot: app.screenshot()); s2.name = "2-lotteries-alerts-banner"; s2.lifetime = .keepAlways; add(s2)
     }
 
     /// Screenshots of the Plus page and every sign-in look (2026-11-28),

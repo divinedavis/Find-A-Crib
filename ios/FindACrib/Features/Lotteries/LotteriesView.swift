@@ -137,22 +137,10 @@ struct LotteriesView: View {
                 .padding(.horizontal, 16)
                 .sheet(isPresented: $showRealtimePlus) { PaywallView(source: "realtime") }
         } else if !feed.subscribed {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 10) {
-                    Image(systemName: "bell.fill").font(.system(size: 18, weight: .bold)).foregroundStyle(SE.royalInk)
-                    Text("Get alerts when a new one opens").font(.se(18, .bold)).foregroundStyle(SE.ink)
-                }
-                Text(auth.hasPlus
-                     ? String(localized: "New lotteries and re-rentals in your boroughs, by in-app notification and email the minute they open.")
-                     : String(localized: "New lotteries and re-rentals in your boroughs, by in-app notifications and emails at 8 AM daily. Upgrade to Plus for instant notifications and emails."))
-                    .font(.se(15)).foregroundStyle(SE.ink2)
-                SEPrimaryButton(title: String(localized: "Turn on alerts"), icon: "bell.fill", fill: SE.navy) { promptSignup() }
-                    .accessibilityIdentifier("lotteries-signup")
-            }
-            .padding(14).frame(maxWidth: .infinity, alignment: .leading).background(SE.surface)
-            .overlay(RoundedRectangle(cornerRadius: 2).stroke(SE.line))
-            .padding(.horizontal, 16)
-            .accessibilityElement(children: .contain).accessibilityIdentifier("lotteries-alerts-banner")
+            // The slim banner (owner, 2026-11-29), also under Search.
+            AlertsBanner(buttonID: "lotteries-signup") { promptSignup() }
+                .padding(.horizontal, 16)
+                .accessibilityElement(children: .contain).accessibilityIdentifier("lotteries-alerts-banner")
         }
     }
 

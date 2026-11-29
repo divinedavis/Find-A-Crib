@@ -14247,34 +14247,6 @@
         }
       }
     },
-    "Get alerts when a new one opens" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Recibe alertas cuando se abra uno nuevo"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "새 알림이 열릴 때 알림을 받습니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "当新一个打开时收到提醒"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "當新一個開啟時，獲取提醒"
-          }
-        }
-      }
-    },
     "Get alerts when one opens" : {
       "localizations" : {
         "es" : {
@@ -18222,6 +18194,34 @@
         }
       }
     },
+    "Lottery & re-rental alerts" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alertas de loterías y re-alquileres"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추첨 및 재임대 알림"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽签和再出租房源提醒"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽籤和再出租房源提醒"
+          }
+        }
+      }
+    },
     "Lottery / waitlist" : {
       "localizations" : {
         "es" : {
@@ -19799,58 +19799,58 @@
         }
       }
     },
-    "New lotteries and re-rentals in your boroughs, by in-app notification and email the minute they open." : {
+    "New ones in your boroughs, 8 AM daily" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nuevas loterías y re-alquileres en sus condados, mediante notificación en la aplicación y correo electrónico en el momento en que se abran."
+            "state" : "translated",
+            "value" : "Nuevos en tus condados, a las 8 AM cada día"
           }
         },
         "ko" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "앱 내 알림과 이메일로 해당 구역에서 열리는 새로운 추첨 및 재임대 정보를 즉시 받아보세요."
+            "state" : "translated",
+            "value" : "내 자치구의 새 소식, 매일 오전 8시"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "您的区的新抽签和重新出租，将在它们开放时通过应用程序内通知和电子邮件通知您。"
+            "state" : "translated",
+            "value" : "您所选行政区的新房源，每天上午8点"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "您的區的新抽籤和重新出租，在它們開啟的那一刻透過應用程式內通知和電子郵件通知您。"
+            "state" : "translated",
+            "value" : "您所選行政區的新房源，每天上午8點"
           }
         }
       }
     },
-    "New lotteries and re-rentals in your boroughs, by in-app notifications and emails at 8 AM daily. Upgrade to Plus for instant notifications and emails." : {
+    "New ones in your boroughs, the minute they open" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nuevas loterías y re-alquileres en sus condados, mediante notificaciones en la aplicación y correos electrónicos a las 8 a. m. todos los días. Actualice a Plus para recibir notificaciones e correos electrónicos instantáneos."
+            "state" : "translated",
+            "value" : "Nuevos en tus condados, en cuanto abren"
           }
         },
         "ko" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "앱 내 알림 및 매일 오전 8시에 이메일로 귀하의 자치구에서 새로운 추첨 및 재임대 정보를 알려드립니다. 즉각적인 알림 및 이메일을 위해 Plus로 업그레이드하세요."
+            "state" : "translated",
+            "value" : "내 자치구의 새 소식, 열리는 즉시"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "您的城区的新抽签和重新出租，每天上午8点通过应用程序内通知和电子邮件通知您。升级到Plus以获得即时通知和电子邮件。"
+            "state" : "translated",
+            "value" : "您所选行政区的新房源，一开放就通知"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "您的區的新抽籤和重新出租，每天上午8點透過應用程式內通知和電子郵件通知您。升級到Plus以獲得即時通知和電子郵件。"
+            "state" : "translated",
+            "value" : "您所選行政區的新房源，一開放就通知"
           }
         }
       }
@@ -28294,34 +28294,6 @@
         }
       }
     },
-    "Sign up for lottery alerts" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Regístrate para recibir alertas de lotería"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "추첨 알림에 가입하세요"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "注册抽签提醒"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "註冊抽籤提醒"
-          }
-        }
-      }
-    },
     "Sign up to comment" : {
       "localizations" : {
         "es" : {
@@ -31275,8 +31247,8 @@
       "localizations" : {
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Encender"
+            "state" : "translated",
+            "value" : "Activar"
           }
         },
         "ko" : {

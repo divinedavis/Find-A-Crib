@@ -83,6 +83,7 @@ WHITE_ALLOWED = {
     "Design/Components.swift": "the knob of the switch",
     "Features/Profile/PaywallView.swift": "the Plus page is one dark page in both modes: its white button and PLUS tag",
     "Features/Profile/EmailSignInView.swift": "the sign-in page is the same dark page in both modes: its white Sign in button",
+    "Features/Lotteries/AlertsBanner.swift": "the alerts banner is the same teal-to-blue card in both modes: its white Turn on",
 }
 
 

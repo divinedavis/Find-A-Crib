@@ -43,6 +43,17 @@ struct SearchHomeView: View {
 
 
                     VStack(alignment: .leading, spacing: 18) {
+                        // The alerts banner, first thing under the header (owner,
+                        // 2026-11-29: "put it at the top under the header"). Was a
+                        // "Sign up for lottery alerts" link under Search since
+                        // 2026-10-14. New York only (every alert feed is NY), and
+                        // gone once alerts are on — same rule as the Results pill.
+                        if store.city.isNYC && !LotteryFeed.shared.subscribed {
+                            AlertsBanner(buttonID: "search-lottery-alerts") {
+                                Analytics.shared.track("alerts_open", ["signed_in": auth.isSignedIn, "src": "search"])
+                                if auth.isSignedIn { showAlerts = true } else { showAlertsSignIn = true }
+                            }
+                        }
                         // City first: it decides what the Location field can offer.
                         VStack(alignment: .leading, spacing: 10) {
                             SEFieldLabel(text: String(localized: "City"))
@@ -116,24 +127,6 @@ struct SearchHomeView: View {
                             .padding(.top, 6)
                             .accessibilityIdentifier("search-button")
                             .disabled(!store.loaded)
-                        // One fixed link under Search (owner, 2026-10-14: "have AI
-                        // review your lease should be sign up for lottery alerts
-                        // instead. remove the rotating buttons"). Free with an
-                        // account, New York only (every alert feed is NY), and gone
-                        // once alerts are on — same rule as the Results pill.
-                        if store.city.isNYC && !LotteryFeed.shared.subscribed {
-                            Button {
-                                Analytics.shared.track("alerts_open", ["signed_in": auth.isSignedIn, "src": "search"])
-                                if auth.isSignedIn { showAlerts = true } else { showAlertsSignIn = true }
-                            } label: {
-                                HStack(spacing: 6) {
-                                    Image(systemName: "bell.badge.fill")
-                                    Text("Sign up for lottery alerts").font(.se(17, .semibold))
-                                }.foregroundStyle(SE.royalInk).frame(maxWidth: .infinity)
-                            }
-                            .buttonStyle(.plain).padding(.top, 4)
-                            .accessibilityIdentifier("search-lottery-alerts")
-                        }
 
                         // Show and Bedrooms both read New York feeds — vouchers,
                         // lotteries and re-rentals. The other cities publish a

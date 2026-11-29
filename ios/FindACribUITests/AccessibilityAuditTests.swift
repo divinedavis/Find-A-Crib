@@ -62,6 +62,14 @@ class AccessibilityAuditTests: XCTestCase {
         if issue.auditType.contains(.contrast), ["—", "–", "-"].contains(label) { return true }
         // MapKit's own legal link and map tiles.
         if label == "Legal" || e.elementType == .map { return true }
+        // Text scrolled out of the visible part of its own scroll view is
+        // sampled against whatever shows there instead: on iPad the Plus
+        // page is a floating card and its "Terms of Use" sat below the card's
+        // edge, measured at 1.9:1 against the Profile screen behind it
+        // (2026-11-28 ship, iPad dark). Scrolled into view it is audited
+        // like everything else.
+        if issue.auditType.contains(.contrast) || issue.auditType.contains(.textClipped),
+           outsideItsScrollView(e) { return true }
         // iOS 26's contrast check reports text that measures far above 4.5:1
         // in its own screenshot: the sign-in sheet's lines on the dark page
         // measured 7 to 17.5:1 and "Cancel" on its glass 8.4:1 (2026-11-28),
@@ -74,6 +82,19 @@ class AccessibilityAuditTests: XCTestCase {
             return true
         }
         return false
+    }
+
+    /// True when the element is not wholly inside the visible frame of a
+    /// scroll view that holds it (found by its label: the audit's element has
+    /// no identifier to match on).
+    private func outsideItsScrollView(_ e: XCUIElement) -> Bool {
+        let label = e.label, r = e.frame
+        guard !label.isEmpty else { return false }
+        let holders = app.scrollViews.containing(NSPredicate(format: "label == %@", label))
+        return (0..<holders.count).contains { i in
+            let f = holders.element(boundBy: i).frame
+            return !f.isEmpty && !f.insetBy(dx: -1, dy: -1).contains(r)
+        }
     }
 
     /// WCAG contrast between text and its background inside `frame`: the
@@ -151,7 +172,9 @@ class AccessibilityAuditTests: XCTestCase {
             let collect: (XCUIAccessibilityAuditIssue) -> Bool = { issue in
                 if self.excused(issue) { return true }
                 let e = issue.element
-                found.append("\(Self.name(issue.auditType)) — \(issue.compactDescription) — [\(e?.identifier ?? "")] \"\(e?.label ?? "")\" \(e.map { "\($0.elementType.rawValue) @\(Int($0.frame.minX)),\(Int($0.frame.minY)) \(Int($0.frame.width))x\(Int($0.frame.height))" } ?? "")")
+                let measured = (issue.auditType.contains(.contrast) && e != nil && self.auditShot != nil)
+                    ? (Self.pixelContrast(self.auditShot!, e!.frame).map { String(format: " (pixels %.1f:1)", $0) } ?? " (pixels n/a)") : ""
+                found.append("\(Self.name(issue.auditType)) — \(issue.compactDescription)\(measured) — [\(e?.identifier ?? "")] \"\(e?.label ?? "")\" \(e.map { "\($0.elementType.rawValue) @\(Int($0.frame.minX)),\(Int($0.frame.minY)) \(Int($0.frame.width))x\(Int($0.frame.height))" } ?? "")")
                 return true   // collected below, so every issue on the screen is listed at once
             }
             // Contrast first, on the screen as it stands, then the rest. In
@@ -171,6 +194,11 @@ class AccessibilityAuditTests: XCTestCase {
             print("\(screen): contrast reports the pixels did not bear out:\n" + unreproduced.joined(separator: "\n"))
         }
         if !found.isEmpty {
+            // What the check saw, kept for diagnosis (2026-11-28: an iPad-only
+            // report could not be matched to any later screenshot).
+            if let shot = auditShot {
+                let a = XCTAttachment(image: shot); a.name = "audit-\(screen)"; a.lifetime = .keepAlways; add(a)
+            }
             XCTFail("\(screen): \(found.count) accessibility issue(s):\n" + found.joined(separator: "\n"))
         }
     }

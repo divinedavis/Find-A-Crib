@@ -774,34 +774,28 @@ def push_text(items, sub=None, now=None):
 
 
 def render_welcome(sub, emailkit):
+    """The welcome email, in the alert-card look (owner, 2026-11-29: "this
+    should be more modern with less wording"): what they signed up for in
+    one line, three tiles for when it comes (Plus: the minute it opens), the map."""
     where = boro_phrase(sub["boroughs"])
     kinds = sub["kinds"]
-    names = [n for k, n in (("lottery", "housing lottery or waitlist"), ("rerental", "re-rental"),
-                            ("voucher", "voucher-friendly listing")) if k in kinds] or ["housing lottery, waitlist or re-rental"]
-    what = ", ".join(names[:-1]) + (" or " if len(names) > 1 else "") + names[-1]
+    names = [n for k, n in (("lottery", "lotteries"), ("rerental", "re-rentals"),
+                            ("voucher", "voucher listings")) if k in kinds] or ["lotteries", "re-rentals"]
+    what = ", ".join(names[:-1]) + (" and " if len(names) > 1 else "") + names[-1]
+    fits = " that fit your filters" if (sub.get("max_rent") or sub.get("income")) else ""
     blocks = [
-        {"type": "card", "heading": "What you'll get",
-         "body": f"One email a day, at 8 AM, when a new {what} "
-                 f"has opened in {where}"
-                 + (" that fits your rent cap or income" if (sub.get("max_rent") or sub.get("income")) else "")
-                 + " (with Find A Crib Plus: the minute it opens). The feeds are checked every 10 minutes: NYC Housing "
-                 "Connect, HCR's HousingSearch (lotteries and Mitchell-Lama waitlists) and the "
-                 "re-rental boards of the HPD-approved marketing agents."},
-        {"type": "card", "heading": "Why re-rentals matter",
-         "body": "When a tenant leaves an affordable apartment it usually does not go back "
-                 "into a lottery — the agent re-rents it from their own site, often "
-                 "first-come, first-served. Far fewer people know to look there.",
-         "link": ("See the agents' boards", f"{SITE}/marketing-agents/")},
+        {"type": "stats", "items": [("8 AM", "daily email"), ("Instant", "with Plus"), ("Tue", "round-up")]},
     ]
     page_unsub, post_unsub = unsub_urls(sub["token"])
-    html, text = emailkit.render(
-        title=f"You're on the list for {where}",
-        intro="Quiet until something opens — and never more than five emails a day. "
-              "A short Tuesday round-up of the week, which you can switch off on its own.",
+    html, text = emailkit.render_alert(
+        title="You're on the list",
+        tag=("Alerts on", "good"),
+        intro=f"New {what} in {where}{fits}.",
         blocks=blocks,
         cta=("Open the map", f"{SITE}/?src=alert"),
+        link=("Change boroughs or filters", f"{SITE}/alerts/"),
         footer_note=f"Subscribed at {sub['email']} for {where}{filter_words(sub)}. "
-                    f"Change boroughs or filters any time at {SITE}/alerts/.",
+                    f"The Tuesday round-up can be switched off on its own.",
         unsub_url=page_unsub)
     return f"Find A Crib alerts: {where}", track_links(html, sub, "welcome"), text, post_unsub
 

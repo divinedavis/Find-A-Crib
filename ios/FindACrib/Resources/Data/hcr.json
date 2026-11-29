@@ -1,7 +1,7 @@
 {
-"updated": 1795683903,
-"updated_iso": "2026-11-26T09:05:03+00:00",
-"count": 55,
+"updated": 1795921503,
+"updated_iso": "2026-11-29T03:05:03+00:00",
+"count": 54,
 "listings": [
 {
 "id": "a0Ycs000028W6CjEAK",
@@ -60,36 +60,6 @@
 "bbl": null,
 "lat": 40.60203,
 "lng": -73.75223
-}
-]
-},
-{
-"id": "a0Ycs00002PeuAXEAZ",
-"name": "The Frederick Shack Residence",
-"kind": "Waitlist",
-"status": "Open",
-"ptype": "Rental",
-"boro": "Bx",
-"county": "Bronx",
-"min_income": 28000,
-"max_income": 71280,
-"due": "11/27/2026",
-"fee": null,
-"phone": "2122450610",
-"url": "https://housingsearch.hcr.ny.gov/housing/s/waitlist/a0Ycs00002PeuAXEAZ/detail",
-"info": "N/A",
-"desc": "The Frederick Shack Residence is located at 1405 Boston Road in Morrisania in the Bronx is marketing nine units of affordable housing. The six 30% AMI units must have at least one senior 55+. Currently under development, this mixed-use, supportive housing residence hosts 79 studio units with 24 affordable units and 55 units of supportive studio apartments for adults formerly experiencing homelessn",
-"image": "https://nyshcr.my.site.com/housing/file-asset/069cs00002BRY4hAAH?oid=00D8y0000008f2FEAQ",
-"senior": true,
-"accessible": false,
-"approx": false,
-"buildings": [
-{
-"street": "1405 Boston Road",
-"zip": "10456",
-"bbl": null,
-"lat": 40.83359,
-"lng": -73.89691
 }
 ]
 },
@@ -685,7 +655,7 @@
 "id": "a0Ycs00001nyK10EAE",
 "name": "Inwood Gardens",
 "kind": "Mitchell-Lama Waitlist",
-"status": "Open",
+"status": "Closed",
 "ptype": "Co-op",
 "boro": "M",
 "county": "New York (Manhattan)",

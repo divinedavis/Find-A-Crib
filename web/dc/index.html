@@ -1768,7 +1768,8 @@
   /* Phones, owner 2026-11-29 ("this entire section should be updated to the
      Airbnb style", from a preview): one clean white band; round icon buttons
      and pills with soft shadows; a big rounded search bar; chips with 3D
-     icons that scroll sideways. Theme tokens, so dark mode follows. */
+     icons that scroll sideways. Theme tokens, so dark mode follows. Same names
+     as before (owner: "we want to keep the same button names that we have"). */
   @media (max-width: 900px) {
     :root { --header-h: 178px; }
     header.topbar { background: var(--surface); border-bottom: 1px solid var(--line); box-shadow: none; row-gap: 12px;
@@ -1783,9 +1784,8 @@
     .filter-bar input.search-input { height: 56px; border-radius: 999px; border: 1px solid var(--line);
       background: var(--surface) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%237a8288' stroke-width='2.6' stroke-linecap='round'><circle cx='11' cy='11' r='7'/><path d='m20 20-4-4'/></svg>") no-repeat 20px center;
       box-shadow: 0 6px 20px rgba(0,0,0,.10), 0 1px 3px rgba(0,0,0,.06);
-      padding: 0 20px 0 50px; font-size: 17px; font-weight: 600; color: var(--ink); }
-    .filter-bar input.search-input::placeholder { color: var(--ink); opacity: .9; font-weight: 700; }
-    .filter-bar input.search-input:placeholder-shown { text-align: center; padding-right: 50px; }
+      padding: 0 14px 0 48px; font-size: 16px; font-weight: 600; color: var(--ink); text-overflow: ellipsis; }
+    .filter-bar input.search-input::placeholder { color: var(--ink-2); font-weight: 600; }
     .chip-row { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; width: 100%;
       padding: 4px 2px 10px; margin: 0 -2px; -webkit-overflow-scrolling: touch; }
     .chip-row::-webkit-scrollbar { display: none; }
@@ -1797,7 +1797,6 @@
     .soft-chip .ic { font-size: 22px; line-height: 1; filter: drop-shadow(0 2px 2px rgba(0,0,0,.18)); }
     .soft-chip.on { background: var(--surface-2); box-shadow: inset 0 2px 6px rgba(0,0,0,.12); border-color: var(--line-strong); }
   }
-  @media (min-width: 901px) { #pill-all-m, #pill-s8-m { display: none; } }
 </style>
 </head>
 <body>
@@ -1857,22 +1856,17 @@
   </div>
   <div class="filter-bar">
     <input class="search-input" id="q" type="text" placeholder="Search only rent stabilized apartments" />
-    <script>/* Phones say "Start your search" from the first frame (owner, 2026-11-29). */
-      function PHONE_SEARCH_PH() { return matchMedia('(max-width: 900px)').matches ? 'Start your search' : ''; }
-      if (PHONE_SEARCH_PH()) document.getElementById('q').placeholder = PHONE_SEARCH_PH();</script>
     <div class="chip-row">
-    <!-- Phones (owner, 2026-11-29: "this entire section should be updated to
-         the Airbnb style"): a big rounded search bar over a row of soft chips
-         with 3D icons, All first. Replaces "Get Alerts on Lotteries first"
-         (2026-10-11). Desktop keeps its own row. -->
-    <button type="button" class="filter-pill mobile-only nyc-only soft-chip on" id="pill-all-m" aria-pressed="true"><span class="ic" aria-hidden="true">🗽</span> All</button>
+    <!-- Phones: Get Alerts on Lotteries is the first chip (owner, 2026-10-11),
+         in the soft-chip style with a 3D icon (owner, 2026-11-29: "the Airbnb
+         style", keeping "the same button names that we have"). Desktop keeps
+         its own alerts chip later in the row, so this is mobile-only. -->
+    <a class="filter-pill desktop-chip mobile-only nyc-only soft-chip" id="pill-alerts-m" href="/alerts/?src=chip-m" title="A daily 8 AM email when a new lottery or re-rental opens in your borough (real-time with Plus)"><span class="ic" aria-hidden="true">🔔</span> Get Alerts on Lotteries</a>
     <!-- Re-rentals, right after Alerts (owner, 2026-11-03: "like how we have it
          on mobile"): every re-rental in the boroughs and sizes picked, in a
          list of its own, as the iPhone app's Re-rentals tab. Hidden until
          featured.json lands. -->
     <button type="button" class="filter-pill desktop-chip mobile-only nyc-only rr-chip soft-chip" id="pill-rr-m" data-rr-src="chip-m" hidden title="Income-restricted apartments HPD-approved marketing agents are re-renting today, usually first come, first served"><span class="ic" aria-hidden="true">🔑</span> Re-rentals</button>
-    <a class="filter-pill desktop-chip mobile-only nyc-only soft-chip" id="pill-alerts-m" href="/alerts/?src=chip-m" title="A daily 8 AM email when a new lottery or re-rental opens in your borough (real-time with Plus)"><span class="ic" aria-hidden="true">🔔</span> Alerts</a>
-    <button type="button" class="filter-pill mobile-only nyc-only soft-chip" id="pill-s8-m" aria-pressed="false" title="Buildings listed for voucher holders now, or subsidized / voucher-friendly"><span class="ic" aria-hidden="true">🏘️</span> Section 8</button>
     <!-- Resume your last search (2026-10-03): a chip, never a popup. -->
     <div class="filter-pill" id="pill-resume" role="button" tabindex="0" hidden title="Pick up the search you had last time">↩ <span id="pill-resume-text">Resume</span></div>
     <div class="filter-pill toggle-pill nyc-only" id="pill-home" role="button" tabindex="0" hidden title="Your own building: status, violations, landlord, and what changed since your last visit">🏠 My apartment</div>
@@ -3183,7 +3177,7 @@ function favActive() {
     if (sub && CITY.tagline) sub.textContent = CITY.tagline;
     const creditEl = document.getElementById('credit');
     if (creditEl && CITY.credit) creditEl.innerHTML = CITY.credit;
-    document.getElementById('q').placeholder = PHONE_SEARCH_PH() || CITY.searchPh;
+    document.getElementById('q').placeholder = CITY.searchPh;
   }
   // highlight the current city in the header nav
   document.querySelectorAll('#city-nav a').forEach(a => {
@@ -5048,30 +5042,8 @@ function favActive() {
   document.querySelectorAll('input[name="s8"]').forEach(r => r.addEventListener('change', () => {
     const v = document.querySelector('input[name="s8"]:checked').value;
     document.getElementById('pill-s8').classList.toggle('active', v !== 'any');
-    syncSoftChips();
     applyFilters();
   }));
-  // Phone chips (owner, 2026-11-29): Section 8 is the voucher filter
-  // ("either": listed for voucher holders now, or a voucher-friendly
-  // building), All clears it. Both follow the radio, whoever changes it.
-  function syncSoftChips() {
-    const s8 = (document.querySelector('input[name="s8"]:checked') || {}).value !== 'any';
-    const all = document.getElementById('pill-all-m'), chip = document.getElementById('pill-s8-m');
-    if (chip) { chip.classList.toggle('on', s8); chip.setAttribute('aria-pressed', String(s8)); }
-    if (all) { all.classList.toggle('on', !s8); all.setAttribute('aria-pressed', String(!s8)); }
-  }
-  function setS8(v) {
-    const r = document.querySelector(`input[name="s8"][value="${v}"]`);
-    if (!r || r.checked) return syncSoftChips();
-    r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true }));
-  }
-  document.getElementById('pill-s8-m')?.addEventListener('click', () => {
-    const on = (document.querySelector('input[name="s8"]:checked') || {}).value !== 'any';
-    track('chip_click', { chip: 's8', on: !on });
-    setS8(on ? 'any' : 'either');
-  });
-  document.getElementById('pill-all-m')?.addEventListener('click', () => { track('chip_click', { chip: 'all' }); setS8('any'); });
-
   // beds checkboxes
   document.querySelectorAll('input[name="beds"]').forEach(cb => cb.addEventListener('change', () => {
     const pill = document.getElementById('pill-beds');

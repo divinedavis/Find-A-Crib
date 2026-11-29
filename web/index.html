@@ -1727,11 +1727,33 @@
   .d-grid4 button b { font-size: 15px; font-weight: 800; }
   .d-grid4 button small { font-size: 11px; font-weight: 600; opacity: .75; }
   .d-grid4 button [data-oc], .d-grid4 button .d-tile-sub { display: block; font-size: 12.5px; font-weight: 600; }
+  /* Score tiles (owner, 2026-11-29): calm cards, the colour in a small pill. */
+  .d-actions.d-score { gap: 10px; }
+  .d-score .d-tile { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; text-align: left;
+    min-height: 118px; padding: 12px 13px; border-radius: 16px; border: 0; background: var(--surface-2); color: var(--ink); white-space: normal; }
+  .d-score .d-tile:hover { background: var(--surface-3); }
+  .d-tile-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .d-tile-name { font-size: 13.5px; font-weight: 700; }
+  .d-tile-pill { font-size: 11.5px; font-weight: 700; padding: 3px 8px; border-radius: 99px; white-space: nowrap; background: var(--surface-3); color: var(--ink-2); }
+  .d-tile-pill.ok { background: var(--ok-bg); color: var(--ok-ink); } .d-tile-pill.warn { background: var(--warn-bg); color: var(--warn-ink); }
+  .d-tile-pill.bad { background: var(--bad-bg); color: var(--bad-ink); }
+  .d-score .d-tile-big { display: block; margin-top: 10px; font-size: 28px; font-weight: 800; letter-spacing: -.8px; line-height: 1.05; }
+  .d-tile-big span { font-size: 13.5px; font-weight: 600; color: var(--ink-2); letter-spacing: 0; }
+  .d-score .d-tile .d-tile-sub { display: block; margin-top: 4px; font-size: 12.5px; font-weight: 500; color: var(--ink-2); }
+  .d-actions.d-cta { padding-top: 0; }
+  .d-cta .d-primary { padding: 15px 12px; border-radius: 14px; font-size: 15.5px; border-color: var(--blue-solid); }
+  .d-actions.d-icons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding-top: 0; }
+  .d-icons a, .d-icons button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 11px 4px 9px;
+    border-radius: 14px; border: 0; background: var(--surface-2); color: var(--ink); font-size: 12.5px; font-weight: 650; white-space: normal; line-height: 1.2; min-height: 72px; }
+  .d-icons a:hover, .d-icons button:hover { background: var(--surface-3); }
+  .d-ic { font-size: 20px; line-height: 1; margin-bottom: 3px; }
+  .d-icons small { font-size: 11px; font-weight: 600; color: var(--ink-2); }
+  .d-icons small:empty { display: none; }
   /* report CTA + its explainer stack; they are siblings inside a .d-actions flex row */
   .d-report-row { flex-direction: column; align-items: stretch; }
   .d-report-row button { white-space: normal; }
   .d-report-row .d-sub { text-align: left; }
-  @media (min-width: 901px) { .d-dir-row { display: none; } }   /* driving directions: mobile only */
+  @media (min-width: 901px) { .d-dir-row, .d-icons .d-dir-row { display: none; } }   /* driving directions: mobile only */
   .d-section { padding: 16px 18px; border-top: 8px solid var(--bg); }
   .d-section h3 { margin: 0 0 12px; font-size: 18px; letter-spacing: -.3px; }
   .d-nearby:not(.np-on) { padding: 0; border: 0; height: 1px; overflow: hidden; }
@@ -8340,32 +8362,27 @@ function favActive() {
            removed 2026-09-05 as a duplicate). The listing link is first: it is
            the single most-clicked thing on the site (60% of all outbound
            clicks) and used to sit several screens down under the HPD record. -->
-      ${IS_NYC ? `<!-- Violations, pests, bedbugs and rats: one 2x2 grid of tiles
-           (owner, 2026-10-01), name on top, count and verdict under it. -->
-      <div class="d-actions d-grid4" data-sec="actions">
-        <button class="d-viol ${viol.tone}" data-detail="violations" title="${esc(viol.title)}">${violTile(viol.label)}</button>
-        <button class="d-viol" data-detail="pests" title="HPD violations for roaches, mice, rats or bedbugs — what an inspector confirmed in an apartment"><b>Pest violations</b><span data-oc="pests"></span></button>
-        <button class="d-viol" data-detail="bedbugs" title="The landlord's own annual bedbug report to HPD — not an inspection, and about a year behind"><b>Bedbug filings</b><small>landlord's</small><span data-oc="bedbugs"></span></button>
-        <button class="d-viol" data-detail="rodents" title="Health Department rat inspections — only where the city inspected"><b>Rat inspections</b><small>Health Dept.</small><span data-oc="rodents"></span></button>
-      </div>
+      ${IS_NYC ? `<!-- Score tiles (owner, 2026-11-29, option 2 of 5): the four records
+           as an answer each, a status pill, one big number and a line under it.
+           Filled by paintScoreTiles() from the same rows the sheets show. -->
+      <div class="d-actions d-grid4 d-score" data-sec="actions">
+        ${scoreTileHtml('violations', 'Violations', violTileFromRec(rec))}
+        ${scoreTileHtml('pests', 'Pests', null)}
+        ${scoreTileHtml('bedbugs', 'Bedbugs', null)}
+        ${scoreTileHtml('rodents', 'Rats', null)}
       </div>` : ''}
-      <div class="d-actions"${IS_NYC ? ' style="padding-top:0"' : ' data-sec="actions"'}>
-        <a class="d-secondary" data-outbound="sheet" target="_blank" rel="noopener" href="${esc(listing.href)}">${listing.label}</a>
+      <div class="d-actions d-cta"${IS_NYC ? '' : ' data-sec="actions"'}>
+        <a class="d-primary" data-outbound="sheet" target="_blank" rel="noopener" href="${esc(listing.href)}">${listing.label}</a>
       </div>
-      <div class="d-actions" style="padding-top:0">
-        <button class="d-secondary" data-detail="map">View on map</button>
+      <!-- Everything else as a row of icon buttons (owner, 2026-11-29). -->
+      <div class="d-actions d-icons">
+        <button type="button" data-detail="map"><span class="d-ic" aria-hidden="true">🗺️</span>Map</button>
+        ${IS_NYC && buildingPageUrl(rec) ? `<a data-bpage target="_blank" rel="noopener" href="${esc(buildingPageUrl(rec))}" aria-label="How this building compares (opens its page)"><span class="d-ic" aria-hidden="true">📊</span>Compare</a>` : ''}
+        <button type="button" class="d-dir-row" data-detail="directions"><span class="d-ic" aria-hidden="true">🚗</span>Directions</button>
+        ${IS_NYC ? `<button type="button" data-detail="complaints" aria-label="Building (HPD) complaints${compTotal != null ? ', ' + compTotal : ''}"><span class="d-ic" aria-hidden="true">📞</span>Complaints${compTotal != null ? `<small>${compTotal}</small>` : ''}</button>
+        <button type="button" data-detail="evictions" aria-label="Evictions"><span class="d-ic" aria-hidden="true">📦</span>Evictions<small data-oc="evictions"></small></button>
+        <button type="button" data-detail="litigations" aria-label="Housing court (HPD lawsuits)"><span class="d-ic" aria-hidden="true">⚖️</span>Housing court<small data-oc="litigations"></small></button>` : ''}
       </div>
-      ${IS_NYC && buildingPageUrl(rec) ? `<div class="d-actions" style="padding-top:0">
-        <a class="d-secondary" data-bpage target="_blank" rel="noopener" href="${esc(buildingPageUrl(rec))}">How this building compares ↗</a>
-      </div>` : ''}
-      <div class="d-actions d-dir-row" style="padding-top:0">
-        <button class="d-secondary" data-detail="directions">Driving directions</button>
-      </div>
-      ${IS_NYC ? `<div class="d-actions" style="padding-top:0">
-        <button class="d-secondary" data-detail="complaints">Building (HPD) Complaints${compTotal != null ? ' · ' + compTotal : ''}</button>
-      </div>
-      <div class="d-actions" style="padding-top:0"><button class="d-secondary" data-detail="evictions">Evictions<span data-oc="evictions"></span></button></div>
-      <div class="d-actions" style="padding-top:0"><button class="d-secondary" data-detail="litigations">Housing court (HPD lawsuits)<span data-oc="litigations"></span></button></div>` : ''}
       ${IS_NYC ? `<div class="d-section" data-sec="vouchers"><h3>Housing vouchers (Section 8)</h3>
         ${s8Html(rec) || '<div class="d-sub" style="margin:0">No voucher listing or subsidy record for this building right now.</div>'}
         <div class="s8-legal">Source-of-income discrimination is illegal in NYC — every landlord must accept Section 8 and other vouchers, tagged here or not. <a href="https://www.nyc.gov/site/cchr/about/report-discrimination.page" target="_blank" rel="noopener">Report discrimination to the NYC Commission on Human Rights ↗</a></div>
@@ -8389,6 +8406,83 @@ function favActive() {
   // to the trailing-12-month count and says so. Before the all-time blob has
   // arrived only the open count is known, so the button stays neutral rather
   // than guessing green.
+  // ---------- score tiles (owner, 2026-11-29) ----------
+  // {pill: [text, tone], big, unit, sub}. tone: ok | warn | bad | mute.
+  function scoreTileHtml(kind, name, t) {
+    const v = t || { pill: ['…', 'mute'], big: '…', unit: '', sub: 'Loading…' };
+    return `<button type="button" class="d-viol d-tile" data-detail="${kind}" data-tone="${v.pill[1]}">
+      <span class="d-tile-top"><span class="d-tile-name">${esc(name)}</span><span class="d-tile-pill ${v.pill[1]}">${esc(v.pill[0])}</span></span>
+      <span class="d-tile-big">${esc(String(v.big))}${v.unit ? ` <span>${esc(v.unit)}</span>` : ''}</span>
+      <span class="d-tile-sub">${esc(v.sub)}</span></button>`;
+  }
+  function paintScoreTile(kind, t) {
+    const old = detailContent.querySelector(`.d-score [data-detail="${kind}"]`);
+    if (!old || !t) return;
+    old.outerHTML = scoreTileHtml(kind, old.querySelector('.d-tile-name').textContent, t);
+  }
+  // Violations from the building record first (open, on record, class C),
+  // then the year of the newest open one once loadViolations answers.
+  function violTileFromRec(rec, rows) {
+    const v = (rec.h && rec.h.violations) || null;
+    const total = v ? (v.total != null ? v.total : v.open) : (HPD_FULL ? 0 : null);
+    if (total == null) return null;
+    const open = (v && v.open) || 0;
+    if (!open) return { pill: ['✓ Clear', 'ok'], big: 0, unit: 'open', sub: total ? `${total} on record, all closed` : 'None on record' };
+    let newest = '';
+    if (rows && rows.length) newest = rows.reduce((m, r) => (r.novissueddate || '') > m ? r.novissueddate : m, '').slice(0, 4);
+    const old = newest && new Date().getFullYear() - Number(newest) >= 2;
+    const pill = (v.oc || 0) > 0 && !old ? ['Urgent', 'bad'] : (old ? ['Old', 'warn'] : ['Open', 'warn']);
+    return { pill, big: open, unit: 'open', sub: newest ? `Newest ${newest}` : `${total} on record` };
+  }
+  function pestsTile(rows) {
+    const y = String(new Date().getFullYear());
+    if (!rows.length) return { pill: ['✓ Clear', 'ok'], big: 0, unit: 'open', sub: 'None on record' };
+    const open = rows.filter(r => String(r.violationstatus || '').toLowerCase() === 'open').length;
+    const yr = rows.filter(r => String(r.novissueddate || '').startsWith(y)).length;
+    return open
+      ? { pill: [`${open} open`, 'bad'], big: open, unit: 'open', sub: yr ? `${yr} cited this year` : 'None cited this year' }
+      : { pill: ['✓ Clear', 'ok'], big: 0, unit: 'open', sub: yr ? `${yr} this year, since closed` : 'None this year' };
+  }
+  function bedbugsTile(rows) {
+    if (!rows.length) return { pill: ['No report', 'mute'], big: '—', unit: '', sub: 'No landlord report on file' };
+    const per = new Map();
+    rows.forEach(r => { const k = String(r.filing_period_start_date || r.filing_date || '').slice(0, 10); const g = per.get(k); if (!g || String(r.filing_date || '') > String(g.filing_date || '')) per.set(k, r); });
+    const years = [...per.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([, r]) => n0(r.infested_dwelling_unit_count));
+    if (years[0]) return { pill: ['Reported', 'bad'], big: years[0], unit: years[0] === 1 ? 'unit' : 'units', sub: 'with bedbugs, latest year' };
+    let streak = 0; for (const n of years) { if (n) break; streak++; }
+    return { pill: ['✓ Clear', 'ok'], big: streak, unit: streak === 1 ? 'yr clean' : 'yrs clean', sub: "Landlord's report" };
+  }
+  function ratsTile(rows) {
+    if (!rows.length) return { pill: ['Not inspected', 'mute'], big: '—', unit: '', sub: 'No rat inspection on record' };
+    const last = rows.slice().sort((a, b) => String(b.inspection_date || '').localeCompare(String(a.inspection_date || '')))[0];
+    const d = new Date(String(last.inspection_date || '').slice(0, 10) + 'T00:00');
+    const when = isNaN(d) ? '—' : d.toLocaleString('en-US', { month: 'short' }) + " '" + String(d.getFullYear()).slice(2);
+    const bad = /fail|rat activity|problem/i.test(last.result || ''), ok = /^pass/i.test(last.result || '');
+    return { pill: bad ? ['Rats found', 'bad'] : (ok ? ['✓ Passed', 'ok'] : [String(last.result || 'Inspected').slice(0, 18), 'mute']), big: when, unit: '', sub: 'Last inspection' };
+  }
+  // The sheets and the tiles read the same rows: one request per record per
+  // building, shared (the tiles used to send six count queries of their own).
+  const OD_ROWS = new Map();
+  function odRows(kind, bbl) {
+    const k = kind + '|' + bbl;
+    if (!OD_ROWS.has(k)) {
+      const p = odFetch(kind, bbl, true).then(r => Array.isArray(r) ? r : []);
+      p.catch(() => OD_ROWS.delete(k));
+      OD_ROWS.set(k, p);
+    }
+    return OD_ROWS.get(k);
+  }
+  function paintScoreTiles(rec) {
+    if (!IS_NYC || !rec || !rec.bbl) return;
+    const here = () => detailRec && detailRec.bbl === rec.bbl;
+    const fail = kind => paintScoreTile(kind, { pill: ['Retry', 'mute'], big: '—', unit: '', sub: "Couldn't load" });
+    if (rec.h && rec.h.violations && rec.h.violations.open) {
+      loadViolations(rec.bbl).then(rows => { if (here()) paintScoreTile('violations', violTileFromRec(rec, rows)); }).catch(() => {});
+    }
+    [['pests', pestsTile], ['bedbugs', bedbugsTile], ['rodents', ratsTile]].forEach(([kind, fn]) => {
+      odRows(kind, rec.bbl).then(rows => { if (here()) paintScoreTile(kind, fn(rows)); }).catch(() => { if (here()) fail(kind); });
+    });
+  }
   function violTile(label) {
     const i = label.indexOf(' · ');
     return i < 0 ? `<b>${label}</b>` : `<b>${label.slice(0, i)}</b><span class="d-tile-sub">${label.slice(i + 3)}</span>`;
@@ -8977,22 +9071,13 @@ function favActive() {
   function loadOpenDataCounts(rec) {
     if (!IS_NYC || !rec || !rec.bbl) return;
     const year = new Date().getFullYear();
-    const paint = counts => Object.keys(OPEN_DATA).forEach(k => {
+    paintScoreTiles(rec);
+    // Evictions and housing court: a count under the icon. Pests, bedbugs and
+    // rats are score tiles now, filled from their rows (paintScoreTiles).
+    const COUNTED = ['evictions', 'litigations'];
+    const paint = counts => COUNTED.forEach(k => {
       const el = detailContent.querySelector(`[data-oc="${k}"]`);
-      if (!el || counts[k] == null) return;
-      const yr = counts[k + '_year'];
-      const cleanWord = OPEN_DATA[k].cleanWord || 'none this year';
-      const txt = counts[k] + (yr ? ` · ${yr} ${OPEN_DATA[k].thisYearWord} this year` : (yr === 0 ? ` · ${cleanWord}` : ''));
-      el.textContent = el.closest('.d-grid4') ? txt : ' · ' + txt;
-      // Bedbugs and rodents sit with Violations and take its colours: red for
-      // a problem this year, green when this year is clean, and the button
-      // says which; neutral only while the year is still unknown.
-      const btn = el.closest('button');
-      if (btn && btn.classList.contains('d-viol')) {
-        btn.classList.remove('red', 'green');
-        if (yr) btn.classList.add('red');
-        else if (yr === 0) btn.classList.add('green');
-      }
+      if (el && counts[k] != null) el.textContent = String(counts[k]);
     });
     if (OD_COUNTS.has(rec.bbl)) { paint(OD_COUNTS.get(rec.bbl)); return; }
     const counts = {};
@@ -9001,9 +9086,8 @@ function favActive() {
     // Waiting for all six meant one slow dataset (evictions has taken 3s+)
     // left every button blank, which is what the journeys caught on 2026-09-09.
     const arrived = () => { if (detailRec && detailRec.bbl === rec.bbl) paint(counts); };
-    Object.keys(OPEN_DATA).forEach(k => {
+    COUNTED.forEach(k => {
       jobs.push(odFetch(k, rec.bbl, false).then(rows => { counts[k] = Number(rows && rows[0] && rows[0].n) || 0; arrived(); }).catch(() => {}));
-      if (OPEN_DATA[k].thisYear) jobs.push(odFetch(k, rec.bbl, false, OPEN_DATA[k].thisYear(rec.bbl, year)).then(rows => { counts[k + '_year'] = Number(rows && rows[0] && rows[0].n) || 0; arrived(); }).catch(() => {}));
     });
     Promise.all(jobs).then(() => { OD_COUNTS.set(rec.bbl, counts); arrived(); });
   }
@@ -9017,7 +9101,7 @@ function favActive() {
     violSheet.hidden = false;
     const gen = sheetOpened();
     track(kind + '_open', { bbl: rec.bbl, via: 'detail_button', n: known });
-    odFetch(kind, rec.bbl, true).then(rows => {
+    (c.render ? odRows(kind, rec.bbl) : odFetch(kind, rec.bbl, true)).then(rows => {
       if (!sheetCurrent(gen)) return;
       if (violSheet.hidden) return;
       if (c.render) { body.innerHTML = c.render(rows); placeBuildingAlert(body, rec.bbl); return; }

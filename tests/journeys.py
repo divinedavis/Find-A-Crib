@@ -636,7 +636,7 @@ class Runner:
         self.pick_first(page)
         self.ok(self.detail_open(page), 'picking an address should open the building sheet', j)
         btns = page.evaluate("[...document.querySelectorAll('#detail-sheet .d-actions a, #detail-sheet .d-actions button')].map(b=>b.textContent.trim())")
-        for want in ('Violations', 'View on StreetEasy', 'View on map', 'Building (HPD) Complaints'):
+        for want in ('Violations', 'View on StreetEasy', 'Map', 'Complaints'):
             self.ok(any(want in b for b in btns), f'building sheet lacks "{want}" button: {btns}', j)
         self.ok(not any('my apartment' in b.lower() for b in btns), f'my-apartment button should be gone, got {btns}', j)
         # every button does something
@@ -670,39 +670,29 @@ class Runner:
         self.click(page, '#detail-sheet [data-detail="complaints"]'); self.sheet_loaded(page)
         self.ok(page.evaluate("!!document.querySelector('.viol-backdrop:not([hidden])')"), 'Complaints button did not open a sheet', j)
         page.evaluate("document.querySelectorAll('.viol-backdrop .sheet-close').forEach(b=>b.click())"); time.sleep(0.3)
-        # NYC Open Data buttons: present, counted, and the sheets list real rows
-        labels = page.evaluate("[...document.querySelectorAll('#detail-sheet .d-actions button')].map(b=>b.textContent.trim())")
-        for want in ('Evictions', 'Housing court', 'Pest violations', 'Bedbug filings', 'Rat inspections'):
-            self.ok(any(want in b for b in labels), f'building sheet lacks "{want}" button', j)
-        # Pests first of the three: it is the only one that answers "this year"
-        # (owner, 2026-09-23). The other two are a landlord's annual filing and
-        # the Health Department's rat programme, and say so on the button.
-        vi = next((i for i, b in enumerate(labels) if b.startswith('Violations')), -1)
-        self.ok(vi >= 0 and labels[vi + 1].startswith('Pest violations') and labels[vi + 2].startswith('Bedbug filings')
-                and labels[vi + 3].startswith('Rat inspections'),
-                f'Pests, bedbug filings and rat inspections should sit under Violations in that order, got {labels[:6]}', j)
-        # Six Socrata queries; the slow one has taken 3s+, so wait for the
-        # counts rather than a fixed pause (flaked on 2026-09-09).
-        # every count, and the bedbug/rodent "this year" verdicts, which arrive from their own queries
-        # In the 2x2 grid (2026-10-01) a count sits on its own line with no
-        # leading separator; evictions/housing court keep " · n".
-        self.wait_until(page, "[...document.querySelectorAll('#detail-sheet [data-oc]')].every(e=>/^\u00b7? ?\\d/.test(e.textContent.trim()) && (!/pests|bedbugs|rodents/.test(e.dataset.oc) || /this year|filed period/.test(e.textContent)))")
-        counts = page.evaluate("Object.fromEntries([...document.querySelectorAll('#detail-sheet [data-oc]')].map(e=>[e.dataset.oc, e.textContent.trim()]))")
-        self.ok(all(re.match(r'^·? ?\d', v) for v in counts.values()), f'open-data counts should fill in on the buttons within 20s, got {counts}', j)
-        grid = page.evaluate("""(()=>{const g=document.querySelector('#detail-sheet .d-grid4'); if(!g) return null;
+        # Score tiles (owner, 2026-11-29, option 2): Violations, Pests, Bedbugs
+        # and Rats as a 2x2 grid, each with a status pill, a big number and a
+        # line under it, filled from the same rows the sheets list.
+        self.wait_until(page, "[...document.querySelectorAll('#detail-sheet .d-score .d-tile')].every(t => !/Loading/.test(t.innerText))", 25000)
+        tiles = page.evaluate("""[...document.querySelectorAll('#detail-sheet .d-score .d-tile')].map(t => ({k: t.dataset.detail,
+            name: t.querySelector('.d-tile-name')?.textContent, pill: t.querySelector('.d-tile-pill')?.textContent, tone: t.dataset.tone,
+            big: t.querySelector('.d-tile-big')?.textContent.trim(), sub: t.querySelector('.d-tile-sub')?.textContent}))""")
+        self.ok([t['k'] for t in tiles] == ['violations', 'pests', 'bedbugs', 'rodents'] and [t['name'] for t in tiles] == ['Violations', 'Pests', 'Bedbugs', 'Rats'],
+                f'the four score tiles should be Violations, Pests, Bedbugs, Rats in that order: {tiles}', j)
+        self.ok(all(t['pill'] and t['big'] and t['sub'] and t['tone'] in ('ok', 'warn', 'bad', 'mute') and 'Loading' not in t['sub'] for t in tiles),
+                f'every tile should carry a pill, a number and a line once loaded: {tiles}', j)
+        grid = page.evaluate("""(()=>{const g=document.querySelector('#detail-sheet .d-score'); if(!g) return null;
           const r=[...g.children].map(b=>b.getBoundingClientRect()); return {n:r.length, cols:getComputedStyle(g).gridTemplateColumns.split(' ').length,
-          row1:Math.abs(r[0].top-r[1].top)<2, row2:Math.abs(r[2].top-r[3].top)<2, stacked:r[2].top>=r[0].bottom-1,
-          keys:[...g.children].map(b=>b.dataset.detail)}})()""")
-        self.ok(grid and grid['n'] == 4 and grid['cols'] == 2 and grid['row1'] and grid['row2'] and grid['stacked']
-                and grid['keys'] == ['violations', 'pests', 'bedbugs', 'rodents'],
-                f'violations, pests, bedbugs and rats should be a 2x2 grid in that order (owner, 2026-10-01): {grid}', j)
-        tones = page.evaluate("Object.fromEntries(['pests','bedbugs','rodents'].map(k=>[k, document.querySelector('#detail-sheet [data-detail=\"'+k+'\"]').className]))")
-        self.ok(all('d-viol' in v for v in tones.values()), f'pest, bedbug and rodent buttons should carry the violations styling, got {tones}', j)
-        for k in ('pests', 'bedbugs', 'rodents'):
-            red, green = 'red' in tones[k], 'green' in tones[k]
-            self.ok(red or green, f'{k} button should be red or green once the year is known: {counts} {tones}', j)
-            said = 'this year' in counts[k] or 'filed period' in counts[k]
-            self.ok((red and said and 'none' not in counts[k]) or (green and 'none' in counts[k] and said), f'{k} button must say why it is {"red" if red else "green"}: {counts[k]!r}', j)
+          row1:Math.abs(r[0].top-r[1].top)<2, row2:Math.abs(r[2].top-r[3].top)<2}})()""")
+        self.ok(grid and grid['n'] == 4 and grid['cols'] == 2 and grid['row1'] and grid['row2'], f'score tiles should be a 2x2 grid: {grid}', j)
+        # StreetEasy is the one filled button; the rest are icon buttons.
+        icons = page.evaluate("[...document.querySelectorAll('#detail-sheet .d-icons > *')].filter(e => getComputedStyle(e).display !== 'none').map(e => e.innerText.replace(/\\s+/g, ' ').trim())")
+        for want in ('Map', 'Complaints', 'Evictions', 'Housing court'):
+            self.ok(any(i.startswith(want) or (' ' + want) in i for i in icons), f'the icon row lacks {want}: {icons}', j)
+        self.wait_until(page, "[...document.querySelectorAll('#detail-sheet .d-icons [data-oc]')].every(e => /^\\d+$/.test(e.textContent.trim()))", 20000)
+        counts = page.evaluate("Object.fromEntries([...document.querySelectorAll('#detail-sheet .d-icons [data-oc]')].map(e=>[e.dataset.oc, e.textContent.trim()]))")
+        self.ok(counts and all(re.match(r'^\d+$', v) for v in counts.values()), f'evictions and housing court counts should fill in: {counts}', j)
+        self.ok(page.evaluate("!!document.querySelector('#detail-sheet .d-cta a.d-primary[data-outbound]')"), 'View on StreetEasy should be the filled button', j)
         self.click(page, '#detail-sheet [data-detail="litigations"]'); self.sheet_loaded(page)
         body = page.evaluate("document.getElementById('viol-body').innerText")
         self.ok('Tenant Action' in body or 'case' in body.lower(), f'litigations sheet should list the case, got {body[:120]!r}', j)

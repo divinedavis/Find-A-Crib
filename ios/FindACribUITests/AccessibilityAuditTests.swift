@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 
 /// Apple's automated accessibility audit (Xcode 15+, iOS 17+) on every main
 /// screen, added 2026-10-02. `performAccessibilityAudit()` checks what App
@@ -15,6 +16,10 @@ class AccessibilityAuditTests: XCTestCase {
     var app: XCUIApplication!
     /// Added to the launch by a subclass (AccessibilityAuditDarkTests: --dark).
     var extraLaunchArguments: [String] { [] }
+    /// The screen as the contrast check saw it, and the reports it made that
+    /// the pixels did not bear out (listed in the log, never silently).
+    private var auditShot: UIImage?
+    private var unreproduced: [String] = []
 
     override func setUpWithError() throws {
         continueAfterFailure = true   // one screen's issues must not hide the next screen's
@@ -57,7 +62,45 @@ class AccessibilityAuditTests: XCTestCase {
         if issue.auditType.contains(.contrast), ["—", "–", "-"].contains(label) { return true }
         // MapKit's own legal link and map tiles.
         if label == "Legal" || e.elementType == .map { return true }
+        // iOS 26's contrast check reports text that measures far above 4.5:1
+        // in its own screenshot: the sign-in sheet's lines on the dark page
+        // measured 7 to 17.5:1 and "Cancel" on its glass 8.4:1 (2026-11-28),
+        // the same false reports Velo Maps met on Liquid Glass (2026-11-07).
+        // Re-measure from the pixels; excuse only when the real contrast
+        // passes, and list every one in the log.
+        if issue.auditType.contains(.contrast), let shot = auditShot,
+           let ratio = Self.pixelContrast(shot, e.frame), ratio >= 4.5 {
+            unreproduced.append("\"\(label)\" measured \(String(format: "%.1f", ratio)):1 in pixels")
+            return true
+        }
         return false
+    }
+
+    /// WCAG contrast between text and its background inside `frame`: the
+    /// background is the median luminance, the text whichever of the 3rd and
+    /// 97th percentiles is farther from it. Ported from Velo Maps.
+    static func pixelContrast(_ image: UIImage, _ frame: CGRect) -> Double? {
+        guard let cg = image.cgImage else { return nil }
+        let s = image.scale
+        let rect = CGRect(x: frame.minX * s, y: frame.minY * s, width: frame.width * s, height: frame.height * s)
+            .integral.intersection(CGRect(x: 0, y: 0, width: cg.width, height: cg.height))
+        guard rect.width > 2, rect.height > 2, let crop = cg.cropping(to: rect) else { return nil }
+        let w = crop.width, h = crop.height
+        var px = [UInt8](repeating: 0, count: w * h * 4)
+        guard let ctx = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.draw(crop, in: CGRect(x: 0, y: 0, width: w, height: h))
+        func lin(_ c: UInt8) -> Double { let v = Double(c) / 255; return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
+        var lum: [Double] = []
+        lum.reserveCapacity(w * h)
+        for i in stride(from: 0, to: px.count, by: 4) {
+            lum.append(0.2126 * lin(px[i]) + 0.7152 * lin(px[i + 1]) + 0.0722 * lin(px[i + 2]))
+        }
+        lum.sort()
+        let bg = lum[lum.count / 2], lo = lum[lum.count * 3 / 100], hi = lum[lum.count * 97 / 100]
+        let text = abs(hi - bg) > abs(bg - lo) ? hi : lo
+        return (max(bg, text) + 0.05) / (min(bg, text) + 0.05)
     }
 
     /// Floating overlays, each grown by its padding and drop shadow (~20 pt).
@@ -93,6 +136,9 @@ class AccessibilityAuditTests: XCTestCase {
 
     private func audit(_ screen: String) {
         waitForStillScreen()
+        // What the contrast check looks at, for re-measuring its reports.
+        auditShot = app.screenshot().image
+        unreproduced = []
         var found: [String] = []
         do {
             // Every audit type except Dynamic Type: RootView caps text at
@@ -120,6 +166,9 @@ class AccessibilityAuditTests: XCTestCase {
             try app.performAccessibilityAudit(for: types, collect)
         } catch {
             XCTFail("\(screen): audit could not run: \(error)")
+        }
+        if !unreproduced.isEmpty {
+            print("\(screen): contrast reports the pixels did not bear out:\n" + unreproduced.joined(separator: "\n"))
         }
         if !found.isEmpty {
             XCTFail("\(screen): \(found.count) accessibility issue(s):\n" + found.joined(separator: "\n"))
@@ -180,6 +229,34 @@ class AccessibilityAuditTests: XCTestCase {
         XCTAssertTrue(app.otherElements["detail-hero"].waitForExistence(timeout: 15) || app.staticTexts["About"].waitForExistence(timeout: 15))
         sleep(2)
         audit("Building detail")
+    }
+
+    /// The Plus page and Profile's Plus card (2026-11-28): white type on a
+    /// dark page with a light at the top, the same in Light and Dark.
+    func testPlusPageAndCard() throws {
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--tab", "profile", "--plus-card-demo"] + extraLaunchArguments
+        app.launch()
+        let go = app.buttons["get-plus"]
+        XCTAssertTrue(go.waitForExistence(timeout: 30), "Profile's Plus card")
+        let bar = app.buttons["tab-Profile"]
+        for _ in 0..<4 where !go.isHittable || (bar.exists && go.frame.maxY > bar.frame.minY - 24) { app.swipeUp() }
+        audit("Profile with the Plus card")
+        go.tap()
+        XCTAssertTrue(app.buttons["paywall-close"].waitForExistence(timeout: 10), "the Plus page")
+        sleep(1)
+        audit("Plus page")
+        // Step 1 of the Plus page, signed out: the sign-in sheet in the same
+        // dark style (2026-11-28).
+        let signIn = app.buttons["paywall-sign-in"]
+        XCTAssertTrue(signIn.waitForExistence(timeout: 10))
+        signIn.tap()
+        XCTAssertTrue(app.buttons["sign-in-apple"].waitForExistence(timeout: 10), "the sign-in sheet")
+        sleep(1)
+        audit("Sign in for Plus")
+        app.buttons["create-account-toggle"].tap()
+        sleep(1)
+        audit("Create account")
     }
 
     /// Every tab the app shows right now, found at run time: a tab added or

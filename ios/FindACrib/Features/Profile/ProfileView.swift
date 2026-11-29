@@ -78,11 +78,8 @@ struct ProfileView: View {
                                 Button { Task { await plus.manage() } } label: {
                                     Text("Manage subscription").font(.se(17, .semibold)).foregroundStyle(SE.royalInk)
                                 }.buttonStyle(.plain)
-                            } else {   // Plus = the AI features (2026-10-03)
-                                SEPrimaryButton(title: String(localized: "Get Find A Crib Plus · \(plus.priceText)/mo"), icon: "star.fill", fill: SE.navy) { showPaywall = true }
-                                    .accessibilityIdentifier("get-plus")
-                                Text("Real-time alerts (re-rentals go first come, first served), plain-language search, Is this rent fair?, no ads." + (plus.trial.map { String(localized: " Your first \($0) is on us.") } ?? ""))
-                                    .font(.se(15)).foregroundStyle(SE.ink3)
+                            } else {   // Plus = the AI features (2026-10-03); a card in the Plus page's style (2026-11-28)
+                                PlusPromoCard(priceText: plus.priceText) { showPaywall = true }
                             }
                         } else if auth.configured {
                             VStack(spacing: 10) {
@@ -101,6 +98,11 @@ struct ProfileView: View {
                             }
                             Text("Your saves on this phone merge into the account.")
                                 .font(.se(14)).foregroundStyle(SE.ink3)
+                            // UI tests: the card an account without Plus sees
+                            // (the simulator is signed out).
+                            if CommandLine.arguments.contains("--plus-card-demo") {
+                                PlusPromoCard(priceText: plus.priceText) { showPaywall = true }
+                            }
                         }
                     }.padding(16)
                     .sheet(isPresented: $showPaywall) { PaywallView(source: "profile") }

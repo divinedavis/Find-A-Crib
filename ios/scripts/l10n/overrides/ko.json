@@ -630,5 +630,10 @@
  "Your documents": "내 서류",
  "Your name, contact, address, job and household — typed once, used in every form.": "이름, 연락처, 주소, 직장, 가구 정보는 한 번만 입력하면 모든 양식에 사용됩니다.",
  "Your newest pay stub is over 60 days old. Most agents want the latest ones.": "가장 최근 급여 명세서가 60일이 넘었습니다. 대부분의 중개인은 최신 명세서를 원합니다.",
- "Zoomed in": "확대됨"
+ "Zoomed in": "확대됨",
+ "Monthly": "월간",
+ "Cancel anytime": "언제든지 취소 가능",
+ "%@ on us": "%@ 저희가 부담",
+ "Real-time alerts, AI help and more…": "실시간 알림, AI 도움 등…",
+ "Go Plus · %@/mo": "Plus 가입 · %@/월"
 }

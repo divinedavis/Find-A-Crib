@@ -44,6 +44,10 @@ struct EmailSignInView: View {
     var body: some View {
         content.onAppear { Analytics.shared.track("signin_view", ["for": purpose?.id ?? (casaPreview ? (casaHistory ? "casa_history" : "casa") : agentPreview ? "agent" : records != nil ? "records" : (offersSocialSignIn ? "alerts" : "profile"))]) }
             .modifier(TallSheetOnIPad())
+            // The bar too: iOS 26 draws Cancel on glass and fades the page
+            // under the bar, both light unless the whole sheet is dark
+            // (accessibility audit, 2026-11-28: white Cancel on light glass).
+            .environment(\.colorScheme, .dark)
     }
 
     private var content: some View {
@@ -51,7 +55,18 @@ struct EmailSignInView: View {
           ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text(creating ? String(localized: "Create account") : (heading ?? purpose?.title ?? (casaPreview ? (casaHistory ? String(localized: "Sign in to see the full history") : String(localized: "Sign in to watch your building")) : agentPreview ? String(localized: "Sign in to see who runs this building") : records != nil ? String(localized: "Sign in to see this building's records") : (offersSocialSignIn ? String(localized: "Sign in for lottery alerts") : String(localized: "Sign in with email"))))).font(.se(26, .bold))
+                    // The Plus page's look (owner, 2026-11-28): wordmark and
+                    // the tilted icon over the title. The tile steps aside
+                    // while typing, like the promise box, so both fields
+                    // stay above the keyboard.
+                    // Only where nothing else fills the page: on a sheet with a
+                    // box of what you get, the tile pushed "No account? Create
+                    // one" off the first screen (UI tests, 2026-11-28).
+                    if focus == nil && !promo {
+                        PlusTile(size: 84).frame(maxWidth: .infinity).padding(.top, 4)
+                    }
+                    Text(creating ? String(localized: "Create account") : (heading ?? purpose?.title ?? (casaPreview ? (casaHistory ? String(localized: "Sign in to see the full history") : String(localized: "Sign in to watch your building")) : agentPreview ? String(localized: "Sign in to see who runs this building") : records != nil ? String(localized: "Sign in to see this building's records") : (offersSocialSignIn ? String(localized: "Sign in for lottery alerts") : String(localized: "Sign in with email"))))).font(.se(30, .bold))
+                        .foregroundStyle(.white).multilineTextAlignment(.center).frame(maxWidth: .infinity)
                     // While typing, the promise box steps aside so Email and
                     // Password both sit above the keyboard and its Sign in bar
                     // (owner, 2026-10-15: "i can't see the password field when
@@ -71,27 +86,28 @@ struct EmailSignInView: View {
                         AlertsPromiseBox { showPlus = true }
                     } else {
                         Text(creating ? String(localized: "No verification email — you're in as soon as you tap Create.") : String(localized: "The account you use on findacrib.com works here."))
-                            .font(.se(15)).foregroundStyle(SE.ink2)
+                            .font(.se(16)).foregroundStyle(.white.opacity(0.85))
+                            .multilineTextAlignment(.center).frame(maxWidth: .infinity)
                     }
 
                     if offersSocialSignIn, auth.configured {
-                        SocialSignInButtons { focus = nil; notice = nil }
+                        SocialSignInButtons(onDark: true) { focus = nil; notice = nil }
                         HStack(spacing: 12) {
-                            Rectangle().fill(SE.lineSoft).frame(height: 1)
-                            Text("or continue with email").font(.se(14)).foregroundStyle(SE.ink2)
+                            Rectangle().fill(.white.opacity(0.22)).frame(height: 1)
+                            Text("or continue with email").font(.se(14)).foregroundStyle(.white)
                                 .fixedSize()
-                            Rectangle().fill(SE.lineSoft).frame(height: 1)
+                            Rectangle().fill(.white.opacity(0.22)).frame(height: 1)
                         }
                         .padding(.vertical, 4)
                     }
 
-                    SEFieldBox {
+                    SignInField {
                         TextField("Email", text: $email).font(.se(18)).textContentType(.emailAddress).keyboardType(.emailAddress)
                             .textInputAutocapitalization(.never).autocorrectionDisabled().focused($focus, equals: .email)
                             .padding(.horizontal, 12).accessibilityIdentifier("email-field")
                             .submitLabel(.next).onSubmit { focus = .password }
                     }
-                    SEFieldBox {
+                    SignInField {
                         SecureField(creating ? String(localized: "Password (8+ characters)") : String(localized: "Password"), text: $password).font(.se(18))
                             .textContentType(creating ? .newPassword : .password).focused($focus, equals: .password)
                             .padding(.horizontal, 12).accessibilityIdentifier("password-field")
@@ -99,7 +115,7 @@ struct EmailSignInView: View {
                     }
                     .id(Field.password)
                     if creating {
-                        SEFieldBox {
+                        SignInField {
                             SecureField("Confirm password", text: $confirm).font(.se(18)).textContentType(.newPassword)
                                 .focused($focus, equals: .confirm).padding(.horizontal, 12)
                                 .submitLabel(.go).onSubmit { Task { await submit() } }
@@ -123,11 +139,13 @@ struct EmailSignInView: View {
 
                     if promo && !creating {
                         Text("The account you use on findacrib.com works here.")
-                            .font(.se(14)).foregroundStyle(SE.ink3)
+                            .font(.se(14)).foregroundStyle(.white.opacity(0.75))
                     }
                 }
                 .disabled(auth.busy)
-                .padding(16)
+                .padding(.horizontal, 22).padding(.vertical, 16)
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
             // Sign in stays in sight whenever Email or Password is focused
@@ -138,7 +156,7 @@ struct EmailSignInView: View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if focus != nil {
                     submitButton.padding(.horizontal, 16).padding(.vertical, 10)
-                        .background(SE.surface.shadow(.drop(color: .black.opacity(0.08), radius: 6, y: -2)))
+                        .background(PaywallView.night.shadow(.drop(color: PaywallView.night, radius: 8, y: -6)))
                 }
             }
             // And the field after the focused one comes into view: tapping
@@ -156,9 +174,15 @@ struct EmailSignInView: View {
                     }
                 }
             }
-            .background(SE.surface)
+            // One dark page in Light and Dark alike, like the Plus page.
+            .modifier(SignInPage())
             .navigationTitle("").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.foregroundStyle(SE.ink2) } }
+            .toolbarBackground(.hidden, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.foregroundStyle(.white) }
+                // The wordmark in the bar costs the page no height.
+                ToolbarItem(placement: .principal) { PlusWordmark(size: 19, tagged: purpose == .plus) }
+            }
             .onAppear { auth.error = nil; focus = offersSocialSignIn ? nil : .email }
             // Signing in from the Plus sheet must not close this one under it;
             // it closes when the Plus sheet does.
@@ -169,21 +193,29 @@ struct EmailSignInView: View {
     }
 
     private var submitButton: some View {
-        SEPrimaryButton(title: auth.busy ? "…" : (creating ? String(localized: "Create account") : String(localized: "Sign in"))) { Task { await submit() } }
+        SignInPill(title: auth.busy ? "…" : (creating ? String(localized: "Create account") : String(localized: "Sign in"))) { Task { await submit() } }
             .disabled(auth.busy).accessibilityIdentifier("email-submit")
     }
 
     private var createToggle: some View {
-        Button(creating ? String(localized: "Have an account? Sign in") : String(localized: "No account? Create one")) { creating.toggle(); auth.error = nil; notice = nil }
-            .font(.se(15, .semibold)).foregroundStyle(SE.royalInk).fixedSize()
-            .accessibilityIdentifier("create-account-toggle")
+        // 44 pt tall to tap (accessibility audit, 2026-11-28: the bare text
+        // was a 17 pt target).
+        Button { creating.toggle(); auth.error = nil; notice = nil } label: {
+            Text(creating ? String(localized: "Have an account? Sign in") : String(localized: "No account? Create one"))
+                .font(.se(15, .semibold)).foregroundStyle(PaywallView.aqua).fixedSize()
+                .frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .accessibilityIdentifier("create-account-toggle")
     }
 
     @ViewBuilder private var forgotButton: some View {
         if !creating {
-            Button("Forgot password?") { Task { await forgot() } }
-                .font(.se(15, .semibold)).foregroundStyle(SE.royalInk).fixedSize()
-                .accessibilityIdentifier("forgot-password")
+            Button { Task { await forgot() } } label: {
+                Text("Forgot password?")
+                    .font(.se(15, .semibold)).foregroundStyle(PaywallView.aqua).fixedSize()
+                    .frame(minHeight: 44).contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("forgot-password")
         }
     }
 
@@ -222,6 +254,51 @@ struct EmailSignInView: View {
 /// iPad shows a sheet as a fixed-height form, and the alerts box pushed
 /// "No account? Create one" and "Forgot password?" below its bottom edge
 /// (2026-10-11). The page size is tall enough; iPhone sheets are unaffected.
+/// The dark sign-in page's backdrop. Its own colours are fixed; the app's
+/// theme colours inside it (promise boxes, errors) take their dark values.
+/// Set here, not with the root's one app-wide scheme pin.
+struct SignInPage: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .background(PlusBackdrop(fade: 0.48, glow: 0, deep: true).ignoresSafeArea())
+            .environment(\.colorScheme, .dark)
+    }
+}
+
+/// The white button of a sign-in page ("Sign in", "Sign up with email").
+struct SignInPill: View {
+    let title: String
+    var icon: String? = nil
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                if let icon { Image(systemName: icon).font(.system(size: 15, weight: .bold)) }
+                Text(title).font(.se(19, .semibold)).lineLimit(1).minimumScaleFactor(0.65)
+            }
+            .foregroundStyle(PaywallView.nightInk)
+            .padding(.horizontal, 12).frame(maxWidth: .infinity).frame(height: 56)
+            .background(Color.white)
+            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// A field on the dark sign-in page: a faint box with a light outline,
+/// aqua while it has the cursor.
+private struct SignInField<Content: View>: View {
+    @ViewBuilder var content: Content
+    var body: some View {
+        content
+            .foregroundStyle(.white).tint(PaywallView.aqua)
+            .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
+            .background(.white.opacity(0.08))
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(.white.opacity(0.32), lineWidth: 1))
+    }
+}
+
 private struct TallSheetOnIPad: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 18.0, *) { content.presentationSizing(.page) } else { content }
@@ -253,8 +330,8 @@ struct AlertsPromiseBox: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12).fill(SE.royalInk.opacity(0.08)))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(SE.royalInk.opacity(0.25)))
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(PaywallView.night.opacity(0.88)))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(.white.opacity(0.4)))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("alerts-promise-box")
     }
@@ -266,7 +343,7 @@ struct AlertsPromiseBox: View {
                 .frame(width: 28, height: 28)
                 .background(Circle().fill(SE.royal))
                 .accessibilityHidden(true)
-            Text(text).font(.se(15, .semibold)).foregroundStyle(SE.ink)
+            Text(text).font(.se(15, .semibold)).foregroundStyle(.white)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -306,8 +383,8 @@ struct RecordsPromiseBox: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12).fill(SE.royalInk.opacity(0.08)))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(SE.royalInk.opacity(0.25)))
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(PaywallView.night.opacity(0.88)))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(.white.opacity(0.4)))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("records-promise-box")
     }
@@ -343,8 +420,8 @@ struct AgentPromiseBox: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12).fill(SE.royalInk.opacity(0.08)))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(SE.royalInk.opacity(0.25)))
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(PaywallView.night.opacity(0.88)))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(.white.opacity(0.4)))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("agent-promise-box")
     }
@@ -385,14 +462,15 @@ struct CasaPromiseBox: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12).fill(SE.royalInk.opacity(0.08)))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(SE.royalInk.opacity(0.25)))
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(PaywallView.night.opacity(0.88)))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(.white.opacity(0.4)))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("casa-promise-box")
     }
 }
 
-/// One icon + line row, shared by the sign-in promise boxes.
+/// One icon + line row, shared by the sign-in promise boxes. The boxes only
+/// appear on the dark sign-in pages (2026-11-28): a solid dark box, white type.
 struct PromiseRow: View {
     let icon: String
     let text: String
@@ -403,7 +481,7 @@ struct PromiseRow: View {
                 .frame(width: 28, height: 28)
                 .background(Circle().fill(SE.royal))
                 .accessibilityHidden(true)
-            Text(text).font(.se(15, .semibold)).foregroundStyle(SE.ink)
+            Text(text).font(.se(15, .semibold)).foregroundStyle(.white)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -412,6 +490,9 @@ struct PromiseRow: View {
 
 struct SocialSignInButtons: View {
     @Environment(AuthService.self) private var auth
+    /// On the dark sign-in page (2026-11-28): Apple's white button and
+    /// Google's dark one, both styles their sign-in rules allow.
+    var onDark = false
     var beforeSignIn: () -> Void = {}
 
     var body: some View {
@@ -421,11 +502,12 @@ struct SocialSignInButtons: View {
                 Task { await auth.signInWithApple() }
             } label: {
                 HStack(spacing: 10) {
-                    Image(systemName: "apple.logo").font(.system(size: 19, weight: .medium)).foregroundStyle(.white)
-                    Text("Continue with Apple").font(.se(18, .semibold)).foregroundStyle(.white)
+                    Image(systemName: "apple.logo").font(.system(size: 19, weight: .medium)).foregroundStyle(onDark ? .black : .white)
+                    Text("Continue with Apple").font(.se(18, .semibold)).foregroundStyle(onDark ? .black : .white)
                 }
-                .frame(maxWidth: .infinity).frame(height: 50)
-                .background(Color.black).clipShape(RoundedRectangle(cornerRadius: 6))
+                .frame(maxWidth: .infinity).frame(height: onDark ? 54 : 50)
+                .background(onDark ? Color.white : Color.black)
+                .clipShape(RoundedRectangle(cornerRadius: onDark ? 18 : 6, style: .continuous))
             }
             .buttonStyle(.plain).accessibilityIdentifier("sign-in-apple")
             Button {
@@ -434,10 +516,12 @@ struct SocialSignInButtons: View {
             } label: {
                 HStack(spacing: 10) {
                     GoogleG().frame(width: 18, height: 18)
-                    Text("Continue with Google").font(.se(18, .semibold)).foregroundStyle(SE.ink)
+                    Text("Continue with Google").font(.se(18, .semibold)).foregroundStyle(onDark ? Color(hex: 0xE3E3E3) : SE.ink)
                 }
-                .frame(maxWidth: .infinity).frame(height: 50)
-                .background(SE.surface).overlay(RoundedRectangle(cornerRadius: 6).stroke(SE.line))
+                .frame(maxWidth: .infinity).frame(height: onDark ? 54 : 50)
+                .background(onDark ? Color(hex: 0x131314) : SE.surface)
+                .clipShape(RoundedRectangle(cornerRadius: onDark ? 18 : 6, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: onDark ? 18 : 6, style: .continuous).stroke(onDark ? Color(hex: 0x8E918F) : SE.line))
             }
             .buttonStyle(.plain).accessibilityIdentifier("sign-in-google")
         }
@@ -560,8 +644,8 @@ struct PurposePromiseBox: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12).fill(SE.royalInk.opacity(0.08)))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(SE.royalInk.opacity(0.25)))
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(PaywallView.night.opacity(0.88)))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(.white.opacity(0.4)))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("purpose-promise-box")
     }
@@ -573,7 +657,7 @@ struct PurposePromiseBox: View {
                 .frame(width: 28, height: 28)
                 .background(Circle().fill(line.tone == .free ? SE.good : line.tone == .plus ? Color(hex: 0x5B21B6) : SE.royal))
                 .accessibilityHidden(true)
-            Text(line.text).font(.se(15, .semibold)).foregroundStyle(SE.ink)
+            Text(line.text).font(.se(15, .semibold)).foregroundStyle(.white)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

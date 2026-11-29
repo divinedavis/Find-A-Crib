@@ -81,7 +81,8 @@ FILLS = ("royal", "good", "warn", "bad")
 # reason; a new one needs the same.
 WHITE_ALLOWED = {
     "Design/Components.swift": "the knob of the switch",
-    "Features/Profile/PaywallView.swift": "the price chip on the paywall hero's fixed gradient",
+    "Features/Profile/PaywallView.swift": "the Plus page is one dark page in both modes: its white button and PLUS tag",
+    "Features/Profile/EmailSignInView.swift": "the sign-in page is the same dark page in both modes: its white Sign in button",
 }
 
 

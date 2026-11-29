@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The Plus page (owner, 2026-10-03: "this is our opportunity to show users
-/// what they get with plus"). Every AI button lands here when the person
+/// what they get with plus"; restyled 2026-11-28 as a dark page with the app
+/// icon as a tilted tile, one line per perk, a plan card and a white button). Every AI button lands here when the person
 /// doesn't have Plus — signed out too, instead of a bare "sign in under
 /// Profile". The feature they tapped leads, then the rest; one button at
 /// the bottom does the next step: sign in / create an account (in place,
@@ -41,38 +42,47 @@ struct PaywallView: View {
         Perk(id: "renter_ai", icon: "sparkles", title: String(localized: "AI repair letters & rights answers"),
              sub: String(localized: "A repair letter in your own words, and answers to your questions about your rights as a renter."),
              example: nil),
-        Perk(id: "ai_search", icon: "sparkles", title: String(localized: "Search in plain words"),
+        Perk(id: "ai_search", icon: "magnifyingglass", title: String(localized: "Search in plain words"),
              sub: String(localized: "Type what you want and the search sets every filter."),
              example: String(localized: "“2 bed under $2,500 near Prospect Park, no violations”")),
         Perk(id: "noads", icon: "nosign", title: String(localized: "No ads"), sub: String(localized: "No ads in the app or on findacrib.com."), example: nil),
     ]
 
-    private var ordered: [Perk] {
-        guard let lead = Self.perks.first(where: { $0.id == source }) else { return Self.perks }
-        return [lead] + Self.perks.filter { $0.id != source }
-    }
-    private var leads: Bool { Self.perks.contains { $0.id == source } }
+    private var lead: Perk? { Self.perks.first { $0.id == source } }
 
-    static let gradient = LinearGradient(colors: [Color(hex: 0x163C47), Color(hex: 0x266676), Color(hex: 0x3151C8)],
-                                         startPoint: .topLeading, endPoint: .bottomTrailing)
+    // The page's own colours (owner, 2026-11-28: a dark page with a glow at
+    // the top, the app icon as a tilted tile, one line per perk, a plan card
+    // and one white button). Fixed, not theme colours: the page is the same
+    // dark page in Light and Dark.
+    static let night = Color(hex: 0x13181B)
+    static let nightInk = Color(hex: 0x14191C)
+    static let aqua = Color(hex: 0x8FDDEB)
 
     var body: some View {
         VStack(spacing: 0) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    hero
-                    VStack(alignment: .leading, spacing: 14) {
-                        ForEach(Array(ordered.enumerated()), id: \.element.id) { i, p in
-                            perkCard(p, lead: i == 0 && leads)
-                        }
-                        disclosures
+                VStack(spacing: 0) {
+                    PlusWordmark(size: 23).padding(.top, 24)
+                    PlusTile(size: 104).padding(.top, 26)
+                    Text("Your apartment hunt, with AI")
+                        .font(.se(32, .bold)).foregroundStyle(.white).multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 20).padding(.bottom, 26)
+                    VStack(alignment: .leading, spacing: 15) {
+                        if let lead { leadCard(lead) }
+                        ForEach(Self.perks.filter { $0.id != lead?.id }) { perkRow($0) }
                     }
-                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 12)
+                    disclosures.padding(.top, 26).padding(.bottom, 20)
                 }
+                .padding(.horizontal, 22)
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity)
             }
             cta
         }
-        .background(SE.canvas.ignoresSafeArea())
+        .background(PlusBackdrop().ignoresSafeArea())
         .overlay(alignment: .topTrailing) {
             Button { dismiss() } label: {
                 Image(systemName: "xmark").font(.system(size: 16, weight: .bold)).foregroundStyle(.white)
@@ -91,102 +101,128 @@ struct PaywallView: View {
         .task { await plus.load() }
     }
 
-    private var hero: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                Image(systemName: "sparkles").font(.system(size: 20, weight: .bold))
-                Text("FIND A CRIB PLUS").font(.se(14, .black)).tracking(1.2)
-            }
-            .foregroundStyle(.white.opacity(0.9))
-            Text("Your apartment hunt, with AI")
-                .font(.se(30, .black)).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true)
-            // Apple 3.1.2: the billed amount stays the most prominent price;
-            // the trial line is smaller, under it.
-            Text("\(plus.priceText) / month · cancel anytime")
-                // Fixed colours, not theme ones: this chip sits on the hero's own
-                // gradient, which is the same in light and dark mode.
-                .font(.se(15, .bold)).foregroundStyle(Color(hex: 0x163C47))
-                .padding(.horizontal, 12).padding(.vertical, 6).background(Color.white).clipShape(Capsule())
-                .padding(.top, 4)
-            if let t = plus.trial {
-                Text("Your first \(t) is on us — then \(plus.priceText)/month.")
-                    .font(.se(14, .semibold)).foregroundStyle(.white.opacity(0.9))
-                    .accessibilityIdentifier("paywall-trial")
-            }
+    /// One perk, one line.
+    private func perkRow(_ p: Perk) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: p.icon).font(.system(size: 18, weight: .semibold))
+                .frame(width: 26).accessibilityHidden(true)
+            Text(p.title).font(.se(18)).fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.horizontal, 20).padding(.top, 56).padding(.bottom, 26)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Self.gradient)
+        .foregroundStyle(.white)
     }
 
-    private func perkCard(_ p: Perk, lead: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if lead {
-                Text(context.map { String(localized: "WHAT YOU TAPPED · \($0.uppercased())") } ?? String(localized: "WHAT YOU TAPPED"))
-                    .font(.se(12, .black)).tracking(0.8).foregroundStyle(SE.royalInk).lineLimit(1)
-            }
-            HStack(alignment: .top, spacing: 14) {
-                Image(systemName: p.icon).font(.system(size: 18, weight: .bold)).foregroundStyle(.white)
-                    .frame(width: 42, height: 42).background(Self.gradient).clipShape(RoundedRectangle(cornerRadius: 12))
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(p.title).font(.se(19, .bold)).foregroundStyle(SE.ink)
-                    Text(p.sub).font(.se(15)).foregroundStyle(SE.ink2).fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            if let ex = p.example, lead {
-                Text(ex).font(.se(14).italic()).foregroundStyle(SE.ink2)
-                    .padding(10).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(SE.canvas).clipShape(RoundedRectangle(cornerRadius: 8))
+    /// The feature the person tapped leads the list, with what it does.
+    private func leadCard(_ p: Perk) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(context.map { String(localized: "WHAT YOU TAPPED · \($0.uppercased())") } ?? String(localized: "WHAT YOU TAPPED"))
+                .font(.se(12, .black)).tracking(0.8).foregroundStyle(.white.opacity(0.9)).lineLimit(1)
+            perkRow(p)
+            Text(p.sub).font(.se(15)).foregroundStyle(.white.opacity(0.9)).fixedSize(horizontal: false, vertical: true)
+            if let ex = p.example {
+                Text(ex).font(.se(14).italic()).foregroundStyle(.white.opacity(0.9)).fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(16)
+        .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(SE.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(lead ? SE.royalInk : SE.lineSoft, lineWidth: lead ? 2 : 1))
+        .background(Self.night.opacity(0.55))
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(.white.opacity(0.45), lineWidth: 1))
+        .padding(.horizontal, -12)
+    }
+
+    /// The one plan. Apple 3.1.2: the billed amount is the biggest price on
+    /// the page; the trial is the smaller tag on the card's corner.
+    private var planCard: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Monthly").font(.se(17)).foregroundStyle(.white.opacity(0.95))
+                HStack(alignment: .firstTextBaseline, spacing: 0) {
+                    Text(verbatim: plus.priceText).font(.se(29, .bold))
+                    Text("/mo").font(.se(18, .bold))
+                }
+                .foregroundStyle(.white)
+            }
+            Spacer()
+            Text("Cancel anytime").font(.se(15)).foregroundStyle(.white.opacity(0.8)).multilineTextAlignment(.trailing)
+        }
+        .padding(.horizontal, 20).padding(.vertical, 14)
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(.white, lineWidth: 2.5))
+        .overlay(alignment: .topTrailing) {
+            if let t = plus.trial {
+                Text("\(t) on us").font(.se(14, .semibold)).foregroundStyle(.white)
+                    .padding(.horizontal, 9).padding(.vertical, 3)
+                    .background(SE.good).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .offset(x: -22, y: -12)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("paywall-plan")
+    }
+
+    private func pill(_ title: String, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).font(.se(19, .semibold)).foregroundStyle(Self.nightInk)
+                .lineLimit(1).minimumScaleFactor(0.65)
+                .padding(.horizontal, 12).frame(maxWidth: .infinity).frame(height: 56)
+                .background(Color.white)
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        .buttonStyle(.plain).accessibilityIdentifier(id)
     }
 
     /// One button that does the next step.
     private var cta: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 10) {
             if auth.hasPlus {
-                SEBadge(text: String(localized: "You have Plus"), icon: "checkmark.seal.fill", fill: SE.paleBlue, ink: SE.royalInk)
-                SEPrimaryButton(title: String(localized: "Done")) { dismiss() }
-            } else if !auth.isSignedIn {
-                SEPrimaryButton(title: String(localized: "Sign in or create an account"), icon: "person.crop.circle") {
-                    Analytics.shared.track("paywall_signin_click", ["source": source])
-                    showSignIn = true
-                }
-                .accessibilityIdentifier("paywall-sign-in")
-                Text("Step 1 of 2 — then choose Plus. Your account works on findacrib.com too.")
-                    .font(.se(13)).foregroundStyle(SE.ink3).multilineTextAlignment(.center)
+                SEBadge(text: String(localized: "You have Plus"), icon: "checkmark.seal.fill", fill: .white.opacity(0.16), ink: .white)
+                pill(String(localized: "Done"), id: "paywall-done") { dismiss() }
             } else {
-                SEPrimaryButton(title: plus.busy ? "…" : (plus.trial.map { String(localized: "Start your \($0) — then \(plus.priceText)/mo") } ?? String(localized: "Get Plus — \(plus.priceText)/month")), icon: "sparkles") {
-                    Task { await plus.purchase(); if auth.hasPlus { dismiss() } }
+                planCard.padding(.top, 6).padding(.bottom, 4)
+                if !auth.isSignedIn {
+                    pill(String(localized: "Sign in or create an account"), id: "paywall-sign-in") {
+                        Analytics.shared.track("paywall_signin_click", ["source": source])
+                        showSignIn = true
+                    }
+                    Text("Step 1 of 2 — then choose Plus. Your account works on findacrib.com too.")
+                        .font(.se(13)).foregroundStyle(.white.opacity(0.75)).multilineTextAlignment(.center)
+                } else {
+                    pill(plus.busy ? "…" : (plus.trial.map { String(localized: "Start your \($0) — then \(plus.priceText)/mo") } ?? String(localized: "Get Plus — \(plus.priceText)/month")), id: "paywall-subscribe") {
+                        Task { await plus.purchase(); if auth.hasPlus { dismiss() } }
+                    }
+                    .disabled(plus.busy)
+                    if let t = plus.trial {
+                        Text("Your first \(t) is on us — then \(plus.priceText)/month.")
+                            .font(.se(13)).foregroundStyle(.white.opacity(0.75)).multilineTextAlignment(.center)
+                            .accessibilityIdentifier("paywall-trial")
+                    }
+                    Button { Task { await plus.restore() } } label: {
+                        Text("Restore purchases").font(.se(15, .semibold)).foregroundStyle(Self.aqua)
+                            .frame(minHeight: 30).contentShape(Rectangle())
+                    }.buttonStyle(.plain)
                 }
-                .disabled(plus.busy)
-                .accessibilityIdentifier("paywall-subscribe")
-                Button { Task { await plus.restore() } } label: {
-                    Text("Restore purchases").font(.se(15, .semibold)).foregroundStyle(SE.royalInk)
-                }.buttonStyle(.plain)
             }
-            if let e = plus.error { Text(e).font(.se(14)).foregroundStyle(SE.badInk) }
+            if let e = plus.error { Text(e).font(.se(14)).foregroundStyle(Color(hex: 0xFFB4AB)) }
         }
-        .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 8)
-        .background(SE.surface.shadow(color: .black.opacity(0.08), radius: 8, y: -2).ignoresSafeArea(edges: .bottom))
+        .padding(.horizontal, 22).padding(.top, 12).padding(.bottom, 8)
+        .frame(maxWidth: 560)
+        .frame(maxWidth: .infinity)
+        // A hairline, not a shadow: a shadow drawn up over the list dimmed
+        // the last perk under it (accessibility audit, contrast).
+        .background(Self.night.ignoresSafeArea(edges: .bottom))
+        .overlay(alignment: .top) { Rectangle().fill(.white.opacity(0.1)).frame(height: 1) }
     }
 
     private var disclosures: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text((plus.trial.map { String(localized: "The first \($0) costs nothing; \(plus.priceText) is charged to your Apple Account when it ends unless you cancel at least 24 hours before. ") } ?? String(localized: "Payment is charged to your Apple Account at confirmation. "))
                  + String(localized: "The subscription renews automatically each month at \(plus.priceText) unless cancelled at least 24 hours before the end of the current period. Manage or cancel in Settings › Apple Account › Subscriptions."))
-                .font(.se(13)).foregroundStyle(SE.ink3)
+                .font(.se(13)).foregroundStyle(.white.opacity(0.7))
             HStack(spacing: 18) {
                 Button("Terms of Use") { openURL(PlusStore.termsURL) }
                 Button("Privacy Policy") { openURL(PlusStore.privacyURL) }
-            }.font(.se(14, .semibold)).foregroundStyle(SE.royalInk)
+            }.font(.se(14, .semibold)).foregroundStyle(Self.aqua)
         }
-        .padding(.top, 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // No invite-a-friend button in the app (owner, 2026-10-01: "let's do
@@ -194,4 +230,118 @@ struct PaywallView: View {
     // features in-app by anything other than in-app purchase; the referral
     // (2 months of Plus) lives on findacrib.com, and the app honours Plus
     // however it was earned, which 3.1.3(b) allows.
+}
+
+
+/// "Find A Crib" with the PLUS tag beside it: the head of the Plus page and
+/// of the Profile card.
+struct PlusWordmark: View {
+    var size: CGFloat = 23
+    /// The tag is white on the Plus page and aqua on the Profile card.
+    var tag: Color = .white
+    /// Sign-in shows the PLUS tag only when it was opened for Plus.
+    var tagged = true
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(verbatim: "Find A Crib").font(.system(size: size, weight: .heavy)).foregroundStyle(.white)
+            if tagged {
+                Text(verbatim: "PLUS").font(.system(size: size * 0.56, weight: .heavy)).tracking(0.6)
+                    .foregroundStyle(Color(hex: 0x163C47))
+                    .padding(.horizontal, 7).padding(.vertical, 3)
+                    .background(tag).clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: tagged ? "Find A Crib Plus" : "Find A Crib"))
+        .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// The app icon as a thick tile lying at an angle. Drawn flat: turned,
+/// squashed, and stacked copies below it for the edge.
+struct PlusTile: View {
+    var size: CGFloat = 104
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: size * 0.23, style: .continuous) }
+    var body: some View {
+        let layers = max(8, Int(size * 0.13)), tilt = 0.616
+        ZStack {
+            ForEach((1...layers).reversed(), id: \.self) { k in
+                let t = Double(k) / Double(layers)
+                shape.fill(Color(.sRGB, red: (150 - 70 * t) / 255, green: (215 - 70 * t) / 255, blue: (240 - 25 * t) / 255, opacity: 1))
+                    .frame(width: size, height: size)
+                    .rotationEffect(.degrees(-24)).scaleEffect(x: 1, y: tilt)
+                    .offset(y: CGFloat(k))
+            }
+            Image("PlusTile").resizable().frame(width: size, height: size).clipShape(shape)
+                .rotationEffect(.degrees(-24)).scaleEffect(x: 1, y: tilt)
+        }
+        .frame(width: size * 1.3, height: size * 0.95)
+        .shadow(color: Color(hex: 0x0A143C).opacity(0.28), radius: size * 0.08, y: size * 0.16)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The dark page with a glow at the top. `fade` is how far down the colour
+/// reaches, as a share of the height: the page is dark by the middle, the
+/// Profile card a little later.
+struct PlusBackdrop: View {
+    var fade = 0.52
+    /// Height of the light at the top edge, in points.
+    var glow: CGFloat = 110
+    /// Deeper shades of the same colours, for the sign-in pages: their white
+    /// Cancel sits on iOS 26 glass tinted by what is behind it, and a box of
+    /// white lines sits near the top (accessibility audit, 2026-11-28).
+    var deep = false
+    var body: some View {
+        ZStack(alignment: .top) {
+            LinearGradient(stops: [
+                .init(color: Color(hex: deep ? 0x1B5866 : 0x2A7889), location: 0),
+                .init(color: Color(hex: deep ? 0x2546AA : 0x2F58CF), location: fade * 0.33),
+                .init(color: Color(hex: deep ? 0x223D9C : 0x2B49BD), location: fade * 0.54),
+                .init(color: Color(hex: 0x1A2F6E), location: fade * 0.77),
+                .init(color: Color(hex: 0x141B22), location: fade),
+                .init(color: PaywallView.night, location: 1),
+            ], startPoint: .top, endPoint: .bottom)
+            // A soft light along the top edge, gone by the wordmark's
+            // baseline so white type under it stays readable.
+            if glow > 0 {
+                EllipticalGradient(colors: [Color(hex: 0x9FE6F2).opacity(0.55), Color(hex: 0x9FE6F2).opacity(0)],
+                                   center: .top, startRadiusFraction: 0, endRadiusFraction: 0.5)
+                    .frame(height: glow)
+            }
+        }
+    }
+}
+
+/// Profile's way into the Plus page for an account without Plus (owner,
+/// 2026-11-28): a dark card in the page's own style, with one button.
+struct PlusPromoCard: View {
+    static let buttonFill = Color(hex: 0x30373C)
+    let priceText: String
+    let action: () -> Void
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            PlusWordmark(size: 20, tag: PaywallView.aqua)
+            HStack(alignment: .center, spacing: 8) {
+                Text("Real-time alerts, AI help and more…")
+                    .font(.se(22, .semibold)).foregroundStyle(.white)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                PlusTile(size: 58)
+            }
+            Button(action: action) {
+                Text("Go Plus · \(priceText)/mo").font(.se(19, .semibold)).foregroundStyle(.white)
+                    .lineLimit(1).minimumScaleFactor(0.65)
+                    .padding(.horizontal, 12).frame(maxWidth: .infinity).frame(height: 54)
+                    // Solid, not see-through: the audit cannot measure
+                    // white type on a translucent fill over a gradient.
+                    .background(Self.buttonFill)
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            }
+            .buttonStyle(.plain).accessibilityIdentifier("get-plus")
+        }
+        .padding(20)
+        .background(PlusBackdrop(fade: 0.62, glow: 64))
+        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+    }
 }

@@ -13,6 +13,7 @@ struct CommentsSheet: View {
     let building: Building
     @Environment(\.dismiss) private var dismiss
     @Environment(AuthService.self) private var auth
+    @Environment(\.colorScheme) private var scheme
     @State private var store = CommentsStore()
     @State private var draft = ""
     @State private var replyTo: CommentsStore.Comment?
@@ -38,6 +39,9 @@ struct CommentsSheet: View {
                 }
             }
         }
+        // Signed out, the whole sheet is the dark sign-up page, its bar too
+        // (2026-11-28); signed in it follows the app.
+        .environment(\.colorScheme, auth.isSignedIn ? scheme : .dark)
         .presentationDragIndicator(.visible)
         .sheet(isPresented: $showSignIn) { EmailSignInView(offersSocialSignIn: true, purpose: .comments(address: building.address)) }
         .task(id: auth.isSignedIn) {
@@ -75,17 +79,22 @@ struct CommentsSheet: View {
     // wall in the app with no feature rows and no Apple/Google).
     private var signedOut: some View {
         ScrollView {
+            // The sign-in page's look (owner, 2026-11-28).
             VStack(alignment: .leading, spacing: 14) {
-                Text("Comments are for members").font(.se(26, .bold)).foregroundStyle(SE.ink)
+                PlusWordmark(size: 21, tagged: false).frame(maxWidth: .infinity).padding(.top, 8)
+                Text("Comments are for members").font(.se(28, .bold)).foregroundStyle(.white)
+                    .multilineTextAlignment(.center).frame(maxWidth: .infinity)
                 PurposePromiseBox(purpose: .comments(address: building.address)) {}
-                if auth.configured { SocialSignInButtons() }
-                SEOutlineButton(title: String(localized: "Sign up with email"), icon: "envelope.fill") { showSignIn = true }
+                if auth.configured { SocialSignInButtons(onDark: true) }
+                SignInPill(title: String(localized: "Sign up with email"), icon: "envelope.fill") { showSignIn = true }
                     .accessibilityIdentifier("comments-signup")
-                Text("Your account name shows on what you post.").font(.se(14)).foregroundStyle(SE.ink3)
+                Text("Your account name shows on what you post.").font(.se(14)).foregroundStyle(.white.opacity(0.75))
             }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 22).padding(.vertical, 16)
+            .frame(maxWidth: 560)
+            .frame(maxWidth: .infinity)
         }
+        .modifier(SignInPage())
     }
 
     // MARK: - Signed in

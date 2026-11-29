@@ -52,10 +52,6 @@
       "back" : "with",
       "src" : "5f1a627057742332"
     },
-    " Your first %@ is on us." : {
-      "back" : "Your first %@ is at our expense.",
-      "src" : "553bdb222c86e091"
-    },
     "– bed" : {
       "back" : "– bed",
       "src" : "989123963dd49947"
@@ -135,10 +131,6 @@
     "%@ · ZIP %@" : {
       "back" : "%1$@ · Postal code %2$@",
       "src" : "db7891beb9724ee8"
-    },
-    "%@ / month · cancel anytime" : {
-      "back" : "%@ / month · cancel at any time",
-      "src" : "862c1f6ad064ab54"
     },
     "%@ %@ · saved %@" : {
       "back" : "%1$@ %2$@ · saved %3$@",
@@ -223,6 +215,10 @@
     "%@ is typing…" : {
       "back" : "%@ is writing...",
       "src" : "1b1a9339298c2b76"
+    },
+    "%@ on us" : {
+      "back" : "%@ about us",
+      "src" : "5b0d22db80135825"
     },
     "%@ tax return" : {
       "back" : "Tax return %@",
@@ -1088,6 +1084,10 @@
       "back" : "to cancel",
       "src" : "5e4baab906fcac57"
     },
+    "Cancel anytime" : {
+      "back" : "Cancel at any time",
+      "src" : "b1aefbc819ff5d5e"
+    },
     "Cancel reply" : {
       "back" : "Cancel reply",
       "src" : "7a031c769e1bda38"
@@ -1684,10 +1684,6 @@
       "back" : "Find A Crib does not yet cover %@.",
       "src" : "80fca0739aa639e7"
     },
-    "FIND A CRIB PLUS" : {
-      "back" : "FIND A CRIB PLUS",
-      "src" : "dc6872512da2f220"
-    },
     "Find out if a broker fee, application fee or deposit breaks NYC's FARE Act or New York law — and how to get it back." : {
       "back" : "Find out if a broker fee, a request fee or a deposit violates the NYC Transportation Tariff Law or the New York law, and how to recover it.",
       "src" : "51d7b82a23eb1d1f"
@@ -1848,10 +1844,6 @@
       "back" : "Receive alerts when one is opened",
       "src" : "64c50f70cec6e21f"
     },
-    "Get Find A Crib Plus · %@/mo" : {
-      "back" : "Get Find A Crib Plus · %@/month",
-      "src" : "ab35158a69db2931"
-    },
     "Get one made" : {
       "back" : "Get one made for you",
       "src" : "b5f7ae11567eac11"
@@ -1867,6 +1859,10 @@
     "Get real-time alerts" : {
       "back" : "Get real-time alerts",
       "src" : "16f200b0aca90007"
+    },
+    "Go Plus · %@/mo" : {
+      "back" : "Go to Plus · %@/month",
+      "src" : "2804483ce4717411"
     },
     "Got a PDF application from the agent? Open it here and your details go into the matching boxes. You check it, add anything left blank (like your Social Security number) and sign it yourself." : {
       "back" : "Do you have a PDF request from the agent? Open it here and your data will be entered into the corresponding boxes. You review it, add anything that is left blank (such as your social security number) and sign it yourself.",
@@ -2511,6 +2507,10 @@
     "Month" : {
       "back" : "month",
       "src" : "194a42cedcbb8936"
+    },
+    "Monthly" : {
+      "back" : "monthly",
+      "src" : "b2fb9de2e74b0d28"
     },
     "Monthly rent" : {
       "back" : "Monthly rent",
@@ -3323,6 +3323,10 @@
     "Real-time alerts the minute a lottery or re-rental opens" : {
       "back" : "Real-time alerts at the moment a lottery or a subletting is opened",
       "src" : "0edd890953df79c6"
+    },
+    "Real-time alerts, AI help and more…" : {
+      "back" : "Real-time alerts, AI help and more...",
+      "src" : "29d5a360a755c8ab"
     },
     "Recent" : {
       "back" : "recent",
@@ -4874,10 +4878,6 @@
       "back" : "With",
       "src" : "5f1a627057742332"
     },
-    " Your first %@ is on us." : {
-      "back" : "Your first %@ is our responsibility.",
-      "src" : "553bdb222c86e091"
-    },
     "– bed" : {
       "back" : "– Bed",
       "src" : "989123963dd49947"
@@ -4957,10 +4957,6 @@
     "%@ · ZIP %@" : {
       "back" : "%1$@ · Postal code %2$@",
       "src" : "db7891beb9724ee8"
-    },
-    "%@ / month · cancel anytime" : {
-      "back" : "%@ / Monthly · Can be canceled at any time",
-      "src" : "862c1f6ad064ab54"
     },
     "%@ %@ · saved %@" : {
       "back" : "%1$@ %2$@ · Saved %3$@",
@@ -5045,6 +5041,10 @@
     "%@ is typing…" : {
       "back" : "%@ is typing...",
       "src" : "1b1a9339298c2b76"
+    },
+    "%@ on us" : {
+      "back" : "%@ for us",
+      "src" : "5b0d22db80135825"
     },
     "%@ tax return" : {
       "back" : "%@ tax return form",
@@ -5910,6 +5910,10 @@
       "back" : "cancellation",
       "src" : "5e4baab906fcac57"
     },
+    "Cancel anytime" : {
+      "back" : "Please cancel anytime.",
+      "src" : "b1aefbc819ff5d5e"
+    },
     "Cancel reply" : {
       "back" : "Answer cancellation",
       "src" : "7a031c769e1bda38"
@@ -6506,10 +6510,6 @@
       "back" : "Find A Crib does not include %@ yet.",
       "src" : "80fca0739aa639e7"
     },
-    "FIND A CRIB PLUS" : {
-      "back" : "Find Crive Plus",
-      "src" : "dc6872512da2f220"
-    },
     "Find out if a broker fee, application fee or deposit breaks NYC's FARE Act or New York law — and how to get it back." : {
       "back" : "Find out if your brokerage fee, application fee, or deposit violates the FARE law of NYC or the New York law, and learn how to get it back.",
       "src" : "51d7b82a23eb1d1f"
@@ -6674,10 +6674,6 @@
       "back" : "I get a notification when one opens.",
       "src" : "64c50f70cec6e21f"
     },
-    "Get Find A Crib Plus · %@/mo" : {
-      "back" : "Get Find A Crib Plus · %@/month.",
-      "src" : "ab35158a69db2931"
-    },
     "Get one made" : {
       "back" : "Make one.",
       "src" : "b5f7ae11567eac11"
@@ -6693,6 +6689,10 @@
     "Get real-time alerts" : {
       "back" : "Get real-time notifications",
       "src" : "16f200b0aca90007"
+    },
+    "Go Plus · %@/mo" : {
+      "back" : "Go Plus · %@/month",
+      "src" : "2804483ce4717411"
     },
     "Got a PDF application from the agent? Open it here and your details go into the matching boxes. You check it, add anything left blank (like your Social Security number) and sign it yourself." : {
       "back" : "Did you receive the PDF application from the agency? If you open it here, the details will be entered in the box where the information matches. After checking, please add the items that are still empty (e.g., social security number) and sign them yourself.",
@@ -7337,6 +7337,10 @@
     "Month" : {
       "back" : "One month",
       "src" : "194a42cedcbb8936"
+    },
+    "Monthly" : {
+      "back" : "Once a month",
+      "src" : "b2fb9de2e74b0d28"
     },
     "Monthly rent" : {
       "back" : "monthly rent",
@@ -8149,6 +8153,10 @@
     "Real-time alerts the minute a lottery or re-rental opens" : {
       "back" : "Real-time notification when lottery or re-rental opens",
       "src" : "0edd890953df79c6"
+    },
+    "Real-time alerts, AI help and more…" : {
+      "back" : "Real-time notifications, AI help, etc...",
+      "src" : "29d5a360a755c8ab"
     },
     "Recent" : {
       "back" : "Recent",
@@ -9700,10 +9708,6 @@
       "back" : "give",
       "src" : "5f1a627057742332"
     },
-    " Your first %@ is on us." : {
-      "back" : "We will bear the first %@ for you.",
-      "src" : "553bdb222c86e091"
-    },
     "– bed" : {
       "back" : "– Bed",
       "src" : "989123963dd49947"
@@ -9783,10 +9787,6 @@
     "%@ · ZIP %@" : {
       "back" : "%1$@ · ZIP %2$@",
       "src" : "db7891beb9724ee8"
-    },
-    "%@ / month · cancel anytime" : {
-      "back" : "%@ / month · Cancel at any time",
-      "src" : "862c1f6ad064ab54"
     },
     "%@ %@ · saved %@" : {
       "back" : "%1$@ %2$@ · Saved %3$@",
@@ -9871,6 +9871,10 @@
     "%@ is typing…" : {
       "back" : "%@ is typing...",
       "src" : "1b1a9339298c2b76"
+    },
+    "%@ on us" : {
+      "back" : "%@ on us",
+      "src" : "5b0d22db80135825"
     },
     "%@ tax return" : {
       "back" : "%@ tax declaration form",
@@ -10736,6 +10740,10 @@
       "back" : "cancel",
       "src" : "5e4baab906fcac57"
     },
+    "Cancel anytime" : {
+      "back" : "Cancel at any time",
+      "src" : "b1aefbc819ff5d5e"
+    },
     "Cancel reply" : {
       "back" : "Cancel reply",
       "src" : "7a031c769e1bda38"
@@ -11332,10 +11340,6 @@
       "back" : "Find A Crib does not cover %@ yet.",
       "src" : "80fca0739aa639e7"
     },
-    "FIND A CRIB PLUS" : {
-      "back" : "Looking for a crib PLUS",
-      "src" : "dc6872512da2f220"
-    },
     "Find out if a broker fee, application fee or deposit breaks NYC's FARE Act or New York law — and how to get it back." : {
       "back" : "Find out whether brokerage fees, application fees or deposits violate the FARE law or New York law of NYC - and how to get them back.",
       "src" : "51d7b82a23eb1d1f"
@@ -11500,10 +11504,6 @@
       "back" : "Receive a reminder when one is opened.",
       "src" : "64c50f70cec6e21f"
     },
-    "Get Find A Crib Plus · %@/mo" : {
-      "back" : "Get Find A Crib Plus · %@/month",
-      "src" : "ab35158a69db2931"
-    },
     "Get one made" : {
       "back" : "Make one",
       "src" : "b5f7ae11567eac11"
@@ -11519,6 +11519,10 @@
     "Get real-time alerts" : {
       "back" : "Get real-time alerts",
       "src" : "16f200b0aca90007"
+    },
+    "Go Plus · %@/mo" : {
+      "back" : "Go to Plus · %@/month",
+      "src" : "2804483ce4717411"
     },
     "Got a PDF application from the agent? Open it here and your details go into the matching boxes. You check it, add anything left blank (like your Social Security number) and sign it yourself." : {
       "back" : "Did you receive the PDF application from the agent? Open it here, and your details will enter the matching box. You check it, add any missing information (such as your social security number), and then sign it yourself.",
@@ -12163,6 +12167,10 @@
     "Month" : {
       "back" : "moon",
       "src" : "194a42cedcbb8936"
+    },
+    "Monthly" : {
+      "back" : "Once a month",
+      "src" : "b2fb9de2e74b0d28"
     },
     "Monthly rent" : {
       "back" : "Monthly rent",
@@ -12975,6 +12983,10 @@
     "Real-time alerts the minute a lottery or re-rental opens" : {
       "back" : "Real-time alerts will be issued as soon as the lottery ticket or the re-rental is released.",
       "src" : "0edd890953df79c6"
+    },
+    "Real-time alerts, AI help and more…" : {
+      "back" : "Real-time alarms, artificial intelligence assistance, etc.",
+      "src" : "29d5a360a755c8ab"
     },
     "Recent" : {
       "back" : "Not long ago",
@@ -14526,10 +14538,6 @@
       "back" : "With",
       "src" : "5f1a627057742332"
     },
-    " Your first %@ is on us." : {
-      "back" : "We will take over your first %@.",
-      "src" : "553bdb222c86e091"
-    },
     "– bed" : {
       "back" : "– Bed",
       "src" : "989123963dd49947"
@@ -14609,10 +14617,6 @@
     "%@ · ZIP %@" : {
       "back" : "%1$@ · Postal code %2$@",
       "src" : "db7891beb9724ee8"
-    },
-    "%@ / month · cancel anytime" : {
-      "back" : "%@ / month · Cancel anytime",
-      "src" : "862c1f6ad064ab54"
     },
     "%@ %@ · saved %@" : {
       "back" : "%1$@ %2$@ · Saved %3$@",
@@ -14697,6 +14701,10 @@
     "%@ is typing…" : {
       "back" : "%@ is typing...",
       "src" : "1b1a9339298c2b76"
+    },
+    "%@ on us" : {
+      "back" : "The %@ we took",
+      "src" : "5b0d22db80135825"
     },
     "%@ tax return" : {
       "back" : "%@ tax return form",
@@ -15562,6 +15570,10 @@
       "back" : "Cancel",
       "src" : "5e4baab906fcac57"
     },
+    "Cancel anytime" : {
+      "back" : "Cancel at any time",
+      "src" : "b1aefbc819ff5d5e"
+    },
     "Cancel reply" : {
       "back" : "Cancel reply",
       "src" : "7a031c769e1bda38"
@@ -16158,10 +16170,6 @@
       "back" : "Find A Crib does not cover %@ yet.",
       "src" : "80fca0739aa639e7"
     },
-    "FIND A CRIB PLUS" : {
-      "back" : "Looking for a crib PLUS",
-      "src" : "dc6872512da2f220"
-    },
     "Find out if a broker fee, application fee or deposit breaks NYC's FARE Act or New York law — and how to get it back." : {
       "back" : "Find out if brokerage fees, application fees or deposits violate the FARE law or New York law of NYC - and how to get them back.",
       "src" : "51d7b82a23eb1d1f"
@@ -16326,10 +16334,6 @@
       "back" : "When one is turned on, it receives a warning.",
       "src" : "64c50f70cec6e21f"
     },
-    "Get Find A Crib Plus · %@/mo" : {
-      "back" : "Get Find A Crib Plus · %@/month",
-      "src" : "ab35158a69db2931"
-    },
     "Get one made" : {
       "back" : "Make one.",
       "src" : "b5f7ae11567eac11"
@@ -16345,6 +16349,10 @@
     "Get real-time alerts" : {
       "back" : "Get real-time alerts",
       "src" : "16f200b0aca90007"
+    },
+    "Go Plus · %@/mo" : {
+      "back" : "Go to Plus · %@/month",
+      "src" : "2804483ce4717411"
     },
     "Got a PDF application from the agent? Open it here and your details go into the matching boxes. You check it, add anything left blank (like your Social Security number) and sign it yourself." : {
       "back" : "Did you receive the PDF application from the agent? Open it here, and your details will enter the matching box. You check it, add any missing information (such as your social security number), and then sign it yourself.",
@@ -16989,6 +16997,10 @@
     "Month" : {
       "back" : "Month",
       "src" : "194a42cedcbb8936"
+    },
+    "Monthly" : {
+      "back" : "Monthly",
+      "src" : "b2fb9de2e74b0d28"
     },
     "Monthly rent" : {
       "back" : "Monthly rent",
@@ -17801,6 +17813,10 @@
     "Real-time alerts the minute a lottery or re-rental opens" : {
       "back" : "A real-time alert will be issued immediately when the lottery or the re-rental is opened.",
       "src" : "0edd890953df79c6"
+    },
+    "Real-time alerts, AI help and more…" : {
+      "back" : "Real-time alerts, artificial intelligence assistance, etc.",
+      "src" : "29d5a360a755c8ab"
     },
     "Recent" : {
       "back" : "The latest",

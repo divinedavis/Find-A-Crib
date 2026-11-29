@@ -608,5 +608,10 @@
  "Your documents": "Tus documentos",
  "Your name, contact, address, job and household — typed once, used in every form.": "Tu nombre, contacto, dirección, empleo y hogar: se escriben una vez y se usan en cada formulario.",
  "Your newest pay stub is over 60 days old. Most agents want the latest ones.": "Tu recibo de pago más reciente tiene más de 60 días. La mayoría de los agentes quieren los últimos.",
- "Zoomed in": "Ampliada"
+ "Zoomed in": "Ampliada",
+ "Monthly": "Mensual",
+ "Cancel anytime": "Cancela cuando quieras",
+ "%@ on us": "%@ por nuestra cuenta",
+ "Real-time alerts, AI help and more…": "Alertas en tiempo real, ayuda con IA y más…",
+ "Go Plus · %@/mo": "Hazte Plus · %@/mes"
 }

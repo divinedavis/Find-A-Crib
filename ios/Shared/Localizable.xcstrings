@@ -144,34 +144,6 @@
         }
       }
     },
-    " Your first %@ is on us." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : " Tu primer %@ es por nuestra cuenta."
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : " 당신의 첫 번째 %@는 우리 부담입니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : " 您的第一个%@由我们来承担。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : " 您的第一筆%@由我們承擔。"
-          }
-        }
-      }
-    },
     " and " : {
       "localizations" : {
         "es" : {
@@ -624,34 +596,6 @@
         }
       },
       "shouldTranslate" : false
-    },
-    "%@ / month · cancel anytime" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%@ / mes · cancela en cualquier momento"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%@ / 월 · 언제든지 취소 가능"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%@ / 月 · 随时取消"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%@ / 月 · 隨時取消"
-          }
-        }
-      }
     },
     "%@ County" : {
       "localizations" : {
@@ -1139,6 +1083,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@正在輸入…"
+          }
+        }
+      }
+    },
+    "%@ on us" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ por nuestra cuenta"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 저희가 부담"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@由我们承担"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@由我們承擔"
           }
         }
       }
@@ -8828,6 +8800,34 @@
         }
       }
     },
+    "Cancel anytime" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancela cuando quieras"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "언제든지 취소 가능"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "随时取消"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隨時取消"
+          }
+        }
+      }
+    },
     "Cancel reply" : {
       "localizations" : {
         "es" : {
@@ -12787,34 +12787,6 @@
         }
       }
     },
-    "FIND A CRIB PLUS" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "FIND A CRIB PLUS"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "FIND A CRIB PLUS"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "FIND A CRIB PLUS"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "FIND A CRIB PLUS"
-          }
-        }
-      }
-    },
     "Felonies" : {
       "localizations" : {
         "es" : {
@@ -14079,34 +14051,6 @@
         }
       }
     },
-    "Get Find A Crib Plus · %@/mo" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Consigue Find A Crib Plus · %@/mes"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Find A Crib Plus · %@/월을 받으세요"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "获得Find A Crib Plus · %@/月"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "獲得Find A Crib Plus · %@/月"
-          }
-        }
-      }
-    },
     "Get Plus" : {
       "localizations" : {
         "es" : {
@@ -14411,6 +14355,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "接收實時提醒"
+          }
+        }
+      }
+    },
+    "Go Plus · %@/mo" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hazte Plus · %@/mes"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus 가입 · %@/월"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开通 Plus · %@/月"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開通 Plus · %@/月"
           }
         }
       }
@@ -18921,6 +18893,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "月"
+          }
+        }
+      }
+    },
+    "Monthly" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mensual"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "월간"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按月"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按月"
           }
         }
       }
@@ -24579,6 +24579,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "抽籤或重新出租一開啟，就會立即發出實時警報。"
+          }
+        }
+      }
+    },
+    "Real-time alerts, AI help and more…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alertas en tiempo real, ayuda con IA y más…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "실시간 알림, AI 도움 등…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实时警报、AI 帮助等…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "實時警報、AI 協助等…"
           }
         }
       }

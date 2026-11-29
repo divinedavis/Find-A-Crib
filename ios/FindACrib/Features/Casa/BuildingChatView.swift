@@ -35,6 +35,9 @@ struct BuildingChatView: View {
         _chat = State(initialValue: BuildingChat(bbl: bbl))
     }
 
+    @Environment(\.colorScheme) private var scheme
+    private var showsSignIn: Bool { !(BuildingChat.isDemo && chat.joined) && !auth.isSignedIn }
+
     var body: some View {
         NavigationStack {
             Group {
@@ -58,6 +61,9 @@ struct BuildingChatView: View {
                 }
             }
         }
+        // Signed out, the whole sheet is the dark sign-in page, its bar too
+        // (2026-11-28); otherwise it follows the app.
+        .environment(\.colorScheme, showsSignIn ? .dark : scheme)
         .task(id: auth.isSignedIn) { if auth.isSignedIn || BuildingChat.isDemo { await chat.start(auth: auth) } }
         .onDisappear { Task { await chat.stop() } }
         .sheet(isPresented: $signIn) { EmailSignInView(offersSocialSignIn: true, purpose: .chat) }
@@ -99,16 +105,21 @@ struct BuildingChatView: View {
     // the screen itself (owner, 2026-10-27).
     private var signedOut: some View {
         ScrollView {
+            // The sign-in page's look (owner, 2026-11-28).
             VStack(alignment: .leading, spacing: 12) {
+                PlusWordmark(size: 21, tagged: false).frame(maxWidth: .infinity).padding(.top, 8)
                 lockLine
-                Text("Talk with the people in \(address)").font(.se(22, .bold)).foregroundStyle(SE.ink)
+                Text("Talk with the people in \(address)").font(.se(24, .bold)).foregroundStyle(.white)
                 PurposePromiseBox(purpose: .chat) { showPlus = true }
-                if auth.configured { SocialSignInButtons() }
-                SEOutlineButton(title: String(localized: "Sign in with email"), icon: "envelope.fill") { signIn = true }
+                if auth.configured { SocialSignInButtons(onDark: true) }
+                SignInPill(title: String(localized: "Sign in with email"), icon: "envelope.fill") { signIn = true }
                     .accessibilityIdentifier("chat-signin")
             }
-            .padding(16)
+            .padding(.horizontal, 22).padding(.vertical, 16)
+            .frame(maxWidth: 560)
+            .frame(maxWidth: .infinity)
         }
+        .modifier(SignInPage())
     }
 
     private var joinCard: some View {

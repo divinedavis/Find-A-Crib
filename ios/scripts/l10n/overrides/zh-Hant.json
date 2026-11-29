@@ -494,5 +494,10 @@
   "Your documents" : "你的文件",
   "Your name, contact, address, job and household — typed once, used in every form." : "你的姓名、聯絡方式、地址、工作和家庭情況：只需輸入一次，所有表格都會用到。",
   "Your newest pay stub is over 60 days old. Most agents want the latest ones." : "你最新的薪資單已超過 60 天。大多數代理要最新的。",
-  "Zoomed in" : "已放大"
+  "Zoomed in" : "已放大",
+  "Monthly" : "按月",
+  "Cancel anytime" : "隨時取消",
+  "%@ on us" : "%@由我們承擔",
+  "Real-time alerts, AI help and more…" : "實時警報、AI 協助等…",
+  "Go Plus · %@/mo" : "開通 Plus · %@/月"
 }

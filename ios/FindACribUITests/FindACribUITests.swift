@@ -1215,6 +1215,17 @@ final class FindACribUITests: XCTestCase {
                      "Listings, rents and applications — read for you, in plain words."] {
             XCTAssertFalse(sheet.staticTexts[gone].exists, "unlisted perk on the paywall: \(gone)")
         }
+        // The page's look (owner, 2026-11-28): one plan card over one button,
+        // both on screen without scrolling, and no perk card (nothing was
+        // tapped to get here, so every perk is a single line).
+        let plan = app.descendants(matching: .any)["paywall-plan"]
+        XCTAssertTrue(plan.exists, "the plan card")
+        XCTAssertTrue(plan.label.contains("4.99"), "the plan card states the monthly price: \(plan.label)")
+        let next = app.buttons["paywall-sign-in"]
+        XCTAssertTrue(next.isHittable, "signed out, the one button is the sign-in step")
+        XCTAssertLessThan(plan.frame.maxY, next.frame.minY, "the plan sits above the button")
+        XCTAssertFalse(app.staticTexts["WHAT YOU TAPPED"].exists, "no tapped perk from Profile")
+        XCTAssertTrue(app.buttons["Terms of Use"].exists && app.buttons["Privacy Policy"].exists, "the links App Review looks for")
         XCTAssertFalse(app.buttons["paywall-refer"].exists, "no in-app invite-a-friend button (App Review 3.1.1)")
         XCTAssertFalse(sheet.staticTexts.matching(NSPredicate(format: "label MATCHES[c] %@", Self.freeWord)).firstMatch.exists,
                        "no 'free' wording on the paywall")
@@ -1433,6 +1444,77 @@ final class FindACribUITests: XCTestCase {
     /// (--lotteries-demo) sees the real-time alerts offer instead
     /// of the alerts prompt; it opens the Plus page on real-time alerts, and
     /// its ✕ hides it for good.
+    /// Profile's card for an account without Plus (owner, 2026-11-28): the
+    /// dark card with one button, which opens the Plus page. A Plus member
+    /// never sees it.
+    func testProfilePlusCardOpensThePaywall() throws {
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--tab", "profile", "--plus-card-demo"]
+        app.launch()
+        let go = app.buttons["get-plus"]
+        XCTAssertTrue(go.waitForExistence(timeout: 15), "the Plus card's button")
+        XCTAssertTrue(go.label.contains("4.99"), "the button states the price: \(go.label)")
+        XCTAssertTrue(app.staticTexts["Real-time alerts, AI help and more…"].exists, "the card's line")
+        go.tap()
+        XCTAssertTrue(app.buttons["paywall-close"].waitForExistence(timeout: 10), "the card opens the Plus page")
+        XCTAssertTrue(app.staticTexts["Your apartment hunt, with AI"].exists)
+        app.buttons["paywall-close"].tap()
+        XCTAssertTrue(go.waitForExistence(timeout: 5), "closing returns to Profile")
+    }
+
+    /// Screenshots of the Plus page and every sign-in look (2026-11-28),
+    /// kept in the result bundle for review and the #updates post.
+    func testPlusAndSignInScreenshots() throws {
+        func shot(_ name: String) {
+            sleep(1)
+            let a = XCTAttachment(screenshot: app.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a)
+        }
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--paywall"]
+        app.launch()
+        XCTAssertTrue(app.buttons["paywall-sign-in"].waitForExistence(timeout: 15))
+        shot("1-plus-page")
+        app.buttons["paywall-sign-in"].tap()
+        XCTAssertTrue(app.buttons["sign-in-apple"].waitForExistence(timeout: 10))
+        shot("3-sign-in-for-plus")
+        XCTAssertTrue(app.buttons["create-account-toggle"].isHittable, "No account? Create one is on the first screen")
+        app.buttons["create-account-toggle"].tap()
+        shot("4-create-account")
+        app.buttons["Cancel"].tap()
+        app.buttons["paywall-close"].tap()
+
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--tab", "profile", "--plus-card-demo"]
+        app.launch()
+        let go = app.buttons["get-plus"]
+        XCTAssertTrue(go.waitForExistence(timeout: 15))
+        for _ in 0..<3 where !go.isHittable { app.swipeUp() }
+        shot("2-profile-plus-card")
+        let email = app.buttons["sign-in-email"]
+        for _ in 0..<3 where !email.isHittable { app.swipeDown() }
+        if email.waitForExistence(timeout: 5) {
+            email.tap()
+            XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 10))
+            // The email field opens focused; tap the title to show the page at rest.
+            let title = app.staticTexts["Sign in with email"]
+            if title.waitForExistence(timeout: 5) { title.tap() }
+            shot("5-sign-in-with-email")
+            app.buttons["Cancel"].tap()
+        }
+
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash"]
+        app.launch()
+        let tab = app.buttons["tab-Lotteries"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 20))
+        tab.tap()
+        let signup = app.buttons["lotteries-signup"]
+        XCTAssertTrue(signup.waitForExistence(timeout: 10))
+        signup.tap()
+        XCTAssertTrue(app.buttons["sign-in-apple"].waitForExistence(timeout: 10))
+        shot("6-sign-in-for-alerts")
+    }
+
     func testSubscriberSeesRealtimeUpsellAndCanDismissIt() throws {
         app.terminate()
         app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--tab", "lotteries", "--lotteries-demo", "--reset-rt-dismissed"]

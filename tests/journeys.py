@@ -2012,9 +2012,10 @@ class Runner:
         self.ok(shown, 'tapping a status chip should explain what it means', j)
         self.ok(page.evaluate("document.querySelector('#detail-sheet [data-status]').getAttribute('aria-expanded') === 'true'"),
                 'the chip should report its expanded state to a screen reader', j)
-        # Five since 2026-09-23: evictions, housing court, pests, bedbugs, rats.
-        self.ok(page.evaluate("document.querySelectorAll('#detail-sheet [data-oc]').length") == 5,
-                'the open-data buttons must survive the status re-render', j)
+        # Since 2026-11-29 pests, bedbugs and rats are score tiles; evictions and
+        # housing court keep a count (data-oc) under their icon.
+        kept = page.evaluate("({counts: document.querySelectorAll('#detail-sheet [data-oc]').length, tiles: document.querySelectorAll('#detail-sheet .d-score .d-tile').length})")
+        self.ok(kept['counts'] == 2 and kept['tiles'] == 4, f'the record tiles and counts must survive opening a status chip: {kept}', j)
         j.notes.append(f'{chips} status chip(s)')
 
     def j_referral_gate(self, page, j, device):

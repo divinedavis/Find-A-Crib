@@ -7243,7 +7243,8 @@ function favActive() {
     // developer's rendering) beats the street view, which for a building
     // under construction is scaffolding (owner, 2026-11-17). Only the city's
     // own API host; anything else falls back to the street.
-    const hcImg = /^https:\/\/a806-housingconnectapi\.nyc\.gov\//.test(h.image || '') ? h.image : '';
+    // Or our phone-sized copy of it (photos/hc/, 2026-11-29).
+    const hcImg = /^https:\/\/(a806-housingconnectapi\.nyc\.gov\/|findacrib\.com\/photos\/hc\/)/.test(h.image || '') ? h.image : '';
     return `<div class="card hc-card" data-hc-name="${esc(h.name || h.address || 'Housing Connect lottery')}" data-hc-boro="${esc(h.borough || '')}" data-hc-href="${esc(h.href || '')}"
          data-inc-min="${esc(String(h.income_min || ''))}" data-inc-max="${esc(String(h.income_max || ''))}" data-hh-min="${esc(String(h.household_min || ''))}" data-hh-max="${esc(String(h.household_max || ''))}">
       <span class="hc-flag">Housing Connect</span>

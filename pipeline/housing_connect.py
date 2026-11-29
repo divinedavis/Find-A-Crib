@@ -191,6 +191,82 @@ def add_photos(out, fetcher=fetch_photos, pause=0.3, cache=None, now=None):
     return cache
 
 
+# Phone-sized copies (owner, 2026-11-29: "these images take a while to
+# load"). The city serves each photo as a ~3800x2700 PNG of about 0.5 MB;
+# a lottery page loads up to 12. On the droplet each one is fetched once,
+# shrunk to 1280 px on the long side as a JPEG (~100 KB) under
+# <docroot>/photos/hc/, and the feed points there. Any photo that cannot be
+# fetched or read keeps the city's URL, so a card never loses its picture.
+SMALL_DIR = "photos/hc"
+SMALL_MAX = 1280
+SMALL_URL = "https://findacrib.com/" + SMALL_DIR + "/"
+SMALL_MAX_BYTES = 20 * 1024 * 1024
+
+
+def small_name(url):
+    import hashlib
+    return hashlib.sha1(url.encode()).hexdigest()[:20] + ".jpg"
+
+
+def _download(url):
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Referer": "https://housingconnect.nyc.gov/"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        data = r.read(SMALL_MAX_BYTES + 1)
+    if len(data) > SMALL_MAX_BYTES:
+        raise ValueError("photo too large")
+    return data
+
+
+def shrink(url, docroot, fetch=_download):
+    """The small copy's URL for one city photo, making it if needed; the
+    city's URL itself when anything goes wrong or the URL isn't the city's."""
+    if not hc_photo(url):
+        return url
+    name = small_name(url)
+    path = os.path.join(docroot, SMALL_DIR, name)
+    if not os.path.exists(path):
+        try:
+            import io
+            from PIL import Image
+            img = Image.open(io.BytesIO(fetch(url)))
+            img.thumbnail((SMALL_MAX, SMALL_MAX))
+            if img.mode != "RGB":
+                img = img.convert("RGB")
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            tmp = path + ".tmp"
+            img.save(tmp, "JPEG", quality=80, optimize=True, progressive=True)
+            os.replace(tmp, path)
+        except Exception as e:
+            print(f"housing_connect: small copy of {url[-40:]} failed: {type(e).__name__}")
+            return url
+    return SMALL_URL + name
+
+
+def shrink_photos(out, docroot, fetch=_download):
+    """Point every lottery's `image` and `images` at the small copies, and
+    delete copies no open lottery uses. Returns (made_or_kept, fell_back)."""
+    used, ok, back = set(), 0, 0
+    for o in out:
+        for key in ("image", "images"):
+            v = o.get(key)
+            if not v:
+                continue
+            urls = v if isinstance(v, list) else [v]
+            small = [shrink(u, docroot, fetch) for u in urls]
+            for u, sm in zip(urls, small):
+                if sm.startswith(SMALL_URL):
+                    used.add(sm[len(SMALL_URL):]); ok += 1
+                elif hc_photo(u):
+                    back += 1
+            o[key] = small if isinstance(v, list) else small[0]
+    folder = os.path.join(docroot, SMALL_DIR)
+    if os.path.isdir(folder):
+        for f in os.listdir(folder):
+            if f.endswith(".jpg") and f not in used:
+                os.remove(os.path.join(folder, f))
+    return ok, back
+
+
 def load_photo_cache(path=None):
     try:
         with open(path or PHOTO_CACHE) as f:
@@ -295,6 +371,9 @@ def main():
     cache = add_photos(out, cache=load_photo_cache())
     if args.apply:
         save_photo_cache(cache)
+    if args.apply and args.out:
+        ok, back = shrink_photos(out, args.out)
+        print(f"photos: {ok} small copies, {back} left at the city's size")
 
     payload = {"generated": __import__("datetime").date.today().isoformat(),
                "source": "NYC Housing Connect (HPD public API)",

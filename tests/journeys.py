@@ -1809,7 +1809,7 @@ class Runner:
             const L = (await (await fetch('/housing_connect.json')).json()).lotteries || [];
             const withImg = new Set(L.filter(l => l.image).map(l => (l.name || l.address || '').trim()));
             const tiles = [...document.querySelectorAll('#grid .card.hc-card')].filter(c => withImg.has(c.dataset.hcName));
-            return {tiles: tiles.length, photos: tiles.filter(c => c.querySelector('img.listing-photo[src^="https://a806-housingconnectapi.nyc.gov/"]')).length};
+            return {tiles: tiles.length, photos: tiles.filter(c => c.querySelector('img.listing-photo[src^="https://a806-housingconnectapi.nyc.gov/"], img.listing-photo[src^="https://findacrib.com/photos/hc/"]')).length};
         })()""")
         if hcp['tiles']:
             self.ok(hcp['photos'] == hcp['tiles'], f'lottery tiles with a city photo should show it: {hcp}', j)

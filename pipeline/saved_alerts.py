@@ -10,8 +10,11 @@ signed-in saver — free or Plus — hears when a saved building:
                house number + distance to the lot)
   rerental     has a unit on an HPD marketing agent's re-rental board
                (rerental_new.json, matched by house number + street)
-  violations   gains open HPD violations (weekly HPD refresh)
+  violations   gains open HPD violations (daily from NYC Open Data since
+               2026-11-29; the weekly HPD refresh when that read fails)
   cleared      goes from open violations to none
+  pests        gets a new HPD pest violation (roaches, mice, rats, bedbugs)
+  rats         fails a Health Department rat inspection
   status       has its DHCR registration change (codes or unit count; annual)
 
 The "zumper" kind (advertised for rent, from the Zumper/StreetEasy listing
@@ -58,7 +61,8 @@ DATA_DIR = la.DATA_DIR
 STATE = os.path.join(HERE, "saved_alerts_state.json")
 DIGEST_WEEKDAY = int(os.environ.get("FAC_DIGEST_WEEKDAY", "1"))   # Monday=0 → Tuesday
 COOLDOWN = {"s8": 60, "lottery": 90, "rerental": 60,
-            "price": 14, "violations": 14, "cleared": 30, "status": 120}
+            "price": 14, "violations": 14, "cleared": 30, "status": 120,
+            "pests": 14, "rats": 30}
 PENDING_MAX = 20
 MAX_CARDS = 8
 MAX_SENDS_PER_RUN = 300
@@ -190,6 +194,97 @@ def snapshot_of(rec, s8):
     }
 
 
+# ------------------------------------------------------------------ live records
+# "Get alerts for this building" on the website's record sheets (owner,
+# 2026-11-29) promises new violations, pests and a failed rat inspection.
+# The nightly buildings file carries violation counts from the weekly HPD
+# refresh only, so watched buildings are read from NYC Open Data each
+# morning: a few batched queries, only for buildings someone follows.
+OD = "https://data.cityofnewyork.us/resource/"
+OD_BATCH = 50
+PEST_WHERE = ("(upper(novdescription) like '%INFESTATION CONSISTING OF%'"
+              " OR upper(novdescription) like '%NUISANCE CONSISTING OF%')"
+              " AND (upper(novdescription) like '%ROACH%' OR upper(novdescription) like '%MICE%'"
+              " OR upper(novdescription) like '%RATS%' OR upper(novdescription) like '%BEDBUG%'"
+              " OR upper(novdescription) like '%BED BUG%' OR upper(novdescription) like '%VERMIN%')")
+PEST_WORDS = (("ROACH", "roaches"), ("MICE", "mice"), ("RATS", "rats"), ("BEDBUG", "bedbugs"),
+              ("BED BUG", "bedbugs"), ("VERMIN", "vermin"))
+
+
+def od_get(dataset, params, timeout=40):
+    import urllib.parse
+    import urllib.request
+    url = OD + dataset + ".json?" + urllib.parse.urlencode(params)
+    req = urllib.request.Request(url, headers={"Accept": "application/json",
+                                               "User-Agent": "FindACrib saved-building alerts"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read())
+
+
+def pest_words(desc):
+    up = (desc or "").upper()
+    out = []
+    for key, word in PEST_WORDS:
+        if key in up and word not in out:
+            out.append(word)
+    return out or ["pests"]
+
+
+def live_records(bbls, get=od_get, today=None):
+    """bbl -> {"vl": open violations, "pests": [[id, date, words, apt]],
+    "rat": [date, type, result]} for the buildings asked about. A batch that
+    fails leaves its buildings out, and diff_building then says nothing new
+    for them rather than guessing."""
+    today = today or datetime.date.today()
+    since_pest = (today - datetime.timedelta(days=400)).isoformat()
+    since_rat = (today - datetime.timedelta(days=800)).isoformat()
+    out = {}
+    bbls = [b for b in bbls if re.fullmatch(r"\d{10}", str(b))]
+    for i in range(0, len(bbls), OD_BATCH):
+        chunk = bbls[i:i + OD_BATCH]
+        quoted = ",".join(f"'{b}'" for b in chunk)
+        try:
+            vio = get("wvxf-dwi5", {"$select": "bbl,count(*) as n", "$group": "bbl",
+                                    "$where": f"bbl in ({quoted}) AND violationstatus='Open'", "$limit": 5000})
+            pests = get("wvxf-dwi5", {"$select": "violationid,bbl,novissueddate,novdescription,apartment",
+                                      "$where": f"bbl in ({quoted}) AND {PEST_WHERE} AND novissueddate >= '{since_pest}'",
+                                      "$order": "novissueddate DESC", "$limit": 5000})
+            rats = get("p937-wjvj", {"$select": "bbl,inspection_date,inspection_type,result",
+                                     "$where": f"bbl in ({','.join(str(int(b)) for b in chunk)}) AND inspection_date >= '{since_rat}'",
+                                     "$order": "inspection_date DESC", "$limit": 5000})
+        except Exception as e:
+            print(f"saved_alerts: live records for {len(chunk)} buildings failed: {type(e).__name__}")
+            continue
+        for b in chunk:
+            out[b] = {"vl": 0, "pests": [], "rat": None}
+        for r in vio or []:
+            b = str(r.get("bbl") or "")
+            if b in out:
+                out[b]["vl"] = int(r.get("n") or 0)
+        for r in pests or []:
+            b = str(r.get("bbl") or "")
+            if b in out and len(out[b]["pests"]) < 40:
+                out[b]["pests"].append([str(r.get("violationid") or ""), str(r.get("novissueddate") or "")[:10],
+                                        pest_words(r.get("novdescription")), r.get("apartment") or ""])
+        for r in rats or []:
+            b = str(r.get("bbl") or "").split(".")[0].zfill(10)
+            if b in out and out[b]["rat"] is None:
+                out[b]["rat"] = [str(r.get("inspection_date") or "")[:10], r.get("inspection_type") or "",
+                                 r.get("result") or ""]
+    return out
+
+
+def rat_failed(result):
+    return bool(re.search(r"fail|rat activity|problem", result or "", re.I))
+
+
+def human_date(iso):
+    try:
+        return datetime.date.fromisoformat(iso[:10]).strftime("%b %-d, %Y")
+    except (TypeError, ValueError):
+        return iso or ""
+
+
 def diff_building(rec, prev, cur, s8):
     """Change items for one building: [{kind, text, url, price}]. `prev` None
     = never seen (seed, no items)."""
@@ -212,7 +307,15 @@ def diff_building(rec, prev, cur, s8):
         out.append({"kind": "price", "price": cur["s8p"], "was": prev["s8p"],
                     "text": f"Voucher listing rent dropped: {money(prev['s8p'])} → {money(cur['s8p'])}/mo.",
                     "url": av.get("url")})
-    pv, cv = prev.get("vo"), cur.get("vo")
+    # Compare like with like: the live count (HPD's own Open flag) when both
+    # runs have it, else the weekly count; a run that switches source says
+    # nothing, since the two counts differ by definition.
+    if isinstance(prev.get("vl"), int) and isinstance(cur.get("vl"), int):
+        pv, cv = prev["vl"], cur["vl"]
+    elif "vl" not in prev and "vl" not in cur:
+        pv, cv = prev.get("vo"), cur.get("vo")
+    else:
+        pv = cv = None
     if isinstance(pv, int) and isinstance(cv, int):
         if cv > pv:
             out.append({"kind": "violations", "price": None, "n": cv - pv, "open": cv,
@@ -223,6 +326,30 @@ def diff_building(rec, prev, cur, s8):
             out.append({"kind": "cleared", "price": None, "n": pv,
                         "text": f"All {pv} open HPD violation{'' if pv == 1 else 's'} cleared.",
                         "url": None})
+    # New pest violations: ids not seen last run. A building seen before
+    # without pest data (the first run with it) only seeds.
+    if isinstance(prev.get("pest_ids"), list) and isinstance(cur.get("pests"), list):
+        seen = set(prev["pest_ids"])
+        new = [p for p in cur["pests"] if p[0] and p[0] not in seen]
+        if new:
+            words = []
+            for p in new:
+                words += [w for w in p[2] if w not in words]
+            apts = sorted({p[3] for p in new if p[3]})
+            where = f" in apt {apts[0]}" if len(apts) == 1 else (f" in {len(apts)} apartments" if apts else "")
+            n = len(new)
+            out.append({"kind": "pests", "price": None, "n": n, "words": words,
+                        "text": f"HPD cited {'a new pest violation' if n == 1 else f'{n} new pest violations'} "
+                                f"({', '.join(words)}){where}, {human_date(new[0][1])}. "
+                                "An inspector found them inside an apartment.",
+                        "url": None})
+    pr, cr = prev.get("rat"), cur.get("rat")
+    if "rat" in prev and isinstance(cr, list) and cr[0] and (not pr or cr[0] > pr[0]) and rat_failed(cr[2]):
+        follow = "compliance" in (cr[1] or "").lower()
+        out.append({"kind": "rats", "price": None, "result": cr[2],
+                    "text": f"{'Failed a follow-up' if follow else 'Failed a'} Health Department rat inspection on "
+                            f"{human_date(cr[0])}: {(cr[2] or 'failed').lower()}.",
+                    "url": None})
     if prev.get("s") is not None and (prev.get("s") != cur.get("s") or
                                       (prev.get("u") and cur.get("u") and prev["u"] != cur["u"])):
         bits = []
@@ -329,6 +456,8 @@ def subject_for(items, buildings, home_bbl=None):
                 "rerental": "A re-rental opened in your building",
                 "violations": "New HPD violations in your building",
                 "cleared": "Violations cleared in your building",
+                "pests": "New pest violation in your building",
+                "rats": "Your building failed a rat inspection",
                 "status": "Your building's DHCR registration changed"}.get(k, "Your building changed")
     if len(bbls) == 1:
         k = items[0]["kind"]
@@ -338,6 +467,8 @@ def subject_for(items, buildings, home_bbl=None):
                 "rerental": f"A re-rental opened at {addr}",
                 "violations": f"New HPD violations at {addr}",
                 "cleared": f"Violations cleared at {addr}",
+                "pests": f"New pest violation at {addr}",
+                "rats": f"{addr} failed a rat inspection",
                 "status": f"DHCR registration changed at {addr}"}.get(k, f"{addr} changed")
     if kinds <= {"s8", "price"}:
         return f"{len(bbls)} buildings you saved have voucher listings"
@@ -352,6 +483,8 @@ CARD = {"s8": (("Vouchers", "voucher"), "A building you saved has a listing for 
         "rerental": (("Re-rental", "info"), "A re-rental opened at a building you saved."),
         "violations": (("Heads up", "bad"), "New HPD violations at a building you saved."),
         "cleared": (("Good news", "good"), "Violations cleared at a building you saved."),
+        "pests": (("Heads up", "bad"), "A new pest violation at a building you follow."),
+        "rats": (("Heads up", "bad"), "A building you follow failed a rat inspection."),
         "status": (("Saved building", "info"), "The DHCR registration changed at a building you saved.")}
 HOME_CARD = {"s8": "Your building has a listing for voucher holders.",
              "price": "Rent dropped in your building.",
@@ -359,6 +492,8 @@ HOME_CARD = {"s8": "Your building has a listing for voucher holders.",
              "rerental": "A re-rental opened in your building.",
              "violations": "New HPD violations in your building.",
              "cleared": "Violations cleared in your building.",
+             "pests": "A new pest violation in your building.",
+             "rats": "Your building failed a rat inspection.",
              "status": "Your building's DHCR registration changed."}
 
 
@@ -387,6 +522,12 @@ def change_blocks(rec, c, home=False):
         blocks.append({"type": "big", "value": str(c["n"]), "tone": "good",
                        "sub": f"violation{'' if c['n'] == 1 else 's'} cleared"})
         pills = [("0 open now", "good")]
+    elif k == "pests" and c.get("n"):
+        blocks.append({"type": "big", "value": str(c["n"]), "tone": "bad",
+                       "sub": f"new pest violation{'' if c['n'] == 1 else 's'}"})
+        pills = [(w.capitalize(), "bad") for w in (c.get("words") or [])[:3]]
+    elif k == "rats":
+        pills = [("Health Department", None), ((c.get("result") or "Failed")[:40], "bad")]
     elif k == "status" and c.get("units"):
         was, now = c["units"]
         blocks.append({"type": "big", "value": str(now), "was": str(was), "sub": "registered units"})
@@ -665,12 +806,25 @@ def main():
     purge_listing_items(st)
 
     # ---- diff every watched building ----
+    live = live_records(list(watched)) if watched else {}
+    print(f"live records for {len(live)} of {len(watched)} watched buildings")
     changes = {}          # bbl -> [change]
     for bbl, rec in watched.items():
         cur = snapshot_of(rec, s8)
+        if bbl in live:
+            cur["vl"] = live[bbl]["vl"]
+            cur["pests"] = live[bbl]["pests"]
+            cur["pest_ids"] = sorted({p[0] for p in live[bbl]["pests"] if p[0]} | set((st["snap"].get(bbl) or {}).get("pest_ids") or []))[-200:]
+            cur["rat"] = live[bbl]["rat"]
         prev = st["snap"].get(bbl)
         for c in diff_building(rec, prev, cur, s8):
             changes.setdefault(bbl, []).append(c)
+        cur.pop("pests", None)   # the ids are enough to remember
+        if bbl not in live:
+            # No live read today: keep yesterday's so tomorrow compares to it.
+            for k in ("vl", "pest_ids", "rat"):
+                if k in (prev or {}):
+                    cur[k] = prev[k]
         st["snap"][bbl] = cur
     for bbl, its in lottery_hits(watched, feeds).items():
         seen_ids = set(st["lot_seen"].get(bbl) or [])

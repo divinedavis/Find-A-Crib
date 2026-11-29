@@ -655,6 +655,17 @@ class Runner:
         dt = page.evaluate("""(() => { const d = document.querySelector('#viol-body details.rs-item'); if (!d) return null;
             const was = d.open; d.querySelector('summary').click(); return {was, btn: !!d.querySelector('.rs-details'), now: d.open}; })()""")
         self.ok(dt is None or (not dt['was'] and dt['btn'] and dt['now']), f'violation rows should start closed and open from Details: {dt}', j)
+        # "Get alerts for this building" sits under the summary; signed out it
+        # opens its own sign-up wall above the sheet (owner, 2026-11-29).
+        ba = page.evaluate("(() => { const b = document.querySelector('#viol-body .ba-slot [data-ba]'); const n = document.querySelector('#viol-body .rs-note');"
+                           " return {btn: !!b, under: !!(n && n.nextElementSibling && n.nextElementSibling.classList.contains('ba-slot'))}; })()")
+        self.ok(ba['btn'] and ba['under'], f'the alerts banner should sit right under the violations summary: {ba}', j)
+        if ba['btn'] and page.evaluate("document.querySelector('#viol-body [data-ba]').dataset.ba === 'on'"):
+            page.evaluate("document.querySelector('#viol-body [data-ba=\"on\"]').click()"); time.sleep(0.6)
+            wall = page.evaluate("({open: !document.getElementById('auth-modal').hidden, title: document.getElementById('auth-title').textContent,"
+                                 " above: +getComputedStyle(document.getElementById('auth-modal')).zIndex > +getComputedStyle(document.getElementById('viol-sheet')).zIndex})")
+            self.ok(wall['open'] and wall['title'] == 'Get alerts for this building' and wall['above'], f'the alerts banner should open its sign-up above the sheet: {wall}', j)
+            page.evaluate("document.querySelector('#auth-modal [data-auth=\"close\"]')?.click()"); time.sleep(0.3)
         page.evaluate("document.querySelector('#viol-sheet .sheet-close')?.click()"); time.sleep(0.3)
         self.click(page, '#detail-sheet [data-detail="complaints"]'); self.sheet_loaded(page)
         self.ok(page.evaluate("!!document.querySelector('.viol-backdrop:not([hidden])')"), 'Complaints button did not open a sheet', j)

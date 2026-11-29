@@ -427,6 +427,8 @@
   .rrf-panel[hidden] { display: none; }
   /* The sign-up wall opens over the Re-rentals list (it sits earlier in the page). */
   #auth-modal { z-index: 1950; }
+  /* Opened from a record sheet's alerts banner: above the sheet (3600). */
+  #auth-modal.over-sheet { z-index: 3700; }
   .auth-promise .ap-head { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 10px; }
   .auth-promise .ap-head ~ .ap-plus { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(127,127,127,.25); }
   @media (min-width: 901px) { .rr-grid .card { flex-basis: calc(33.333% - 10px); } }
@@ -824,6 +826,22 @@
   .rs-step:not(:last-child)::before { content: ""; position: absolute; left: 12px; top: 26px; bottom: 0; width: 2px; background: var(--line); }
   .rs-sd { width: 26px; height: 26px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; background: var(--surface-3); color: var(--ink-2); }
   .rs-sd.ok { background: var(--ok-bg); color: var(--ok-ink); } .rs-sd.bad { background: var(--err-bg); color: var(--err-ink); }
+  /* "Get alerts for this building" (owner, 2026-11-29): the app's slim
+     sign-in banner, under each record sheet's summary. */
+  .ba-slot { margin-top: 10px; }
+  .ba-slim { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 0; cursor: pointer; font: inherit;
+    padding: 12px 12px 12px 14px; border-radius: 20px; color: #fff; background: linear-gradient(120deg, #1f6f7c 0%, #1d4f9c 60%, #2a3fa8 100%); }
+  .ba-ico { width: 40px; height: 40px; border-radius: 12px; background: rgba(255,255,255,.16); display: flex; align-items: center; justify-content: center; font-size: 19px; flex: none; }
+  .ba-txt { flex: 1; min-width: 0; }
+  .ba-txt b { display: block; font-size: 15px; line-height: 1.25; }
+  .ba-txt span { display: block; font-size: 12.5px; line-height: 1.3; margin-top: 1px; }
+  .ba-slim .ba-txt span { color: rgba(255,255,255,.9); }
+  .ba-btn { flex: none; background: #fff; color: #0f1d3a; font-weight: 700; font-size: 14px; padding: 0 15px; min-height: 42px; border-radius: 13px; display: flex; align-items: center; }
+  .ba-on { display: flex; align-items: center; gap: 10px; padding: 11px 12px 11px 14px; border-radius: 16px; background: var(--ok-bg); }
+  .ba-on .ba-txt b { color: var(--ok-ink); font-size: 14.5px; }
+  .ba-on .ba-txt span { color: var(--ink-2); }
+  .ba-tick { color: var(--ok-ink); font-weight: 800; font-size: 17px; }
+  .ba-off { flex: none; background: none; border: 0; color: var(--blue); font: inherit; font-weight: 650; font-size: 13px; cursor: pointer; padding: 10px 4px; min-height: 44px; }
   .rs-foot { font-size: 12.5px; color: var(--ink-2); margin: 12px 0 2px; }
   .rs-details { display: inline-flex; align-items: center; gap: 2px; margin-top: 6px; padding: 5px 11px; border-radius: 99px; background: var(--surface-3); color: var(--blue); font-size: 12.5px; font-weight: 700; }
   .rs-chev { display: inline-block; transition: transform .2s ease; line-height: 1; }
@@ -8791,6 +8809,58 @@ function favActive() {
   }
   // The violations popup. Same fetch and same rows as the HPD section's
   // inline expander, so the two can never disagree about a building.
+  // ---------- "Get alerts for this building" (owner, 2026-11-29, option 2) ----------
+  // Under the summary on the Violations, Pests, Bedbugs and Rats sheets.
+  // Following a building IS saving it (saved_alerts.py emails every saver
+  // about new violations, pests and failed rat inspections), so On saves it
+  // and Turn off unsaves it. Signed out, it opens sign-in and turns on right
+  // after (alertAfterSignIn).
+  let alertAfterSignIn = null;
+  function buildingAlertHtml(bbl) {
+    if (authUser && FAVS.has(bbl)) {
+      return `<div class="ba-on" data-ba-box><span class="ba-tick" aria-hidden="true">✓</span><span class="ba-txt"><b>Alerts on for this building</b><span>We'll email you about new violations, pests or rat inspections.</span></span><button type="button" class="ba-off" data-ba="off">Turn off</button></div>`;
+    }
+    return `<button type="button" class="ba-slim" data-ba="on" data-ba-box><span class="ba-ico" aria-hidden="true">🔔</span><span class="ba-txt"><b>Get alerts for this building</b><span>New violations, pests or a failed rat inspection, by email</span></span><span class="ba-btn">${authUser ? 'Turn on' : 'Sign in'}</span></button>`;
+  }
+  // Under the sheet's summary: the Violations note, or the other sheets'
+  // answer card. Nothing on an empty or failed sheet.
+  function placeBuildingAlert(body, bbl) {
+    if (!bbl) return;
+    const after = body.querySelector('.rs-note') || body.querySelector('.rs-card');
+    if (!after) return;
+    after.insertAdjacentHTML('afterend', `<div class="ba-slot" data-ba-bbl="${esc(bbl)}">${buildingAlertHtml(bbl)}</div>`);
+  }
+  function syncBuildingAlerts() {
+    document.querySelectorAll('.ba-slot').forEach(slot => { slot.innerHTML = buildingAlertHtml(slot.dataset.baBbl); });
+    if (typeof syncDetailFav === 'function' && detailRec) syncDetailFav();
+  }
+  async function turnOnBuildingAlerts(bbl, via) {
+    if (!FAVS.has(bbl)) { FAVS.add(bbl); saveFavs(); updateFavBadge(); persistFav(bbl, true); }
+    // Asking for alerts on one building is asking for alerts: switch the
+    // account's alerts back on if they were off (saved_alerts skips those).
+    try { if (supaClient && authUser) await supaClient.rpc('set_alerts_enabled', { p_on: true }); } catch (_) {}
+    track('building_alert_on', { bbl, via });
+    syncBuildingAlerts();
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-ba]');
+    if (!b) return;
+    const bbl = b.closest('.ba-slot')?.dataset.baBbl;
+    if (!bbl) return;
+    if (b.dataset.ba === 'on') {
+      if (!authUser) {
+        alertAfterSignIn = { bbl, at: Date.now() };
+        openAuthModal(null, 'building_alerts');   // signup: true in its promise
+        document.getElementById('auth-modal').classList.add('over-sheet');
+        return;
+      }
+      turnOnBuildingAlerts(bbl, 'sheet');
+    } else if (b.dataset.ba === 'off') {
+      FAVS.delete(bbl); saveFavs(); updateFavBadge(); persistFav(bbl, false);
+      track('building_alert_off', { bbl });
+      syncBuildingAlerts();
+    }
+  });
   const violSheet = document.getElementById('viol-sheet');
   function openViolSheet(rec) {
     const v = (rec.h && rec.h.violations) || {};
@@ -8808,6 +8878,7 @@ function favActive() {
       if (!sheetCurrent(gen)) return;
       if (violSheet.hidden) return;
       body.innerHTML = violListHtml(rows);
+      placeBuildingAlert(body, rec.bbl);
     }).catch(() => {
       if (!sheetCurrent(gen)) return;
       body.innerHTML = '<div class="hpd-viol-note" style="border:none">Couldn\'t reach NYC Open Data just now. Close and tap again to retry, or scroll to the HPD record below.</div>';
@@ -8949,7 +9020,7 @@ function favActive() {
     odFetch(kind, rec.bbl, true).then(rows => {
       if (!sheetCurrent(gen)) return;
       if (violSheet.hidden) return;
-      if (c.render) { body.innerHTML = c.render(rows); return; }
+      if (c.render) { body.innerHTML = c.render(rows); placeBuildingAlert(body, rec.bbl); return; }
       document.getElementById('viol-sub').textContent = c.sub(rows.length);
       body.innerHTML = rows.length
         ? rows.map(c.row).join('') + `<div class="hpd-link"><a href="https://data.cityofnewyork.us/d/${c.id}" target="_blank" rel="noopener">Source: NYC Open Data ↗</a></div>`
@@ -9339,6 +9410,10 @@ function favActive() {
     // The Sign up button on landlord, building, voucher and ZIP pages (2026-11-21).
     page: PROMISE_ACCOUNT,
     save: PROMISE_SAVE('Save this building to your list'),
+    building_alerts: { title: 'Get alerts for this building', signup: true,
+                       rows: [['🔔', 'An email when this building gets new HPD violations'],
+                              ['🐭', 'New pest violations and failed rat inspections'],
+                              ['❤️', 'Saved to your list, on any device and in the app']] },
     nudge: PROMISE_SAVE('Save the buildings you like'),
     saved_search: { rows: [['🔁', 'Save this search and rerun it in one tap'],
                            ['📱', 'Your saved searches on any device'],
@@ -9426,6 +9501,7 @@ function favActive() {
   function openAuthModal(reminder, wall, extra) {
     if (authModal.hidden) track('signin_wall', Object.assign({ for: wall || 'other' }, extra || {}));
     authWall = wall || 'other';
+    if (authWall !== 'building_alerts') alertAfterSignIn = null;   // a different sign-in
     const promise = AUTH_PROMISES[wall] || {};
     authLazyConfirm = !!promise.lazyConfirm;
     document.getElementById('auth-apple').hidden = !APPLE_WEB_CLIENT_ID;
@@ -9441,7 +9517,7 @@ function favActive() {
     // Smart App Banner and armed the keyboard before anyone chose email.
     if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => authEmail.focus(), 50);
   }
-  function closeAuthModal() { authModal.hidden = true; }
+  function closeAuthModal() { authModal.hidden = true; authModal.classList.remove('over-sheet'); }
 
   // ---------- Find A Crib Plus paywall ----------
   const paywallModal = document.getElementById('paywall-modal');
@@ -10521,6 +10597,10 @@ function favActive() {
             value: 1.0, currency: 'USD',
           });
         }
+        // Only the sign-in this banner opened, and only soon after (owner rule:
+        // nothing switches on that the person did not just ask for).
+        if (alertAfterSignIn && Date.now() - alertAfterSignIn.at < 15 * 60 * 1000) turnOnBuildingAlerts(alertAfterSignIn.bbl, 'signin');
+        alertAfterSignIn = null;
         closeAuthModal(); loadAccountFavs();
         maybeRedeemReferral();
         // user signed in specifically to see a phone number -> take them to the paywall

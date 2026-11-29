@@ -334,6 +334,18 @@ class Runner:
             # whole page — the browser blocking it is the protection working.
             if 'about:srcdoc' in str(e) and 'allow-top-navigation' in str(e):
                 return
+            # Anything thrown from inside an about:srcdoc frame: ad creatives
+            # render there and our pages create no srcdoc frames (checked
+            # 2026-11-29). GumGum's "Can't find variable: GUMGUMAD" and its
+            # eval refused by the frame's CSP failed phone:alerts_page twice
+            # and blocked a deploy that never touched /alerts/.
+            if 'about:srcdoc' in stack or 'about:srcdoc' in str(e):
+                return
+            # The same creative's string-eval, refused by our CSP: stackless,
+            # and nothing in this repo evals a string (no eval / new Function
+            # in web/). Ours would carry a findacrib.com or localhost stack.
+            if str(e).startswith('Refused to evaluate a string as JavaScript') and 'findacrib.com' not in stack and 'localhost' not in stack:
+                return
             # Stackless, from a third-party image decode: nothing in this repo
             # calls createImageBitmap, and it first appeared (1 in ~16 iPad
             # city-page loads) the day Mediavine's creatives went live, 9/29.

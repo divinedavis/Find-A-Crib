@@ -23,6 +23,7 @@ the run stops at 90% of the cap.
 
   /root/findacrib-api/venv/bin/python flyer_reader.py [--docroot DIR] [--limit N] [--dry-run]
 """
+import ami_limits
 import argparse, base64, datetime, hashlib, json, os, re, sys, urllib.parse, urllib.request
 
 import claude_features as cf
@@ -332,6 +333,9 @@ def main():
         entry["flags"] = flags
         flagged += bool(flags)
     print(f"flyer_reader: {flagged} listings flagged by the scam rules")
+    # One row per household size where a flyer's "1–3 people" row tops out
+    # at the largest household's limit (ami_limits.py, 2026-11-29).
+    print(f"flyer_reader: {ami_limits.split_table(table)} listings split by household size (HPD {ami_limits.YEAR} limits)")
     if not a.dry_run:
         path = os.path.join(a.docroot, "featured_units.json")
         with open(path + ".tmp", "w") as f:

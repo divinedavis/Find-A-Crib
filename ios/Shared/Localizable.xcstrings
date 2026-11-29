@@ -284,6 +284,34 @@
         }
       }
     },
+    " · %lld days left" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · quedan %lld días"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · %lld일 남음"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · 还剩 %lld 天"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · 還剩 %lld 天"
+          }
+        }
+      }
+    },
     " · %lld still open" : {
       "localizations" : {
         "es" : {
@@ -364,6 +392,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : " · 已同步"
+          }
+        }
+      }
+    },
+    " · today" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · hoy"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · 오늘"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · 今天"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · 今天"
+          }
+        }
+      }
+    },
+    " · tomorrow" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · mañana"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · 내일"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · 明天"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · 明天"
           }
         }
       }
@@ -997,6 +1081,34 @@
         }
       }
     },
+    "%@ is above this lottery's income range" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está por encima del rango de ingresos de este sorteo"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@는 이 추첨의 소득 범위보다 높습니다"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 高于此抽签的收入范围"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 高於此抽籤的收入範圍"
+          }
+        }
+      }
+    },
     "%@ is below the minimum" : {
       "localizations" : {
         "es" : {
@@ -1021,6 +1133,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 低於最低要求"
+          }
+        }
+      }
+    },
+    "%@ is below this lottery's income range" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está por debajo del rango de ingresos de este sorteo"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@는 이 추첨의 소득 범위보다 낮습니다"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 低于此抽签的收入范围"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 低於此抽籤的收入範圍"
           }
         }
       }
@@ -1055,6 +1195,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ 在 %2$@限額之內"
+          }
+        }
+      }
+    },
+    "%@ is inside this lottery's income range" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está dentro del rango de ingresos de este sorteo"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@는 이 추첨의 소득 범위 안에 있습니다"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 在此抽签的收入范围内"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 在此抽籤的收入範圍內"
           }
         }
       }
@@ -1270,6 +1438,40 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "%1$@ · %2$lld頁面"
+          }
+        }
+      }
+    },
+    "%@ · Apt %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · Apt %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · Apto. %2$@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@호"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@ 室"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@ 室"
           }
         }
       }
@@ -3605,6 +3807,34 @@
         }
       }
     },
+    "%lld pest citations" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld infracciones por plagas"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "해충 위반 %lld건"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 次虫害违规"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 次蟲害違規"
+          }
+        }
+      }
+    },
     "%lld re-infested" : {
       "localizations" : {
         "es" : {
@@ -4007,6 +4237,34 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld still open" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld sin resolver"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld건 미해결"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 项仍未解决"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 項仍未解決"
           }
         }
       }
@@ -4832,6 +5090,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 人"
+          }
+        }
+      }
+    },
+    "1 pest citation" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 infracción por plagas"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "해충 위반 1건"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 次虫害违规"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 次蟲害違規"
           }
         }
       }
@@ -7425,6 +7711,34 @@
         }
       }
     },
+    "Apply on NYC Housing Connect by the deadline, one application per household. Applications are put in a random order, and the building's marketing agent contacts households in that order to check their income and household size." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solicita en NYC Housing Connect antes de la fecha límite, una solicitud por hogar. Las solicitudes se ordenan al azar, y el agente de marketing del edificio contacta a los hogares en ese orden para verificar sus ingresos y el tamaño del hogar."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "마감일까지 NYC Housing Connect에서 가구당 한 번 신청하세요. 신청서는 무작위 순서로 정해지며, 건물의 마케팅 에이전트가 그 순서대로 가구에 연락해 소득과 가구원 수를 확인합니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在截止日期前通过 NYC Housing Connect 申请，每户一份申请。申请会被随机排序，楼宇的营销代理按此顺序联系各户，核实收入和家庭人数。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在截止日期前透過 NYC Housing Connect 申請，每戶一份申請。申請會被隨機排序，大樓的行銷代理按此順序聯絡各戶，核實收入和家庭人數。"
+          }
+        }
+      }
+    },
     "Apply on their site" : {
       "localizations" : {
         "es" : {
@@ -7897,6 +8211,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "臭蟲申報（房東提交）"
+          }
+        }
+      }
+    },
+    "Bedbugs" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chinches"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "빈대"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "臭虫"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "臭蟲"
           }
         }
       }
@@ -9356,6 +9698,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "選擇一個PDF"
+          }
+        }
+      }
+    },
+    "Cited %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Infracción del %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 위반 발부"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 开出违规"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 開出違規"
           }
         }
       }
@@ -11857,6 +12227,34 @@
         }
       }
     },
+    "Dismissed %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anulada el %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 기각"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 撤销"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 撤銷"
+          }
+        }
+      }
+    },
     "Does your building have pests?" : {
       "localizations" : {
         "es" : {
@@ -13407,6 +13805,62 @@
         }
       }
     },
+    "Fixed" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corregida"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "수리됨"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已修复"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已修復"
+          }
+        }
+      }
+    },
+    "Fixed %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corregida el %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 수리됨"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已修复"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已修復"
+          }
+        }
+      }
+    },
     "Florida Housing Finance Corporation rental properties and HUD/USDA assisted properties (via UF Shimberg Center) · HUD Low-Income Housing Tax Credit database · HUD public housing (Miami-Dade PHCD)." : {
       "localizations" : {
         "es" : {
@@ -13795,6 +14249,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "從NYC Housing Connect開始，每10分鐘更新一次。資格也取決於家庭規模——請檢查每個列表。"
+          }
+        }
+      }
+    },
+    "From NYC Housing Connect. Check the details there before you apply." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De NYC Housing Connect. Revisa los detalles allí antes de solicitar."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NYC Housing Connect 정보입니다. 신청하기 전에 그곳에서 세부 사항을 확인하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "信息来自 NYC Housing Connect。申请前请在那里核对详情。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資訊來自 NYC Housing Connect。申請前請在那裡核對詳情。"
           }
         }
       }
@@ -14639,6 +15121,34 @@
         }
       }
     },
+    "HPD's open violations and complaints here" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las infracciones y quejas abiertas de HPD aquí"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 건물의 HPD 미해결 위반 및 민원"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此楼 HPD 未结的违规和投诉"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此樓 HPD 未結的違規和投訴"
+          }
+        }
+      }
+    },
     "HUD FY2026 Small-Area Fair Market Rent for ZIP %@, studio to 2-bedroom. A neighborhood-level estimate of what apartments go for — not this building's rent." : {
       "localizations" : {
         "es" : {
@@ -15255,6 +15765,34 @@
         }
       }
     },
+    "Housing Connect lottery" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sorteo de Housing Connect"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Housing Connect 추첨"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Housing Connect 抽签"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Housing Connect 抽籤"
+          }
+        }
+      }
+    },
     "Housing code violations" : {
       "localizations" : {
         "es" : {
@@ -15391,6 +15929,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "HousingSearch.ny.gov一次列出了該市大約50個開放抽籤和候選名單。清除其他「顯示」框和價格範圍，即可檢視所有內容。"
+          }
+        }
+      }
+    },
+    "How the lottery works" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cómo funciona el sorteo"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추첨 진행 방식"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽签如何进行"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽籤如何進行"
           }
         }
       }
@@ -18390,6 +18956,34 @@
         }
       }
     },
+    "Managing agent, owner and their phone" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Administrador, propietario y su teléfono"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "관리인, 소유주 및 연락처"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理代理、业主及其电话"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理代理、業主及其電話"
+          }
+        }
+      }
+    },
     "Manhattan" : {
       "shouldTranslate" : false
     },
@@ -18753,6 +19347,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "訊息端對端加密：只有這個聊天裡的人能讀，Find A Crib 和房東都讀不到。你會看到加入之後傳送的訊息。"
+          }
+        }
+      }
+    },
+    "Mice" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ratones"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "생쥐"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "老鼠"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "老鼠"
           }
         }
       }
@@ -19291,6 +19913,35 @@
           }
         }
       }
+    },
+    "NYC Housing Connect" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NYC Housing Connect"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NYC Housing Connect"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NYC Housing Connect"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NYC Housing Connect"
+          }
+        }
+      },
+      "shouldTranslate" : false
     },
     "NYC housing lotteries" : {
       "localizations" : {
@@ -19907,6 +20558,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "最新建築物"
+          }
+        }
+      }
+    },
+    "Newest first" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más recientes primero"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최신순"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最新在前"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最新在前"
           }
         }
       }
@@ -24247,6 +24926,34 @@
         }
       }
     },
+    "Rats" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ratas"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "쥐"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大鼠"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大鼠"
+          }
+        }
+      }
+    },
     "Re-rentals" : {
       "localizations" : {
         "es" : {
@@ -26151,6 +26858,34 @@
         }
       }
     },
+    "Roaches" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cucarachas"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "바퀴벌레"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "蟑螂"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "蟑螂"
+          }
+        }
+      }
+    },
     "Roaches, mice, rats and bedbugs an HPD inspector confirmed inside an apartment here, newest first. This is the one record that is current: the bedbug filings are the landlord's own annual report about last year, and the Health Department only inspects for rats." : {
       "localizations" : {
         "es" : {
@@ -27594,6 +28329,34 @@
         }
       }
     },
+    "Shows HPD's wording" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra el texto de HPD"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HPD 원문 보기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示 HPD 原文"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示 HPD 原文"
+          }
+        }
+      }
+    },
     "Sign in" : {
       "localizations" : {
         "es" : {
@@ -28038,34 +28801,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "登入以檢視此建築的記錄"
-          }
-        }
-      }
-    },
-    "Sign in to see violations & complaints" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inicia sesión para ver violaciones y quejas"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "위반 및 민원을 보려면 로그인하세요."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "登录以查看违规和投诉"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "登入以查看違規和投訴"
           }
         }
       }
@@ -29111,6 +29846,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "第1步，共2步——然後選擇Plus。您的帳戶也可以在findacrib.com上使用。"
+          }
+        }
+      }
+    },
+    "Still open" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin resolver"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "미해결"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仍未解决"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仍未解決"
           }
         }
       }
@@ -30991,6 +31754,34 @@
         }
       }
     },
+    "This year · HPD inspectors" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este año · inspectores de HPD"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "올해 · HPD 검사관"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今年 · HPD 检查员"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今年 · HPD 檢查員"
+          }
+        }
+      }
+    },
     "Threat or violence" : {
       "localizations" : {
         "es" : {
@@ -32387,6 +33178,34 @@
         }
       }
     },
+    "Violations & complaints" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Infracciones y quejas"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "위반 및 민원"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "违规和投诉"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "違規和投訴"
+          }
+        }
+      }
+    },
     "Violations & inspections" : {
       "localizations" : {
         "es" : {
@@ -33335,6 +34154,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "誰擁有這棟建築，以及其高階官員"
+          }
+        }
+      }
+    },
+    "Who runs this building" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quién administra este edificio"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 건물의 관리 주체"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "谁管理这栋楼"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "誰管理這棟樓"
           }
         }
       }

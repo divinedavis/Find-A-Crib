@@ -10,6 +10,7 @@ import SwiftUI
 /// See LotteryFeed.
 struct LotteriesView: View {
     @Environment(\.openURL) private var openURL
+    @Environment(AppNav.self) private var nav
     @Environment(DataStore.self) private var store
     @Environment(AuthService.self) private var auth
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -420,11 +421,26 @@ struct LotteriesView: View {
         return lotteries.count == feed.mine.count ? String(localized: "\(feed.mine.count) open") : String(localized: "\(lotteries.count) of \(feed.mine.count) open")
     }
 
+    private func openPage(_ l: LotteryFeed.Lottery) {
+        Analytics.shared.track("lottery_card_open", ["id": l.id, "borough": l.borough])
+        nav.push(.lottery(l))
+    }
+
     private func card(_ l: LotteryFeed.Lottery) -> some View {
         VStack(alignment: .leading, spacing: 0) {
+        // The photo and the name open the lottery's own page (owner,
+        // 2026-11-29: "like the rerentals have").
         LotteryPhoto(key: "hc-\(l.id)", url: l.image.flatMap(URL.init(string:)), lat: l.lat, lng: l.lng, urls: l.imageURLs)
+            .onTapGesture { openPage(l) }
         VStack(alignment: .leading, spacing: 6) {
-            Text(l.name).font(.se(19, .bold)).foregroundStyle(SE.ink)
+            Button { openPage(l) } label: {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(l.name).font(.se(19, .bold)).foregroundStyle(SE.ink).multilineTextAlignment(.leading)
+                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(SE.ink3)
+                }
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).accessibilityIdentifier("lottery-card-open")
             Text(whereWhen(l)).font(.se(15, .semibold)).foregroundStyle(urgent(l) ? SE.warnInk : SE.ink2)
             if let rent = rent(l) { Text(rent).font(.se(16)).foregroundStyle(SE.ink) }
             if let lo = l.income_min, let hi = l.income_max {

@@ -34,10 +34,10 @@ class AlertsBanner(unittest.TestCase):
         self.assertGreater(search.index('AlertsBanner(buttonID: "search-lottery-alerts")'), search.index("HeroBanner("))
 
     def test_the_words(self):
-        self.assertIn('Text("Lottery & re-rental alerts")', self.src)
+        self.assertIn('String(localized: "Lottery & re-rental alerts")', self.src)
         self.assertIn('"New ones in your boroughs, 8 AM daily"', self.src)
         self.assertIn('"New ones in your boroughs, the minute they open"', self.src, "Plus members get them instantly")
-        self.assertIn('Text("Turn on")', self.src)
+        self.assertIn('String(localized: "Turn on")', self.src)
         for literal in re.findall(r'"((?:[^"\\]|\\.)*)"', self.src):
             self.assertNotRegex(literal, r"(?i)\bfree\b", literal)
 

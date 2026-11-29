@@ -162,6 +162,7 @@ enum Route: Hashable {
     case building(String)
     case hpdRecords(String, HPDRecordsView.Kind)   // bbl + violations|complaints
     case rerental(FeaturedListing)                 // the re-rental's own page (2026-11-19)
+    case lottery(LotteryFeed.Lottery)              // a Housing Connect lottery's own page (2026-11-29)
 }
 
 @Observable @MainActor

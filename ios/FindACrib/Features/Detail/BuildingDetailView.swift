@@ -241,8 +241,10 @@ struct BuildingDetailView: View {
         if !auth.isSignedIn {
             Text("The managing agent and owner HPD has on file for this building, and the agent's phone number.")
                 .font(.se(17)).foregroundStyle(SE.ink2)
-            SEOutlineButton(title: String(localized: "Sign in to see who runs this building"), icon: "person.crop.circle") { showAgentSignIn = true }
-                .accessibilityIdentifier("agent-sign-in")
+            // The slim banner (owner, 2026-11-29), like the alerts sign-up.
+            SlimBanner(icon: "person.fill", title: String(localized: "Who runs this building"),
+                       line: String(localized: "Managing agent, owner and their phone"),
+                       button: String(localized: "Sign in"), buttonID: "agent-sign-in") { showAgentSignIn = true }
         } else if contactsLoading && contacts == nil {
             HStack(spacing: 10) { ProgressView().tint(SE.royalInk); Text("Looking up HPD registration…").font(.se(17)).foregroundStyle(SE.ink2) }
         } else if let c = contacts {
@@ -718,8 +720,10 @@ struct BuildingDetailView: View {
             // pest wall in 30 days). Violations and complaints stay behind it.
             Text("HPD's open violations and complaints for this building. Sign in to see them.")
                 .font(.se(17)).foregroundStyle(SE.ink2)
-            SEOutlineButton(title: String(localized: "Sign in to see violations & complaints"), icon: "person.crop.circle") { showRecordsSignIn = true }
-                .accessibilityIdentifier("hpd-sign-in")
+            // The slim banner (owner, 2026-11-29), like the alerts sign-up.
+            SlimBanner(icon: "lock.fill", title: String(localized: "Violations & complaints"),
+                       line: String(localized: "HPD's open violations and complaints here"),
+                       button: String(localized: "Sign in"), buttonID: "hpd-sign-in") { showRecordsSignIn = true }
         } else {
             if v == nil && c == nil {
                 Text("No HPD violation or complaint records on file.").font(.se(18)).foregroundStyle(SE.ink2)

@@ -416,6 +416,37 @@ final class FindACribUITests: XCTestCase {
     /// A re-rental card opens its own page in the app (owner picked mock #1,
     /// 2026-11-19): tap the address, see the page with the tab bar gone and
     /// the agent one tap away, then come back to the same results.
+    /// A Housing Connect lottery opens its own page from its card (owner,
+    /// 2026-11-29: "like the rerentals have"): name, rent and income tiles,
+    /// how the lottery works, Apply on Housing Connect; the tab bar hides and
+    /// back returns to the list.
+    func testTappingALotteryOpensItsPage() throws {
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash"]
+        app.launch()
+        let tab = app.buttons["tab-Lotteries"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 20))
+        tab.tap()
+        let open = app.buttons["lottery-card-open"].firstMatch
+        guard open.waitForExistence(timeout: 30) else {
+            XCTAssertTrue(app.descendants(matching: .any)["lotteries-empty"].firstMatch.exists, "no lottery cards and no empty message")
+            return
+        }
+        for _ in 0..<4 where !open.isHittable { app.swipeUp() }
+        let name = open.label
+        open.tap()
+        let page = app.descendants(matching: .any)["lottery-page"].firstMatch
+        XCTAssertTrue(page.waitForExistence(timeout: 10), "tapping a lottery's name did not open its page")
+        XCTAssertTrue(app.staticTexts["lottery-page-name"].label.count > 0 && name.contains(app.staticTexts["lottery-page-name"].label),
+                      "the page is the lottery tapped: \(name)")
+        XCTAssertTrue(app.descendants(matching: .any)["lottery-page-how"].firstMatch.exists, "the page explains how the lottery works")
+        XCTAssertTrue(app.buttons["lottery-page-apply"].exists, "the page has Apply on Housing Connect")
+        XCTAssertFalse(app.descendants(matching: .any)["tab-Lotteries"].firstMatch.isHittable, "the tab bar hides on the page")
+        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "lottery-page"; shot.lifetime = .keepAlways; add(shot)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(open.waitForExistence(timeout: 10), "back returns to the lottery list")
+    }
+
     func testTappingARerentalOpensItsPage() throws {
         app.terminate()
         app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--route", "results"]
@@ -1464,6 +1495,41 @@ final class FindACribUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Your apartment hunt, with AI"].exists)
         app.buttons["paywall-close"].tap()
         XCTAssertTrue(go.waitForExistence(timeout: 5), "closing returns to Profile")
+    }
+
+    /// Screenshots of the building page's sign-in banners and the pest page
+    /// (2026-11-29), dark, kept for review and the #updates post.
+    func testPestPageAndSignInBannerScreenshots() throws {
+        func shot(_ name: String) {
+            sleep(1)
+            let a = XCTAttachment(screenshot: app.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a)
+        }
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--route", "detail", "--dark"]
+        app.launch()
+        XCTAssertTrue(app.buttons["detail-menu"].waitForExistence(timeout: 30))
+        let records = app.buttons["hpd-sign-in"]
+        for _ in 0..<10 where !records.isHittable { app.swipeUp() }
+        XCTAssertTrue(records.isHittable, "the violations sign-in banner")
+        XCTAssertTrue(records.label.contains("Violations & complaints"), records.label)
+        XCTAssertGreaterThanOrEqual(records.frame.height, 44)
+        shot("1-building-violations-sign-in")
+        let agent = app.buttons["agent-sign-in"]
+        for _ in 0..<10 where !agent.isHittable { app.swipeUp() }
+        XCTAssertTrue(agent.isHittable, "the who-runs-it sign-in banner")
+        shot("2-building-agent-sign-in")
+        let pests = app.buttons["pest-violations"]
+        for _ in 0..<10 where !pests.isHittable { app.swipeDown() }
+        if pests.waitForExistence(timeout: 5) {
+            pests.tap()
+            XCTAssertTrue(app.descendants(matching: .any)["hpd-records-pests"].firstMatch.waitForExistence(timeout: 15))
+            let summary = app.descendants(matching: .any)["pest-summary"].firstMatch
+            if summary.waitForExistence(timeout: 20) {
+                let row = app.descendants(matching: .any)["pest-row"].firstMatch
+                XCTAssertTrue(row.waitForExistence(timeout: 10), "a cited building lists its rows")
+                shot("3-pest-page")
+            }
+        }
     }
 
     /// Screenshots of the alerts banner on Search and Lotteries, in dark

@@ -105,11 +105,8 @@ struct HPDRecordsView: View {
                 Text("Problems tenants reported to 311 / HPD, newest first. A complaint is a report, not a finding — Violations are what inspectors confirmed.")
                     .font(.se(15)).foregroundStyle(SE.ink2)
             case .pests:
-                if !loading, let p = pests {
-                    Text(p.clean ? String(localized: "None cited this year") : String(localized: "\(p.thisYear) cited this year"))
-                        .font(.se(30, .black)).foregroundStyle(p.clean ? SE.goodInk : SE.badInk)
-                    if !p.kindLine.isEmpty { Text(p.kindLine).font(.se(17, .bold)).foregroundStyle(SE.ink2) }
-                }
+                // The summary card (owner, 2026-11-29, mock 1 of 5).
+                if !loading, let p = pests { PestSummaryCard(summary: p).padding(.bottom, 6) }
                 Text("Roaches, mice, rats and bedbugs an HPD inspector confirmed inside an apartment here, newest first. This is the one record that is current: the bedbug filings are the landlord's own annual report about last year, and the Health Department only inspects for rats.")
                     .font(.se(15)).foregroundStyle(SE.ink2)
             case .bedbugs:
@@ -154,8 +151,10 @@ struct HPDRecordsView: View {
                 if violations.count >= HPDRecords.limit {
                     note(String(localized: "The \(HPDRecords.limit) most recent pest violations, newest first."))
                 }
-                LazyVStack(spacing: 0) { ForEach(violations) { violationRow($0) } }
-                    .background(SE.surface)
+                Text("Newest first").font(.se(13, .semibold)).foregroundStyle(SE.ink3).textCase(.uppercase).kerning(0.5)
+                    .padding(.horizontal, 20).padding(.top, 4).padding(.bottom, 8)
+                LazyVStack(spacing: 8) { ForEach(violations) { PestRow(violation: $0) } }
+                    .padding(.horizontal, 16)
             }
         case .complaints:
             if complaints.isEmpty {
@@ -269,5 +268,193 @@ struct HPDRecordsView: View {
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .bottom) { Rectangle().fill(SE.line).frame(height: 1) }
+    }
+}
+
+// MARK: - Pest page pieces (owner, 2026-11-29, mock 1 of 5)
+
+/// "8 pest citations" on the sign-up screens' fill, with a chip per pest and
+/// a red one for what HPD still has open.
+struct PestSummaryCard: View {
+    let summary: HPDRecords.PestSummary
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("This year · HPD inspectors").font(.se(13, .bold)).kerning(0.6).textCase(.uppercase)
+                .foregroundStyle(.white.opacity(0.85))
+            Text(summary.clean ? String(localized: "None cited this year")
+                 : (summary.thisYear == 1 ? String(localized: "1 pest citation") : String(localized: "\(summary.thisYear) pest citations")))
+                .font(.se(34, .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
+                .accessibilityIdentifier("pest-summary-count")
+            if !summary.kinds.isEmpty || summary.openThisYear > 0 {
+                PestChipFlow {
+                    ForEach(summary.kinds, id: \.word) { k in
+                        chip("\(PestRow.emoji(for: k.word)) \(k.count) \(k.word)", fill: .white.opacity(0.16), ink: .white)
+                    }
+                    if summary.openThisYear > 0 {
+                        chip(String(localized: "\(summary.openThisYear) still open"), fill: Color(hex: 0x3A1B1B), ink: Color(hex: 0xF38F88))
+                            .accessibilityIdentifier("pest-summary-open")
+                    }
+                }
+                .padding(.top, 6)
+            }
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(PlusBackdrop(fade: 0.95, glow: 0, deep: true))
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("pest-summary")
+    }
+
+    private func chip(_ text: String, fill: Color, ink: Color) -> some View {
+        Text(verbatim: text).font(.se(14, .semibold)).foregroundStyle(ink)
+            .padding(.horizontal, 11).padding(.vertical, 6)
+            .background(fill, in: Capsule())
+    }
+}
+
+/// One pest citation in plain words: "Roaches · Apt 4H", when it was cited
+/// and what happened since, and a tag. HPD's own wording is a tap away.
+struct PestRow: View {
+    let violation: HPDRecords.Violation
+    @State private var open = false
+
+    enum Status { case open, fixed, dismissed }
+
+    static func status(_ raw: String?) -> Status {
+        let s = (raw ?? "").uppercased()
+        if s.contains("DISMISS") { return .dismissed }
+        if s.contains("CLOSED") || s.contains("CORRECTED") || s.contains("COMPLIED IN ACCESS") { return .fixed }
+        return .open
+    }
+
+    static func kind(_ description: String?) -> String {
+        let d = (description ?? "").uppercased()
+        if d.contains("ROACH") { return String(localized: "Roaches") }
+        if d.contains("MICE") { return String(localized: "Mice") }
+        if d.contains("RATS") { return String(localized: "Rats") }
+        if d.contains("BEDBUG") || d.contains("BED BUG") { return String(localized: "Bedbugs") }
+        return String(localized: "Pests")
+    }
+
+    static func emoji(for word: String) -> String {
+        switch word.lowercased() {
+        case "roaches": "🪳"
+        case "mice": "🐭"
+        case "rats": "🐀"
+        case "bedbugs": "🐛"
+        default: "🐜"
+        }
+    }
+
+    /// "Jul 15" this year, "Jul 15, 2024" before.
+    static func day(_ ymd: String, now: Date = Date()) -> String {
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.timeZone = TimeZone(identifier: "America/New_York")
+        guard let d = f.date(from: ymd) else { return ymd }
+        let out = DateFormatter(); out.timeZone = f.timeZone
+        let sameYear = Calendar.current.component(.year, from: d) == Calendar.current.component(.year, from: now)
+        out.setLocalizedDateFormatFromTemplate(sameYear ? "MMMd" : "MMMdyyyy")
+        return out.string(from: d)
+    }
+
+    private var status: Status { Self.status(violation.currentstatus) }
+    private var kind: String { Self.kind(violation.novdescription) }
+    private var title: String {
+        if let a = violation.apartment, !a.isEmpty { return String(localized: "\(kind) · Apt \(a)") }
+        let floor = HPDRecords.floorLabel(violation.story)
+        return floor.isEmpty ? kind : "\(kind) · \(floor)"
+    }
+    private var line: String {
+        let cited = violation.issued.isEmpty ? "" : String(localized: "Cited \(Self.day(violation.issued))")
+        let since: String
+        switch status {
+        case .open: since = String(localized: "Still open")
+        case .fixed: since = violation.statusDate.isEmpty ? String(localized: "Fixed") : String(localized: "Fixed \(Self.day(violation.statusDate))")
+        case .dismissed: since = violation.statusDate.isEmpty ? String(localized: "Dismissed") : String(localized: "Dismissed \(Self.day(violation.statusDate))")
+        }
+        return [cited, since].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button { withAnimation(.easeOut(duration: 0.2)) { open.toggle() } } label: {
+                HStack(spacing: 12) {
+                    Text(verbatim: Self.emoji(for: kind)).font(.system(size: 19))
+                        .frame(width: 40, height: 40)
+                        .background(SE.canvas, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: title).font(.se(16, .semibold)).foregroundStyle(SE.ink)
+                        Text(verbatim: line).font(.se(14)).foregroundStyle(status == .open ? SE.badInk : SE.ink2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    tag
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text("Shows HPD's wording"))
+            if open {
+                let (_, body) = HPDRecords.trimNotice(violation.novdescription)
+                VStack(alignment: .leading, spacing: 4) {
+                    if !violation.cls.isEmpty {
+                        Text("Class \(violation.cls)" + (HPDRecords.classWord[violation.cls].map { " — \($0)" } ?? ""))
+                            .font(.se(13, .bold)).foregroundStyle(SE.ink2)
+                    }
+                    Text(verbatim: body.isEmpty ? String(localized: "No description on file.") : body)
+                        .font(.se(14)).foregroundStyle(SE.ink2).fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                }
+                .accessibilityIdentifier("pest-row-wording")
+            }
+        }
+        .padding(.horizontal, 14).padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(SE.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("pest-row")
+    }
+
+    private var tag: some View {
+        let (word, ink, fill): (String, Color, Color) = switch status {
+        case .open: (String(localized: "Open"), SE.badInk, SE.badInk.opacity(0.14))
+        case .fixed: (String(localized: "Fixed"), SE.goodInk, SE.goodInk.opacity(0.14))
+        case .dismissed: (String(localized: "Dismissed"), SE.ink2, Color(.tertiarySystemFill))
+        }
+        return Text(verbatim: word).font(.se(13, .bold)).foregroundStyle(ink)
+            .padding(.horizontal, 9).padding(.vertical, 4)
+            .background(fill, in: Capsule())
+            .fixedSize()
+    }
+}
+
+/// Chips that wrap onto a second line when they don't fit one.
+private struct PestChipFlow<Content: View>: View {
+    @ViewBuilder var content: Content
+    var body: some View { PestFlowLayout(spacing: 8) { content } }
+}
+
+private struct PestFlowLayout: Layout {
+    var spacing: CGFloat
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? .infinity
+        var x: CGFloat = 0, y: CGFloat = 0, row: CGFloat = 0, widest: CGFloat = 0
+        for s in subviews {
+            let size = s.sizeThatFits(.unspecified)
+            if x > 0 && x + size.width > width { x = 0; y += row + spacing; row = 0 }
+            x += size.width + spacing; row = max(row, size.height); widest = max(widest, x - spacing)
+        }
+        return CGSize(width: min(widest, width), height: y + row)
+    }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX, y = bounds.minY, row: CGFloat = 0
+        for s in subviews {
+            let size = s.sizeThatFits(.unspecified)
+            if x > bounds.minX && x + size.width > bounds.maxX { x = bounds.minX; y += row + spacing; row = 0 }
+            s.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+            x += size.width + spacing; row = max(row, size.height)
+        }
     }
 }

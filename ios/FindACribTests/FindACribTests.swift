@@ -1977,9 +1977,42 @@ final class DigestPushTests: XCTestCase {
 
 /// Rating prompt gate (owner, 2026-10-06): signed up AND 3+ visit days.
 final class ReviewGateTests: XCTestCase {
+    /// Everyone, once (owner, 2026-11-29): the first good moment after the
+    /// update asks even a signed-out person on their first day, then the
+    /// standing rule (signed in, 3 visit days) is back.
+    @MainActor func testEveryoneIsAskedOnceAtAGoodMoment() {
+        let d = UserDefaults(suiteName: "review-everyone-\(UUID().uuidString)")!
+        let p = ReviewPrompt(defaults: d)
+        p.signedIn = false
+        p.record(.save)
+        XCTAssertTrue(d.bool(forKey: "review.everyoneOnce"), "the one-time ask is spent on the first save")
+        XCTAssertNotNil(d.string(forKey: "review.lastVersion"), "…and it really asked")
+        let first = d.object(forKey: "review.lastAsked") as? Date
+        p.record(.alerts)
+        XCTAssertEqual(d.object(forKey: "review.lastAsked") as? Date, first, "never twice")
+        XCTAssertFalse(ReviewPrompt.everyoneOnceDue(done: false, lastAskDay: "2026-11-29", today: "2026-11-29"), "never twice in a day")
+        XCTAssertTrue(ReviewPrompt.everyoneOnceDue(done: false, lastAskDay: "2026-11-28", today: "2026-11-29"))
+        XCTAssertFalse(ReviewPrompt.everyoneOnceDue(done: true, lastAskDay: nil, today: "2026-11-29"))
+    }
+
+    /// Pest rows in plain words: what the pest is and what became of it.
+    func testPestRowWords() {
+        XCTAssertEqual(PestRow.status("VIOLATION DISMISSED"), .dismissed)
+        XCTAssertEqual(PestRow.status("VIOLATION CLOSED"), .fixed)
+        XCTAssertEqual(PestRow.status("NOT COMPLIED WITH"), .open)
+        XCTAssertEqual(PestRow.status("NOV SENT OUT"), .open)
+        XCTAssertEqual(PestRow.kind("HMC ADM CODE: § 27-2017.4 ABATE THE INFESTATION CONSISTING OF ROACHES IN THE ENTIRE APARTMENT"), "Roaches")
+        XCTAssertEqual(PestRow.kind("… CONSISTING OF MICE IN THE ENTIRE APARTMENT"), "Mice")
+        XCTAssertEqual(PestRow.kind("… BED BUGS …"), "Bedbugs")
+        let now = ISO8601DateFormatter().date(from: "2026-11-29T15:00:00Z")!
+        XCTAssertFalse(PestRow.day("2026-07-15", now: now).contains("2026"), "this year's dates leave the year off")
+        XCTAssertTrue(PestRow.day("2024-07-15", now: now).contains("2024"))
+    }
+
     /// Signed out, or signed in on a 1st/2nd visit day: no open or save asks.
     @MainActor func testIneligiblePeopleAreNeverAsked() {
         let d = UserDefaults(suiteName: "review-gate-\(UUID().uuidString)")!
+        d.set(true, forKey: "review.everyoneOnce")   // the one-time ask for everyone is spent
         let p = ReviewPrompt(defaults: d)
         for _ in 1...10 { p.appOpened(signedIn: false, pushCardShowing: false) }
         XCTAssertFalse(d.bool(forKey: "review.seventhDone"), "signed out: never asked")

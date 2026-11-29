@@ -13,7 +13,7 @@ import Observation
 final class LotteryFeed {
     static let shared = LotteryFeed()
 
-    struct Lottery: Decodable, Identifiable, Equatable {
+    struct Lottery: Decodable, Identifiable, Hashable {
         let id: Int
         let name: String
         let borough: String
@@ -38,6 +38,15 @@ final class LotteryFeed {
         /// (housing_connect.py add_photos, 2026-11-18).
         var images: [String]? = nil
         var imageURLs: [URL] { (images ?? []).compactMap(URL.init(string:)) }
+        /// One income range per household size, from HPD's limits, when the
+        /// lottery's top is the largest household's limit (housing_connect.py
+        /// bands, 2026-11-29); nil otherwise.
+        var bands: [Band]? = nil
+        struct Band: Decodable, Hashable {
+            let household: Int
+            let income_min: Int?
+            let income_max: Int?
+        }
     }
     private struct Payload: Decodable { let lotteries: [Lottery] }
 

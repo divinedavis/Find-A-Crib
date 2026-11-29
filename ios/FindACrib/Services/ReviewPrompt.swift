@@ -156,10 +156,25 @@ final class ReviewPrompt {
         ask(moment, forced: false)
     }
 
+    /// Everyone, once (owner, 2026-11-29: "push App Store review once to all
+    /// users"): the first good moment after this update asks every person,
+    /// signed in or not, whatever the 3-visit-day rule says. Still never
+    /// twice in a day; Apple still decides whether its sheet appears.
+    nonisolated static func everyoneOnceDue(done: Bool, lastAskDay: String?, today: String) -> Bool {
+        !done && lastAskDay != today
+    }
+
     /// A building was saved, or alerts were turned on. Safe to call on every
     /// save — the gate decides, and a declined ask is never retried inside the
     /// quiet window.
     func record(_ moment: Moment) {
+        if Self.everyoneOnceDue(done: defaults.bool(forKey: "review.everyoneOnce"),
+                                lastAskDay: defaults.string(forKey: "review.lastAskDay"),
+                                today: Self.dayKey(Date())) {
+            defaults.set(true, forKey: "review.everyoneOnce")
+            ask(moment, forced: false)
+            return
+        }
         guard isEligible, Self.shouldAsk(version: version,
                              lastVersion: defaults.string(forKey: "review.lastVersion"),
                              lastAsked: defaults.object(forKey: "review.lastAsked") as? Date) else { return }

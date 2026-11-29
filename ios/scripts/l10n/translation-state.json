@@ -8,6 +8,10 @@
       "back" : "· Class %lld C",
       "src" : "c751ba20d98b0887"
     },
+    " · %lld days left" : {
+      "back" : "· There are %lld days left",
+      "src" : "b81c4f43caf0d7ef"
+    },
     " · %lld still open" : {
       "back" : "· %lld still open",
       "src" : "9233da07754dbc54"
@@ -19,6 +23,14 @@
     " · synced" : {
       "back" : "· Synchronized",
       "src" : "07e834eaacc24f6e"
+    },
+    " · today" : {
+      "back" : "· today",
+      "src" : "2cf365ac5b96babf"
+    },
+    " · tomorrow" : {
+      "back" : "· tomorrow",
+      "src" : "a4debcc79cbce74a"
     },
     " (attempted)" : {
       "back" : "(tried)",
@@ -124,6 +136,10 @@
       "back" : "Pages %1$@ · %2$lld",
       "src" : "1202ce1ab0721571"
     },
+    "%@ · Apt %@" : {
+      "back" : "T0 · One-bedroom apartment",
+      "src" : "2af70e697c8b9582"
+    },
     "%@ · open" : {
       "back" : "%@ · open",
       "src" : "acb004fa7f8dfc5d"
@@ -204,13 +220,25 @@
       "back" : "%1$@ is above the limit %2$@",
       "src" : "325db212900ce125"
     },
+    "%@ is above this lottery's income range" : {
+      "back" : "%@ is above the income range of this lottery",
+      "src" : "4aaacfa6fb68eb3a"
+    },
     "%@ is below the minimum" : {
       "back" : "%@ is below the minimum",
       "src" : "1f4561a71170d0ea"
     },
+    "%@ is below this lottery's income range" : {
+      "back" : "%@ is below the income range of this lottery",
+      "src" : "6721725d43d8ae25"
+    },
     "%@ is inside the %@ limit" : {
       "back" : "%1$@ is within the limit of %2$@",
       "src" : "4708fbab8c3bcf67"
+    },
+    "%@ is inside this lottery's income range" : {
+      "back" : "%@ is within the income range of this lottery",
+      "src" : "6afc73482c3697d1"
     },
     "%@ is typing…" : {
       "back" : "%@ is writing...",
@@ -392,6 +420,10 @@
       "back" : "%lld pest calls in the last year",
       "src" : "364c4b017e607ea8"
     },
+    "%lld pest citations" : {
+      "back" : "%lld pest control appointments",
+      "src" : "54826fc0145701ee"
+    },
     "%lld re-infested" : {
       "back" : "%lld refitted",
       "src" : "c2e3f5527bba062d"
@@ -415,6 +447,10 @@
     "%lld stars" : {
       "error" : "placeholders or terms lost: 0 estrellas",
       "src" : "105473f43455dbf6"
+    },
+    "%lld still open" : {
+      "back" : "%lld still open",
+      "src" : "b51313909654e9ba"
     },
     "%lld treated" : {
       "back" : "%lld treated",
@@ -503,6 +539,10 @@
     "1 person" : {
       "back" : "1 person",
       "src" : "c2750ab9351a141f"
+    },
+    "1 pest citation" : {
+      "back" : "1 pest control appointment",
+      "src" : "b39ada995a70d66a"
     },
     "1 year" : {
       "back" : "1 year",
@@ -880,6 +920,10 @@
       "back" : "Apply at HousingSearch.ny.gov",
       "src" : "ef2096ab6239cd9a"
     },
+    "Apply on NYC Housing Connect by the deadline, one application per household. Applications are put in a random order, and the building's marketing agent contacts households in that order to check their income and household size." : {
+      "back" : "Request a request per household at NYC Housing Connect before the deadline. Requests are sent in a random order and the building's marketing agent contacts the households in that order to verify their income and family size.",
+      "src" : "101921c7668d215a"
+    },
     "Apply on their site" : {
       "back" : "Request on your website",
       "src" : "01df1f1dc46cd020"
@@ -951,6 +995,10 @@
     "Bedbug filings (landlord's)" : {
       "back" : "Cockroach pest control documents (from the owner)",
       "src" : "0394b40caf5a0c66"
+    },
+    "Bedbugs" : {
+      "back" : "Bed bugs",
+      "src" : "a3131ef803c90d02"
     },
     "Bedbugs reported" : {
       "back" : "Bed bugs reported",
@@ -1167,6 +1215,10 @@
     "cited" : {
       "back" : "Cited",
       "src" : "a2e7dc710442661d"
+    },
+    "Cited %@" : {
+      "back" : "Cited %@",
+      "src" : "46fd986ef4fa5fa8"
     },
     "City" : {
       "back" : "town hall",
@@ -1500,6 +1552,10 @@
       "back" : "Dismissed",
       "src" : "8ab52e2509b5384d"
     },
+    "Dismissed %@" : {
+      "back" : "Dismissed %@",
+      "src" : "5a0640c123d1748c"
+    },
     "Does your building have pests?" : {
       "back" : "Does your building have pests?",
       "src" : "b41305f1017a0b78"
@@ -1716,6 +1772,14 @@
       "back" : "It adapts to the screen",
       "src" : "3e76890bff694326"
     },
+    "Fixed" : {
+      "back" : "fixed",
+      "src" : "e2f4314c898f0b20"
+    },
+    "Fixed %@" : {
+      "back" : "Fixed %@",
+      "src" : "f6dda9823e0b0df1"
+    },
     "Florida Housing Finance Corporation rental properties and HUD/USDA assisted properties (via UF Shimberg Center) · HUD Low-Income Housing Tax Credit database · HUD public housing (Miami-Dade PHCD)." : {
       "back" : "Florida Housing Finance Corporation rental properties and HUD/USDA assisted properties (through the UF Shimberg Center) · Low Income Housing Tax Credit HUD Database · Public Housing HUD (Miami-Dade PHCD).",
       "src" : "a1340d3538e28160"
@@ -1783,6 +1847,10 @@
     "From NYC Housing Connect, updated every 10 minutes. Eligibility also depends on household size — check each listing." : {
       "back" : "From NYC Housing Connect, updated every 10 minutes. Eligibility also depends on the size of the home, please check each ad.",
       "src" : "31d147a61f541aed"
+    },
+    "From NYC Housing Connect. Check the details there before you apply." : {
+      "back" : "From NYC Housing Connect. Check the details there before requesting it.",
+      "src" : "4edc0b759378182a"
     },
     "From NYC Open Data: 311 Service Requests and NYPD complaint data." : {
       "back" : "From NYC Open Data: 311 Service Requests and NYPD complaint data.",
@@ -1976,6 +2044,10 @@
       "back" : "Housing Connect and HCR lotteries, Mitchell-Lama waiting lists",
       "src" : "cd3199a20b13b012"
     },
+    "Housing Connect lottery" : {
+      "back" : "Housing Connect Lottery",
+      "src" : "b1be351bce2deaf1"
+    },
     "Housing law firms for %@" : {
       "back" : "Lawyers specialized in housing law for %@",
       "src" : "9c1d5ed674d21195"
@@ -1991,6 +2063,10 @@
     "HousingSearch.ny.gov lists about 50 open lotteries and waitlists in the city at a time. Clear the other Show boxes and the price range to see them all." : {
       "back" : "HousingSearch.ny.gov lists around 50 open lotteries and waiting lists in the city at the same time. Clear the other Show and price range boxes to see them all.",
       "src" : "017769ffe23b2904"
+    },
+    "How the lottery works" : {
+      "back" : "How the lottery works",
+      "src" : "dd6b8376849145dc"
     },
     "How to apply" : {
       "back" : "How to request",
@@ -2011,6 +2087,10 @@
     "HPD violations and complaints for this building" : {
       "back" : "Violations and complaints from HPD for this building",
       "src" : "8c95ec614acf4f42"
+    },
+    "HPD's open violations and complaints here" : {
+      "back" : "The violations and open complaints of HPD are here",
+      "src" : "cb11e239b1193441"
     },
     "HUD FY2026 Small-Area Fair Market Rent for ZIP %@, studio to 2-bedroom. A neighborhood-level estimate of what apartments go for — not this building's rent." : {
       "back" : "HUD FY2026 Fair market rent in small areas for ZIP %@, from studio to 2 bedrooms. A neighborhood-level estimate of what apartments cost, not the rent of this building.",
@@ -2428,6 +2508,10 @@
       "back" : "Management agent",
       "src" : "6434d4e634390bb2"
     },
+    "Managing agent, owner and their phone" : {
+      "back" : "Management agent, owner and his phone number",
+      "src" : "353ac5060bd3146e"
+    },
     "Map" : {
       "back" : "map",
       "src" : "71a79595a0773d4b"
@@ -2479,6 +2563,10 @@
     "Message..." : {
       "back" : "Message...",
       "src" : "1719d0639da28848"
+    },
+    "Mice" : {
+      "back" : "Rats",
+      "src" : "d09405f9e1230e47"
     },
     "min. income $%@/mo" : {
       "back" : "Minimum income $%@/month",
@@ -2615,6 +2703,10 @@
     "Newest buildings" : {
       "back" : "Newer buildings",
       "src" : "366386164cfc9ddc"
+    },
+    "Newest first" : {
+      "back" : "The newest ones first",
+      "src" : "e032852237099aaa"
     },
     "NJ (%lld)" : {
       "back" : "NJ (%lld)",
@@ -3276,6 +3368,10 @@
       "back" : "Rate Find A Crib",
       "src" : "af3a7b0582fdaa88"
     },
+    "Rats" : {
+      "back" : "Damn!",
+      "src" : "632fc5cfcd84ede2"
+    },
     "Re-rentals" : {
       "back" : "Re-leases",
       "src" : "b6a02604d18bdf80"
@@ -3552,6 +3648,10 @@
       "back" : "Review my rental contract",
       "src" : "0c154d611b7b11ca"
     },
+    "Roaches" : {
+      "back" : "Cockroaches",
+      "src" : "6e3a5bad4d9fc349"
+    },
     "Roaches, mice, rats and bedbugs an HPD inspector confirmed inside an apartment here, newest first. This is the one record that is current: the bedbug filings are the landlord's own annual report about last year, and the Health Department only inspects for rats." : {
       "back" : "Cockroaches, mice, rats and bed bugs, according to a HPD inspector confirmed inside an apartment here, first the newest ones. This is the only current record: bed bug reports are the owner's own annual report on the past year, and the Department of Health only inspects for rats.",
       "src" : "61fe3242ad64fafb"
@@ -3743,6 +3843,10 @@
     "Showing the newest %lld." : {
       "back" : "Showing the latest %lld.",
       "src" : "daa5f33f75cba90f"
+    },
+    "Shows HPD's wording" : {
+      "back" : "Show the writing of HPD",
+      "src" : "31d83e3acc7e4d2d"
     },
     "Sign in" : {
       "back" : "Log in",
@@ -3943,6 +4047,10 @@
     "Step 1 of 2 — then choose Plus. Your account works on findacrib.com too." : {
       "back" : "Step 1 of 2, then choose Plus. Your account also works on findacrib.com.",
       "src" : "87bf1fd1c6d2543e"
+    },
+    "Still open" : {
+      "back" : "Still open",
+      "src" : "d7afc2ff18f8d319"
     },
     "Stop alerts" : {
       "back" : "Stop alerts",
@@ -4236,6 +4344,10 @@
       "back" : "This replaces any borough alert already established for this email at findacrib.com.",
       "src" : "8ba66b5f1f2143c2"
     },
+    "This year · HPD inspectors" : {
+      "back" : "This year · HPD inspectors",
+      "src" : "71d35274964a4f3c"
+    },
     "Through a broker I hired" : {
       "back" : "Through a broker I hired",
       "src" : "93093144462d4523"
@@ -4436,6 +4548,10 @@
       "back" : "Infractions",
       "src" : "cc09a8ad2cc0958a"
     },
+    "Violations & complaints" : {
+      "back" : "Infractions and complaints",
+      "src" : "5dabc68aba851084"
+    },
     "Violations & inspections" : {
       "back" : "Infractions and inspections",
       "src" : "900d65847078e029"
@@ -4587,6 +4703,10 @@
     "Who owns the building, and its head officer" : {
       "back" : "Who is the owner of the building and his head of personnel?",
       "src" : "6b2bf3ddb4671465"
+    },
+    "Who runs this building" : {
+      "back" : "Who runs this building?",
+      "src" : "e40e84cb94b06167"
     },
     "Widen the price range or clear a filter." : {
       "back" : "Expand the price range or remove a filter.",
@@ -4830,6 +4950,10 @@
       "back" : "· %lld class C",
       "src" : "c751ba20d98b0887"
     },
+    " · %lld days left" : {
+      "error" : "placeholders or terms lost: · 남은 시간 0일",
+      "src" : "b81c4f43caf0d7ef"
+    },
     " · %lld still open" : {
       "back" : "· %lld is still open.",
       "src" : "9233da07754dbc54"
@@ -4841,6 +4965,14 @@
     " · synced" : {
       "back" : "· Synchronized",
       "src" : "07e834eaacc24f6e"
+    },
+    " · today" : {
+      "back" : "· Today",
+      "src" : "2cf365ac5b96babf"
+    },
+    " · tomorrow" : {
+      "back" : "· Tomorrow",
+      "src" : "a4debcc79cbce74a"
     },
     " (attempted)" : {
       "back" : "(Tried)",
@@ -4946,6 +5078,10 @@
       "back" : "%1$@ · %2$lld page",
       "src" : "1202ce1ab0721571"
     },
+    "%@ · Apt %@" : {
+      "back" : "%1$@ · Apartment %2$@",
+      "src" : "2af70e697c8b9582"
+    },
     "%@ · open" : {
       "back" : "%@ · Open",
       "src" : "acb004fa7f8dfc5d"
@@ -5026,13 +5162,25 @@
       "back" : "%1$@ exceeds the %2$@ limit.",
       "src" : "325db212900ce125"
     },
+    "%@ is above this lottery's income range" : {
+      "back" : "%@ is above the income range of this lottery.",
+      "src" : "4aaacfa6fb68eb3a"
+    },
     "%@ is below the minimum" : {
       "back" : "%@ is lower than the minimum value.",
       "src" : "1f4561a71170d0ea"
     },
+    "%@ is below this lottery's income range" : {
+      "back" : "%@ is below the income range of this lottery.",
+      "src" : "6721725d43d8ae25"
+    },
     "%@ is inside the %@ limit" : {
       "back" : "%1$@ is within the %2$@ limit.",
       "src" : "4708fbab8c3bcf67"
+    },
+    "%@ is inside this lottery's income range" : {
+      "back" : "%@ is within the income range of this lottery.",
+      "src" : "6afc73482c3697d1"
     },
     "%@ is typing…" : {
       "back" : "%@ is typing...",
@@ -5214,6 +5362,10 @@
       "back" : "%lld pest reports over the past year",
       "src" : "364c4b017e607ea8"
     },
+    "%lld pest citations" : {
+      "back" : "%lld pest quotation",
+      "src" : "54826fc0145701ee"
+    },
     "%lld re-infested" : {
       "back" : "%lld reinfection",
       "src" : "c2e3f5527bba062d"
@@ -5237,6 +5389,10 @@
     "%lld stars" : {
       "back" : "%lld star",
       "src" : "105473f43455dbf6"
+    },
+    "%lld still open" : {
+      "back" : "%lld is still open.",
+      "src" : "b51313909654e9ba"
     },
     "%lld treated" : {
       "back" : "%lld processed",
@@ -5325,6 +5481,10 @@
     "1 person" : {
       "back" : "1 person",
       "src" : "c2750ab9351a141f"
+    },
+    "1 pest citation" : {
+      "back" : "1 wear citation",
+      "src" : "b39ada995a70d66a"
     },
     "1 year" : {
       "back" : "1 year",
@@ -5702,6 +5862,10 @@
       "back" : "Apply at HousingSearch.ny.gov",
       "src" : "ef2096ab6239cd9a"
     },
+    "Apply on NYC Housing Connect by the deadline, one application per household. Applications are put in a random order, and the building's marketing agent contacts households in that order to check their income and household size." : {
+      "back" : "Please apply to NYC Housing Connect by the deadline, and you can only apply once per household. The application form will be received randomly, and the building's marketing manager will contact the households in that order to check their income and the number of households.",
+      "src" : "101921c7668d215a"
+    },
     "Apply on their site" : {
       "back" : "Apply on their website.",
       "src" : "01df1f1dc46cd020"
@@ -5773,6 +5937,10 @@
     "Bedbug filings (landlord's)" : {
       "back" : "Bedding pest record (landlord's)",
       "src" : "0394b40caf5a0c66"
+    },
+    "Bedbugs" : {
+      "back" : "Bedding parasites",
+      "src" : "a3131ef803c90d02"
     },
     "Bedbugs reported" : {
       "back" : "Bedding parasites have been found.",
@@ -5989,6 +6157,10 @@
     "cited" : {
       "back" : "Cited",
       "src" : "a2e7dc710442661d"
+    },
+    "Cited %@" : {
+      "back" : "Referenced %@",
+      "src" : "46fd986ef4fa5fa8"
     },
     "City" : {
       "back" : "a city",
@@ -6322,6 +6494,10 @@
       "back" : "I cheated.",
       "src" : "8ab52e2509b5384d"
     },
+    "Dismissed %@" : {
+      "back" : "Cancelled %@",
+      "src" : "5a0640c123d1748c"
+    },
     "Does your building have pests?" : {
       "back" : "Are there any pests in your building?",
       "src" : "b41305f1017a0b78"
@@ -6538,6 +6714,14 @@
       "back" : "It fits on the screen.",
       "src" : "3e76890bff694326"
     },
+    "Fixed" : {
+      "back" : "Fixed",
+      "src" : "e2f4314c898f0b20"
+    },
+    "Fixed %@" : {
+      "back" : "Organized %@",
+      "src" : "f6dda9823e0b0df1"
+    },
     "Florida Housing Finance Corporation rental properties and HUD/USDA assisted properties (via UF Shimberg Center) · HUD Low-Income Housing Tax Credit database · HUD public housing (Miami-Dade PHCD)." : {
       "back" : "Florida Housing Finance Corporation's rental properties and HUD/USDA-supported properties (through the UF Shimberg Center)·HUD low-income housing tax deduction database·HUD public housing (Miami-Dade PHCD).",
       "src" : "a1340d3538e28160"
@@ -6609,6 +6793,10 @@
     "From NYC Housing Connect, updated every 10 minutes. Eligibility also depends on household size — check each listing." : {
       "back" : "It is updated every 10 minutes from NYC Housing Connect. Eligibility also depends on the size of the household. Please check each list.",
       "src" : "31d147a61f541aed"
+    },
+    "From NYC Housing Connect. Check the details there before you apply." : {
+      "back" : "From NYC Housing Connect. Please check the details there before applying.",
+      "src" : "4edc0b759378182a"
     },
     "From NYC Open Data: 311 Service Requests and NYPD complaint data." : {
       "back" : "From NYC open data: 311 service request and NYPD complaint data.",
@@ -6802,6 +6990,10 @@
       "back" : "Housing Connect and HCR lottery, Mitchell-Lama waiting list",
       "src" : "cd3199a20b13b012"
     },
+    "Housing Connect lottery" : {
+      "back" : "Housing Connect lottery",
+      "src" : "b1be351bce2deaf1"
+    },
     "Housing law firms for %@" : {
       "back" : "Housing law office for %@",
       "src" : "9c1d5ed674d21195"
@@ -6817,6 +7009,10 @@
     "HousingSearch.ny.gov lists about 50 open lotteries and waitlists in the city at a time. Clear the other Show boxes and the price range to see them all." : {
       "back" : "HousingSearch.ny.gov lists about 50 open lotteries and waiting lists in the city at once. If you clear other checkboxes and price ranges, you can see them all.",
       "src" : "017769ffe23b2904"
+    },
+    "How the lottery works" : {
+      "back" : "How does the lottery work?",
+      "src" : "dd6b8376849145dc"
     },
     "How to apply" : {
       "back" : "How to apply",
@@ -6837,6 +7033,10 @@
     "HPD violations and complaints for this building" : {
       "back" : "HPD violations and complaints about this building",
       "src" : "8c95ec614acf4f42"
+    },
+    "HPD's open violations and complaints here" : {
+      "back" : "Open violations and complaints of HPD are here.",
+      "src" : "cb11e239b1193441"
     },
     "HUD FY2026 Small-Area Fair Market Rent for ZIP %@, studio to 2-bedroom. A neighborhood-level estimate of what apartments go for — not this building's rent." : {
       "back" : "Small-scale fair market rents for HUD FY2026 ZIP %@, from studios to 2-bedroom apartments. These are neighborhood-level estimates of apartment prices, not building rents.",
@@ -7254,6 +7454,10 @@
       "back" : "Management agent",
       "src" : "6434d4e634390bb2"
     },
+    "Managing agent, owner and their phone" : {
+      "back" : "Management agent, owner and their phone numbers",
+      "src" : "353ac5060bd3146e"
+    },
     "Map" : {
       "back" : "a map",
       "src" : "71a79595a0773d4b"
@@ -7305,6 +7509,10 @@
     "Message..." : {
       "back" : "Message...",
       "src" : "1719d0639da28848"
+    },
+    "Mice" : {
+      "back" : "child",
+      "src" : "d09405f9e1230e47"
     },
     "min. income $%@/mo" : {
       "back" : "Minimum income $%@/month",
@@ -7441,6 +7649,10 @@
     "Newest buildings" : {
       "back" : "Latest buildings",
       "src" : "366386164cfc9ddc"
+    },
+    "Newest first" : {
+      "back" : "From the most recent first",
+      "src" : "e032852237099aaa"
     },
     "NJ (%lld)" : {
       "back" : "New Jersey (%lld)",
@@ -8102,6 +8314,10 @@
       "back" : "Late Find A Crib",
       "src" : "af3a7b0582fdaa88"
     },
+    "Rats" : {
+      "back" : "Rats",
+      "src" : "632fc5cfcd84ede2"
+    },
     "Re-rentals" : {
       "back" : "Re-rental",
       "src" : "b6a02604d18bdf80"
@@ -8378,6 +8594,10 @@
       "back" : "Please review my rental contract.",
       "src" : "0c154d611b7b11ca"
     },
+    "Roaches" : {
+      "back" : "Cockroaches",
+      "src" : "6e3a5bad4d9fc349"
+    },
     "Roaches, mice, rats and bedbugs an HPD inspector confirmed inside an apartment here, newest first. This is the one record that is current: the bedbug filings are the landlord's own annual report about last year, and the Health Department only inspects for rats." : {
       "back" : "Cockroaches, mice, flea mites and HPD inspectors confirmed them in this apartment, starting with the latest. This is the current record: flea mite reports are the landlord's annual report last year, and the health department only inspects mice.",
       "src" : "61fe3242ad64fafb"
@@ -8569,6 +8789,10 @@
     "Showing the newest %lld." : {
       "back" : "We are showing the latest %lld.",
       "src" : "daa5f33f75cba90f"
+    },
+    "Shows HPD's wording" : {
+      "back" : "It displays the text of HPD.",
+      "src" : "31d83e3acc7e4d2d"
     },
     "Sign in" : {
       "back" : "Login",
@@ -8769,6 +8993,10 @@
     "Step 1 of 2 — then choose Plus. Your account works on findacrib.com too." : {
       "back" : "Step 1 of 2 - Then select Plus. Your account also works on findacrib.com.",
       "src" : "87bf1fd1c6d2543e"
+    },
+    "Still open" : {
+      "back" : "It's still open.",
+      "src" : "d7afc2ff18f8d319"
     },
     "Stop alerts" : {
       "back" : "Stop notifications.",
@@ -9062,6 +9290,10 @@
       "back" : "This replaces all local authority alerts already set up for this email on findacrib.com.",
       "src" : "8ba66b5f1f2143c2"
     },
+    "This year · HPD inspectors" : {
+      "back" : "This year · HPD inspectors",
+      "src" : "71d35274964a4f3c"
+    },
     "Through a broker I hired" : {
       "back" : "Through the intermediary I hired",
       "src" : "93093144462d4523"
@@ -9262,6 +9494,10 @@
       "back" : "violation",
       "src" : "cc09a8ad2cc0958a"
     },
+    "Violations & complaints" : {
+      "back" : "Violation and complaint",
+      "src" : "5dabc68aba851084"
+    },
     "Violations & inspections" : {
       "back" : "Violation and inspection",
       "src" : "900d65847078e029"
@@ -9413,6 +9649,10 @@
     "Who owns the building, and its head officer" : {
       "back" : "Who owns the building, and who is the person in charge of the building?",
       "src" : "6b2bf3ddb4671465"
+    },
+    "Who runs this building" : {
+      "back" : "Who runs this building?",
+      "src" : "e40e84cb94b06167"
     },
     "Widen the price range or clear a filter." : {
       "back" : "Expand the price range or clear the filters.",
@@ -9656,6 +9896,10 @@
       "back" : "· %lld C class",
       "src" : "c751ba20d98b0887"
     },
+    " · %lld days left" : {
+      "back" : "·There are still %lld days left",
+      "src" : "b81c4f43caf0d7ef"
+    },
     " · %lld still open" : {
       "back" : "· %lld is still open",
       "src" : "9233da07754dbc54"
@@ -9667,6 +9911,14 @@
     " · synced" : {
       "back" : "· Synchronization",
       "src" : "07e834eaacc24f6e"
+    },
+    " · today" : {
+      "back" : "·Today",
+      "src" : "2cf365ac5b96babf"
+    },
+    " · tomorrow" : {
+      "back" : "·Tomorrow",
+      "src" : "a4debcc79cbce74a"
     },
     " (attempted)" : {
       "back" : "(Try)",
@@ -9772,6 +10024,10 @@
       "back" : "%1$@ · %2$lld page",
       "src" : "1202ce1ab0721571"
     },
+    "%@ · Apt %@" : {
+      "back" : "%1$@ · Apartment %2$@",
+      "src" : "2af70e697c8b9582"
+    },
     "%@ · open" : {
       "back" : "%@ · Open",
       "src" : "acb004fa7f8dfc5d"
@@ -9852,13 +10108,25 @@
       "back" : "%1$@ is higher than the %2$@ limit.",
       "src" : "325db212900ce125"
     },
+    "%@ is above this lottery's income range" : {
+      "back" : "%@ is higher than the income range of this lottery.",
+      "src" : "4aaacfa6fb68eb3a"
+    },
     "%@ is below the minimum" : {
       "back" : "%@ is below the minimum value.",
       "src" : "1f4561a71170d0ea"
     },
+    "%@ is below this lottery's income range" : {
+      "back" : "%@ is below the income range of this lottery.",
+      "src" : "6721725d43d8ae25"
+    },
     "%@ is inside the %@ limit" : {
       "back" : "%1$@ is within the limit of %2$@.",
       "src" : "4708fbab8c3bcf67"
+    },
+    "%@ is inside this lottery's income range" : {
+      "back" : "%@ is within the income range of this lottery.",
+      "src" : "6afc73482c3697d1"
     },
     "%@ is typing…" : {
       "back" : "%@ is typing...",
@@ -10040,6 +10308,10 @@
       "back" : "Calls for %lld pests in the past year",
       "src" : "364c4b017e607ea8"
     },
+    "%lld pest citations" : {
+      "back" : "%lld pest quotation",
+      "src" : "54826fc0145701ee"
+    },
     "%lld re-infested" : {
       "back" : "%lld reinfection",
       "src" : "c2e3f5527bba062d"
@@ -10063,6 +10335,10 @@
     "%lld stars" : {
       "back" : "%lld stars",
       "src" : "105473f43455dbf6"
+    },
+    "%lld still open" : {
+      "back" : "%lld is still open.",
+      "src" : "b51313909654e9ba"
     },
     "%lld treated" : {
       "back" : "%lld processing",
@@ -10151,6 +10427,10 @@
     "1 person" : {
       "back" : "1 person",
       "src" : "c2750ab9351a141f"
+    },
+    "1 pest citation" : {
+      "back" : "1 reference of pests",
+      "src" : "b39ada995a70d66a"
     },
     "1 year" : {
       "back" : "1 year",
@@ -10528,6 +10808,10 @@
       "back" : "Apply on HousingSearch.ny.gov",
       "src" : "ef2096ab6239cd9a"
     },
+    "Apply on NYC Housing Connect by the deadline, one application per household. Applications are put in a random order, and the building's marketing agent contacts households in that order to check their income and household size." : {
+      "back" : "Apply at NYC Housing Connect before the deadline. Each family can only apply once. The application will be arranged in random order, and the marketing agent of the building will contact the family in that order to check their income and family size.",
+      "src" : "101921c7668d215a"
+    },
     "Apply on their site" : {
       "back" : "Apply on their website.",
       "src" : "01df1f1dc46cd020"
@@ -10599,6 +10883,10 @@
     "Bedbug filings (landlord's)" : {
       "back" : "Pest complaint (of the landlord)",
       "src" : "0394b40caf5a0c66"
+    },
+    "Bedbugs" : {
+      "back" : "Bed bug",
+      "src" : "a3131ef803c90d02"
     },
     "Bedbugs reported" : {
       "back" : "Reported the fleas.",
@@ -10815,6 +11103,10 @@
     "cited" : {
       "back" : "Cited",
       "src" : "a2e7dc710442661d"
+    },
+    "Cited %@" : {
+      "back" : "Referenced %@",
+      "src" : "46fd986ef4fa5fa8"
     },
     "City" : {
       "back" : "big city",
@@ -11148,6 +11440,10 @@
       "back" : "Discharged",
       "src" : "8ab52e2509b5384d"
     },
+    "Dismissed %@" : {
+      "back" : "Reject %@",
+      "src" : "5a0640c123d1748c"
+    },
     "Does your building have pests?" : {
       "back" : "Are there harmful insects in your building?",
       "src" : "b41305f1017a0b78"
@@ -11364,6 +11660,14 @@
       "back" : "Suitable for screens",
       "src" : "3e76890bff694326"
     },
+    "Fixed" : {
+      "back" : "Fixed",
+      "src" : "e2f4314c898f0b20"
+    },
+    "Fixed %@" : {
+      "back" : "Fixed %@",
+      "src" : "f6dda9823e0b0df1"
+    },
     "Florida Housing Finance Corporation rental properties and HUD/USDA assisted properties (via UF Shimberg Center) · HUD Low-Income Housing Tax Credit database · HUD public housing (Miami-Dade PHCD)." : {
       "back" : "Florida Housing Finance Corporation rents properties and HUD/USDA assisted properties (through UF Shimberg Center)·HUD low-income housing tax credit database·HUD public housing (Miami-Dade PHCD).",
       "src" : "a1340d3538e28160"
@@ -11435,6 +11739,10 @@
     "From NYC Housing Connect, updated every 10 minutes. Eligibility also depends on household size — check each listing." : {
       "back" : "Starting from NYC Housing Connect, it will be updated every 10 minutes. Eligibility also depends on the size of the family - please check each list.",
       "src" : "31d147a61f541aed"
+    },
+    "From NYC Housing Connect. Check the details there before you apply." : {
+      "back" : "Starting from NYC Housing Connect. Please check the details there before applying.",
+      "src" : "4edc0b759378182a"
     },
     "From NYC Open Data: 311 Service Requests and NYPD complaint data." : {
       "back" : "Open data from NYC: 311 service requests and NYPD complaint data.",
@@ -11628,6 +11936,10 @@
       "back" : "Housing Connect and HCR lottery, Mitchell-Lama reserve list",
       "src" : "cd3199a20b13b012"
     },
+    "Housing Connect lottery" : {
+      "back" : "Housing Connect lottery",
+      "src" : "b1be351bce2deaf1"
+    },
     "Housing law firms for %@" : {
       "back" : "Housing law firm of %@",
       "src" : "9c1d5ed674d21195"
@@ -11643,6 +11955,10 @@
     "HousingSearch.ny.gov lists about 50 open lotteries and waitlists in the city at a time. Clear the other Show boxes and the price range to see them all." : {
       "back" : "HousingSearch.ny.gov also lists about 50 open lottery tickets and waiting lists in the city. Clear other display boxes and price ranges to view all lottery tickets.",
       "src" : "017769ffe23b2904"
+    },
+    "How the lottery works" : {
+      "back" : "How does the lottery work?",
+      "src" : "dd6b8376849145dc"
     },
     "How to apply" : {
       "back" : "How to apply",
@@ -11663,6 +11979,10 @@
     "HPD violations and complaints for this building" : {
       "back" : "HPD violations and complaints of this building",
       "src" : "8c95ec614acf4f42"
+    },
+    "HPD's open violations and complaints here" : {
+      "back" : "The unresolved violations and complaints of HPD are here.",
+      "src" : "cb11e239b1193441"
     },
     "HUD FY2026 Small-Area Fair Market Rent for ZIP %@, studio to 2-bedroom. A neighborhood-level estimate of what apartments go for — not this building's rent." : {
       "back" : "HUD FY2026 ZIP %@'s fair market rent for apartments, from single rooms to two-bedroom apartments. This is a community-level estimate of apartment prices - not the rent of this building.",
@@ -12080,6 +12400,10 @@
       "back" : "Management agent",
       "src" : "6434d4e634390bb2"
     },
+    "Managing agent, owner and their phone" : {
+      "back" : "Managing agents, owners and their phone numbers",
+      "src" : "353ac5060bd3146e"
+    },
     "Map" : {
       "back" : "map",
       "src" : "71a79595a0773d4b"
@@ -12131,6 +12455,10 @@
     "Message..." : {
       "back" : "News...",
       "src" : "1719d0639da28848"
+    },
+    "Mice" : {
+      "back" : "mouse",
+      "src" : "d09405f9e1230e47"
     },
     "min. income $%@/mo" : {
       "back" : "Minimum income $%@/month",
@@ -12267,6 +12595,10 @@
     "Newest buildings" : {
       "back" : "Latest buildings",
       "src" : "366386164cfc9ddc"
+    },
+    "Newest first" : {
+      "back" : "The latest first",
+      "src" : "e032852237099aaa"
     },
     "NJ (%lld)" : {
       "back" : "New Jersey (%lld)",
@@ -12928,6 +13260,10 @@
       "back" : "Speed Find A Crib",
       "src" : "af3a7b0582fdaa88"
     },
+    "Rats" : {
+      "back" : "mouse",
+      "src" : "632fc5cfcd84ede2"
+    },
     "Re-rentals" : {
       "back" : "Re-rental",
       "src" : "b6a02604d18bdf80"
@@ -13204,6 +13540,10 @@
       "back" : "Review my lease agreement",
       "src" : "0c154d611b7b11ca"
     },
+    "Roaches" : {
+      "back" : "cockroach",
+      "src" : "6e3a5bad4d9fc349"
+    },
     "Roaches, mice, rats and bedbugs an HPD inspector confirmed inside an apartment here, newest first. This is the one record that is current: the bedbug filings are the landlord's own annual report about last year, and the Health Department only inspects for rats." : {
       "back" : "Cockroaches, mice, rats and bed bugs were confirmed by HPD inspectors in the apartments here, in the latest first. This is the current record: the declaration of bed bugs is an annual report by the landlord himself about last year, and the health department only inspected rats.",
       "src" : "61fe3242ad64fafb"
@@ -13395,6 +13735,10 @@
     "Showing the newest %lld." : {
       "back" : "Show the latest %lld.",
       "src" : "daa5f33f75cba90f"
+    },
+    "Shows HPD's wording" : {
+      "back" : "Display the wording of HPD",
+      "src" : "31d83e3acc7e4d2d"
     },
     "Sign in" : {
       "back" : "enter",
@@ -13595,6 +13939,10 @@
     "Step 1 of 2 — then choose Plus. Your account works on findacrib.com too." : {
       "back" : "Step 1, 2 steps in total - then select Plus. Your account can also be used on findacrib.com.",
       "src" : "87bf1fd1c6d2543e"
+    },
+    "Still open" : {
+      "back" : "Still open",
+      "src" : "d7afc2ff18f8d319"
     },
     "Stop alerts" : {
       "back" : "Stop the alarm",
@@ -13888,6 +14236,10 @@
       "back" : "This will replace any neighborhood alerts already set up for this email on findacrib.com.",
       "src" : "8ba66b5f1f2143c2"
     },
+    "This year · HPD inspectors" : {
+      "back" : "This year·HPD inspector",
+      "src" : "71d35274964a4f3c"
+    },
     "Through a broker I hired" : {
       "back" : "Through the broker I hired.",
       "src" : "93093144462d4523"
@@ -14088,6 +14440,10 @@
       "back" : "violate",
       "src" : "cc09a8ad2cc0958a"
     },
+    "Violations & complaints" : {
+      "back" : "Violations and complaints",
+      "src" : "5dabc68aba851084"
+    },
     "Violations & inspections" : {
       "back" : "Violations and inspections",
       "src" : "900d65847078e029"
@@ -14239,6 +14595,10 @@
     "Who owns the building, and its head officer" : {
       "back" : "Who owns this building and who is in charge of it?",
       "src" : "6b2bf3ddb4671465"
+    },
+    "Who runs this building" : {
+      "back" : "Who runs this building?",
+      "src" : "e40e84cb94b06167"
     },
     "Widen the price range or clear a filter." : {
       "back" : "Expand the price range or clear the filters.",
@@ -14482,6 +14842,10 @@
       "back" : "· %lld C class",
       "src" : "c751ba20d98b0887"
     },
+    " · %lld days left" : {
+      "back" : "· There are still %lld days left",
+      "src" : "b81c4f43caf0d7ef"
+    },
     " · %lld still open" : {
       "back" : "· %lld is still open",
       "src" : "9233da07754dbc54"
@@ -14493,6 +14857,14 @@
     " · synced" : {
       "back" : "· Synchronization",
       "src" : "07e834eaacc24f6e"
+    },
+    " · today" : {
+      "back" : "·Today",
+      "src" : "2cf365ac5b96babf"
+    },
+    " · tomorrow" : {
+      "back" : "·Tomorrow",
+      "src" : "a4debcc79cbce74a"
     },
     " (attempted)" : {
       "back" : "(Try)",
@@ -14598,6 +14970,10 @@
       "back" : "%1$@ · %2$lld page",
       "src" : "1202ce1ab0721571"
     },
+    "%@ · Apt %@" : {
+      "back" : "%1$@ · Apartment %2$@",
+      "src" : "2af70e697c8b9582"
+    },
     "%@ · open" : {
       "back" : "%@ · Open",
       "src" : "acb004fa7f8dfc5d"
@@ -14678,13 +15054,25 @@
       "back" : "%1$@ is greater than the %2$@ limit.",
       "src" : "325db212900ce125"
     },
+    "%@ is above this lottery's income range" : {
+      "back" : "%@ is higher than the income range of this lottery.",
+      "src" : "4aaacfa6fb68eb3a"
+    },
     "%@ is below the minimum" : {
       "back" : "%@ is lower than the minimum value.",
       "src" : "1f4561a71170d0ea"
     },
+    "%@ is below this lottery's income range" : {
+      "back" : "%@ is below the income range of this lottery.",
+      "src" : "6721725d43d8ae25"
+    },
     "%@ is inside the %@ limit" : {
       "back" : "%1$@ is within the limit of %2$@",
       "src" : "4708fbab8c3bcf67"
+    },
+    "%@ is inside this lottery's income range" : {
+      "back" : "%@ is within the income range of this lottery.",
+      "src" : "6afc73482c3697d1"
     },
     "%@ is typing…" : {
       "back" : "%@ is typing...",
@@ -14866,6 +15254,10 @@
       "back" : "%lld pest phone calls in the past year",
       "src" : "364c4b017e607ea8"
     },
+    "%lld pest citations" : {
+      "back" : "%lld pest quotation",
+      "src" : "54826fc0145701ee"
+    },
     "%lld re-infested" : {
       "back" : "%lld is being invaded again.",
       "src" : "c2e3f5527bba062d"
@@ -14889,6 +15281,10 @@
     "%lld stars" : {
       "back" : "%lld star",
       "src" : "105473f43455dbf6"
+    },
+    "%lld still open" : {
+      "back" : "%lld is still open.",
+      "src" : "b51313909654e9ba"
     },
     "%lld treated" : {
       "back" : "%lld has been processed",
@@ -14977,6 +15373,10 @@
     "1 person" : {
       "back" : "1 person",
       "src" : "c2750ab9351a141f"
+    },
+    "1 pest citation" : {
+      "back" : "1 pest quote",
+      "src" : "b39ada995a70d66a"
     },
     "1 year" : {
       "back" : "1 year",
@@ -15354,6 +15754,10 @@
       "back" : "Apply on HousingSearch.ny.gov",
       "src" : "ef2096ab6239cd9a"
     },
+    "Apply on NYC Housing Connect by the deadline, one application per household. Applications are put in a random order, and the building's marketing agent contacts households in that order to check their income and household size." : {
+      "back" : "Apply in NYC Housing Connect before the deadline. Each family can only apply once. The application will be arranged in random order, and the building's marketing agent will contact the family in that order to check their income and family size.",
+      "src" : "101921c7668d215a"
+    },
     "Apply on their site" : {
       "back" : "Apply on their website",
       "src" : "01df1f1dc46cd020"
@@ -15425,6 +15829,10 @@
     "Bedbug filings (landlord's)" : {
       "back" : "Cockroach residues (of the landlord)",
       "src" : "0394b40caf5a0c66"
+    },
+    "Bedbugs" : {
+      "back" : "Insect",
+      "src" : "a3131ef803c90d02"
     },
     "Bedbugs reported" : {
       "back" : "Reported the fleas",
@@ -15641,6 +16049,10 @@
     "cited" : {
       "back" : "Cited",
       "src" : "a2e7dc710442661d"
+    },
+    "Cited %@" : {
+      "back" : "Referenced %@",
+      "src" : "46fd986ef4fa5fa8"
     },
     "City" : {
       "back" : "City",
@@ -15974,6 +16386,10 @@
       "back" : "Being fired",
       "src" : "8ab52e2509b5384d"
     },
+    "Dismissed %@" : {
+      "back" : "Reject %@",
+      "src" : "5a0640c123d1748c"
+    },
     "Does your building have pests?" : {
       "back" : "Are there harmful insects in your building?",
       "src" : "b41305f1017a0b78"
@@ -16190,6 +16606,14 @@
       "back" : "Suitable for screens",
       "src" : "3e76890bff694326"
     },
+    "Fixed" : {
+      "back" : "Fixed",
+      "src" : "e2f4314c898f0b20"
+    },
+    "Fixed %@" : {
+      "back" : "Fixed %@",
+      "src" : "f6dda9823e0b0df1"
+    },
     "Florida Housing Finance Corporation rental properties and HUD/USDA assisted properties (via UF Shimberg Center) · HUD Low-Income Housing Tax Credit database · HUD public housing (Miami-Dade PHCD)." : {
       "back" : "Florida Housing Finance Corporation Rental Properties and HUD/USDA Assisted Properties (through UF Shimberg Center)·HUD Low Income Housing Tax Credit Database·HUD Public Housing (Miami-Dade PHCD).",
       "src" : "a1340d3538e28160"
@@ -16261,6 +16685,10 @@
     "From NYC Housing Connect, updated every 10 minutes. Eligibility also depends on household size — check each listing." : {
       "back" : "Starting from NYC Housing Connect, it is updated every 10 minutes. Eligibility also depends on the size of the family - please check each list.",
       "src" : "31d147a61f541aed"
+    },
+    "From NYC Housing Connect. Check the details there before you apply." : {
+      "back" : "Starting from NYC Housing Connect. Please check the details there before applying.",
+      "src" : "4edc0b759378182a"
     },
     "From NYC Open Data: 311 Service Requests and NYPD complaint data." : {
       "back" : "Open data from NYC: 311 service requests and NYPD complaint data.",
@@ -16454,6 +16882,10 @@
       "back" : "Housing Connect and HCR lottery, Mitchell-Lama candidate list",
       "src" : "cd3199a20b13b012"
     },
+    "Housing Connect lottery" : {
+      "back" : "Housing Connect lottery",
+      "src" : "b1be351bce2deaf1"
+    },
     "Housing law firms for %@" : {
       "back" : "%@'s housing law firm",
       "src" : "9c1d5ed674d21195"
@@ -16469,6 +16901,10 @@
     "HousingSearch.ny.gov lists about 50 open lotteries and waitlists in the city at a time. Clear the other Show boxes and the price range to see them all." : {
       "back" : "HousingSearch.ny.gov lists about 50 open lottery and candidate lists for the city at once. Clear other \"Show\" boxes and price ranges to view everything.",
       "src" : "017769ffe23b2904"
+    },
+    "How the lottery works" : {
+      "back" : "How does the lottery work?",
+      "src" : "dd6b8376849145dc"
     },
     "How to apply" : {
       "back" : "How to apply",
@@ -16489,6 +16925,10 @@
     "HPD violations and complaints for this building" : {
       "back" : "HPD violations and complaints of this building",
       "src" : "8c95ec614acf4f42"
+    },
+    "HPD's open violations and complaints here" : {
+      "back" : "The unresolved violations and complaints of HPD are here.",
+      "src" : "cb11e239b1193441"
     },
     "HUD FY2026 Small-Area Fair Market Rent for ZIP %@, studio to 2-bedroom. A neighborhood-level estimate of what apartments go for — not this building's rent." : {
       "back" : "HUD FY2026 ZIP %@ Small-area fair market rent, from one bedroom to two bedrooms. A community-level apartment price estimate - not the rent of this building.",
@@ -16906,6 +17346,10 @@
       "back" : "Management agent",
       "src" : "6434d4e634390bb2"
     },
+    "Managing agent, owner and their phone" : {
+      "back" : "Manage agents, owners and their phones",
+      "src" : "353ac5060bd3146e"
+    },
     "Map" : {
       "back" : "Map",
       "src" : "71a79595a0773d4b"
@@ -16957,6 +17401,10 @@
     "Message..." : {
       "back" : "News...",
       "src" : "1719d0639da28848"
+    },
+    "Mice" : {
+      "back" : "Rat",
+      "src" : "d09405f9e1230e47"
     },
     "min. income $%@/mo" : {
       "back" : "Minimum income $%@/month",
@@ -17093,6 +17541,10 @@
     "Newest buildings" : {
       "back" : "The latest buildings",
       "src" : "366386164cfc9ddc"
+    },
+    "Newest first" : {
+      "back" : "The latest first",
+      "src" : "e032852237099aaa"
     },
     "NJ (%lld)" : {
       "back" : "New Jersey (%lld)",
@@ -17754,6 +18206,10 @@
       "back" : "Speed Find A Crib",
       "src" : "af3a7b0582fdaa88"
     },
+    "Rats" : {
+      "back" : "Bad",
+      "src" : "632fc5cfcd84ede2"
+    },
     "Re-rentals" : {
       "back" : "Re-rental",
       "src" : "b6a02604d18bdf80"
@@ -18030,6 +18486,10 @@
       "back" : "Review my lease agreement",
       "src" : "0c154d611b7b11ca"
     },
+    "Roaches" : {
+      "back" : "Cockroach",
+      "src" : "6e3a5bad4d9fc349"
+    },
     "Roaches, mice, rats and bedbugs an HPD inspector confirmed inside an apartment here, newest first. This is the one record that is current: the bedbug filings are the landlord's own annual report about last year, and the Health Department only inspects for rats." : {
       "back" : "Cockroaches, mice, rats and bed bugs were confirmed by HPD inspectors in this apartment, the latest first. This is the current record: the declaration of bed bugs was a self-reported annual report by the landlord about last year, and the health department only inspected rats.",
       "src" : "61fe3242ad64fafb"
@@ -18221,6 +18681,10 @@
     "Showing the newest %lld." : {
       "back" : "Display the latest %lld.",
       "src" : "daa5f33f75cba90f"
+    },
+    "Shows HPD's wording" : {
+      "back" : "Display the wording of HPD",
+      "src" : "31d83e3acc7e4d2d"
     },
     "Sign in" : {
       "back" : "Sign in",
@@ -18421,6 +18885,10 @@
     "Step 1 of 2 — then choose Plus. Your account works on findacrib.com too." : {
       "back" : "Step 1, 2 steps in total - then select Plus. Your account can also be used on findacrib.com.",
       "src" : "87bf1fd1c6d2543e"
+    },
+    "Still open" : {
+      "back" : "Still open",
+      "src" : "d7afc2ff18f8d319"
     },
     "Stop alerts" : {
       "back" : "Stop the alarm",
@@ -18714,6 +19182,10 @@
       "back" : "This replaces any neighborhood alerts that have been set for this email on findacrib.com.",
       "src" : "8ba66b5f1f2143c2"
     },
+    "This year · HPD inspectors" : {
+      "back" : "This year · HPD inspector",
+      "src" : "71d35274964a4f3c"
+    },
     "Through a broker I hired" : {
       "back" : "Through the broker I hired.",
       "src" : "93093144462d4523"
@@ -18914,6 +19386,10 @@
       "back" : "Illegal behavior",
       "src" : "cc09a8ad2cc0958a"
     },
+    "Violations & complaints" : {
+      "back" : "Violations and complaints",
+      "src" : "5dabc68aba851084"
+    },
     "Violations & inspections" : {
       "back" : "Violations and inspections",
       "src" : "900d65847078e029"
@@ -19065,6 +19541,10 @@
     "Who owns the building, and its head officer" : {
       "back" : "Who owns this building and its senior officials?",
       "src" : "6b2bf3ddb4671465"
+    },
+    "Who runs this building" : {
+      "back" : "Who manages this building?",
+      "src" : "e40e84cb94b06167"
     },
     "Widen the price range or clear a filter." : {
       "back" : "Expand the price range or clear the filters.",

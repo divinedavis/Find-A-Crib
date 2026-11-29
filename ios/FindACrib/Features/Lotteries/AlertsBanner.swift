@@ -19,23 +19,41 @@ struct AlertsBanner: View {
     }
 
     var body: some View {
+        SlimBanner(icon: "bell.fill", title: String(localized: "Lottery & re-rental alerts"), line: line,
+                   button: String(localized: "Turn on"), buttonID: buttonID, action: action)
+    }
+
+}
+
+/// The slim banner itself (owner, 2026-11-29): the alerts banner and the
+/// building page's sign-ins share it. Fill, icon, title, one line and a white
+/// button; the whole banner is one 44 pt+ button, read as one control.
+struct SlimBanner: View {
+    let icon: String
+    let title: String
+    let line: String
+    let button: String
+    let buttonID: String
+    let action: () -> Void
+
+    var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                Image(systemName: "bell.fill")
+                Image(systemName: icon)
                     .font(.system(size: 17, weight: .bold)).foregroundStyle(.white)
                     .frame(width: 40, height: 40)
                     .background(.white.opacity(0.16))
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Lottery & re-rental alerts")
+                    Text(verbatim: title)
                         .font(.se(17, .bold)).foregroundStyle(.white)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(line)
+                    Text(verbatim: line)
                         .font(.se(14)).foregroundStyle(.white.opacity(0.9))
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Text("Turn on")
+                Text(verbatim: button)
                     .font(.se(16, .semibold)).foregroundStyle(PaywallView.nightInk)
                     .lineLimit(1).fixedSize()
                     .padding(.horizontal, 16).frame(minHeight: 44)
@@ -49,10 +67,9 @@ struct AlertsBanner: View {
             .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
         .buttonStyle(.plain)
-        // One button for VoiceOver: what it is, then what tapping does.
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: String(localized: "Lottery & re-rental alerts") + ". " + line))
-        .accessibilityHint(Text("Turn on"))
+        .accessibilityLabel(Text(verbatim: title + ". " + line))
+        .accessibilityHint(Text(verbatim: button))
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier(buttonID)
     }

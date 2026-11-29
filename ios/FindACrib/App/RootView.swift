@@ -65,7 +65,7 @@ struct RootView: View {
             nav.chromeProgress = 0
             nav.tabBarCompact = false
             switch (t, nav.searchPath.last, nav.lotteriesPath.last) {
-            case (.search, .building?, _), (.search, .rerental?, _), (.lotteries, _, .rerental?): nav.hideTabBar = true
+            case (.search, .building?, _), (.search, .rerental?, _), (.lotteries, _, .rerental?), (.lotteries, _, .lottery?): nav.hideTabBar = true
             default: nav.hideTabBar = false
             }
         }
@@ -126,6 +126,7 @@ struct RouteView: View {
             if let b = store.byBBL[bbl] { HPDRecordsView(building: b, kind: kind) }
             else { Text("Building not found").font(.se(18)) }
         case .rerental(let f): RerentalDetailView(listing: f)
+        case .lottery(let l): LotteryDetailView(lottery: l)
         }
     }
 }

@@ -708,6 +708,10 @@ class Runner:
             self.ok(page.evaluate("document.body.classList.contains('card-open')"), 'View on map should open the pin card on a phone', j)
             self.ok(ADDR in (page.evaluate("(document.querySelector('#building-card .card-addr')||{}).textContent") or ''), 'pin card shows the wrong building', j)
             self.ok('open violation' in (page.evaluate("(document.querySelector('#building-card .hpd-mini')||{}).textContent") or ''), 'pin card lacks the open-violations line', j)
+            # No strip of the card's gradient under the street photo (owner,
+            # 2026-11-29: "a blue bar under the image").
+            gap = page.evaluate("(() => { const c = document.querySelector('#building-card .street-photo-card'), v = c && c.querySelector('.apple-street-preview'); return c && v ? Math.round(c.getBoundingClientRect().bottom - v.getBoundingClientRect().bottom) : 0; })()")
+            self.ok(abs(gap) <= 1, f'the pin card photo area should end where the street photo ends, not {gap}px below it', j)
 
     def j_search_area(self, page, j, device):
         self.boot(page)

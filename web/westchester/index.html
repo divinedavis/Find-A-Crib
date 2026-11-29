@@ -1756,9 +1756,11 @@
     margin: 0 -14px; width: calc(100% + 28px);
   }
   .apple-photo .photo-shade { display: none; }
-  .street-photo-card:has(.apple-street-preview) { height: 235px; }
+  /* The map card's photo area is exactly the street photo: it was 235px over
+     a 195px photo, a 40px strip left for a badge the card no longer draws,
+     which showed as a blue bar under the photo (owner, 2026-11-29). */
+  .street-photo-card:has(.apple-street-preview) { height: 195px; }
   .street-photo-card .apple-street-preview { height: 195px; bottom: auto; }
-  #building-card:has(.apple-street-preview) .card-badge { top: 202px; }
   /* Soften listing photos in the dark theme. */
   html[data-theme="dark"] .card .photo img.listing-photo { filter: brightness(.88); }
   /* Phones, owner 2026-11-29 ("this entire section should be updated to the

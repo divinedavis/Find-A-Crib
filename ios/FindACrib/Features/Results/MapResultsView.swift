@@ -272,6 +272,21 @@ struct BuildingMap: UIViewRepresentable {
          lat: region.span.latitudeDelta * Double(cellPoints / max(viewSize.height, 1)))
     }
 
+    /// The pins a refresh takes off the map: every one it no longer wants,
+    /// except the building that is open. It used to read
+    /// `(a as? BuildingAnnotation)?.building.bbl != selBBL`, which with
+    /// nothing open is `nil != nil` for every cluster bubble, so bubbles were
+    /// never removed: old counts piled up over the new pins, and a leftover
+    /// "1" sat where no building was, zooming in forever when tapped
+    /// (owner's screen recording, 2026-11-28).
+    nonisolated static func stale(_ current: [String: MKAnnotation], wanted: Set<String>, keeping open: String?) -> [MKAnnotation] {
+        current.compactMap { k, a in
+            if wanted.contains(k) { return nil }
+            if let open, (a as? BuildingAnnotation)?.building.bbl == open { return nil }
+            return a
+        }
+    }
+
     /// Cluster bubbles for the buildings in view: one per map-anchored cell,
     /// at the average position of its buildings pulled toward the cell's
     /// middle. Each cell keeps its own column and row — build 108 packed them
@@ -442,9 +457,7 @@ struct BuildingMap: UIViewRepresentable {
                             wanted.insert(k)
                             if current[k] == nil { add.append(p) }
                         }
-                        let remove = current.filter { k, a in
-                            !wanted.contains(k) && (a as? BuildingAnnotation)?.building.bbl != selBBL
-                        }.map(\.value)
+                        let remove = BuildingMap.stale(current, wanted: wanted, keeping: selBBL)
                         if !remove.isEmpty { m.removeAnnotations(remove) }
                         if !add.isEmpty { m.addAnnotations(add) }
                     }
@@ -468,6 +481,12 @@ struct BuildingMap: UIViewRepresentable {
         }
         func mapView(_ mapView: MKMapView, didSelect view: MKAnnotationView) {
             if let a = view.annotation as? BuildingAnnotation { parent.selected = a.building }
+            else if let c = view.annotation as? MKClusterAnnotation, c.memberAnnotations.count == 1,
+                    let a = c.memberAnnotations.first as? BuildingAnnotation {
+                // One building behind the bubble: open it, don't zoom.
+                mapView.deselectAnnotation(c, animated: false)
+                parent.selected = a.building
+            }
             else if let c = view.annotation as? MKClusterAnnotation ?? (view.annotation as MKAnnotation?) , view.annotation is MKClusterAnnotation || view.annotation is GridAnnotation {
                 mapView.deselectAnnotation(c, animated: false)
                 let r = MKCoordinateRegion(center: c.coordinate, span: .init(latitudeDelta: mapView.region.span.latitudeDelta / 3, longitudeDelta: mapView.region.span.longitudeDelta / 3))

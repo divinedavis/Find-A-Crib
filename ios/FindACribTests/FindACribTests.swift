@@ -347,6 +347,27 @@ final class MapClusterTests: XCTestCase {
         }
     }
 
+    /// A refresh removes every bubble it no longer wants, with or without a
+    /// building open (2026-11-28: with nothing open, no bubble was ever
+    /// removed, and a stale "1" zoomed in forever).
+    func testStaleBubblesAreRemovedWhenNothingIsOpen() {
+        let old = GridAnnotation(coordinate: .init(latitude: 40.69, longitude: -73.96), count: 1, key: "g:1:2:3:1")
+        let kept = GridAnnotation(coordinate: .init(latitude: 40.70, longitude: -73.95), count: 4, key: "g:1:2:4:4")
+        let gone = BuildingMap.stale([old.key: old, kept.key: kept], wanted: [kept.key], keeping: nil)
+        XCTAssertEqual(gone.compactMap { ($0 as? GridAnnotation)?.key }, [old.key], "the old bubble goes, the wanted one stays")
+    }
+
+    /// …but the building someone has open is never pulled out from under them.
+    func testTheOpenBuildingIsKept() {
+        let b = Building(bbl: "3019870001", b: "Bk", a: "1 TEST ST", z: "11205", lat: 40.69, lng: -73.96)
+        let pin = BuildingAnnotation(b, price: nil)
+        let bubble = GridAnnotation(coordinate: .init(latitude: 40.69, longitude: -73.96), count: 3, key: "g:1:2:3:3")
+        let gone = BuildingMap.stale([pin.key: pin, bubble.key: bubble], wanted: [], keeping: b.bbl)
+        XCTAssertEqual(gone.count, 1)
+        XCTAssertTrue(gone.first is GridAnnotation, "the bubble goes; the open building stays")
+        XCTAssertEqual(BuildingMap.stale([pin.key: pin], wanted: [], keeping: nil).count, 1, "nothing open: the pin goes too")
+    }
+
     /// Two bubbles in neighbouring cells cannot touch: each sits at its cell's
     /// average position, clamped into the middle of the cell, so the closest
     /// two can be is a cell minus the clamp — which has to beat a bubble's width.

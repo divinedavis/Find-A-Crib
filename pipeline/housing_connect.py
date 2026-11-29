@@ -24,6 +24,7 @@ is worse than no tile: it sends someone to an application they cannot file.
     python3 pipeline/housing_connect.py --apply          # write housing_connect.json
     python3 pipeline/housing_connect.py --apply --deploy # ...and scp it to the droplet
 """
+import ami_limits
 import argparse
 import json
 import os
@@ -249,7 +250,25 @@ def one(rec):
         # Cards used the Look Around street view before, which for a building
         # under construction was a wall of scaffolding (owner, 2026-11-17).
         "image": hc_photo(rec.get("defaultPhotoStream")),
+        "bands": bands(rec),
     }
+
+
+def bands(rec):
+    """One income range per household size (owner, 2026-11-29): Housing
+    Connect gives one range for the whole lottery, and its top is the limit
+    for the LARGEST household ($198,510 = 130% AMI for 3). Split with HPD's
+    own table when that top matches exactly one published AMI column for the
+    largest size (ami_limits.py); otherwise None and the app shows the range
+    as Housing Connect states it."""
+    lo, hi = rec.get("minHouseholdSize"), rec.get("maxHouseholdSize")
+    row = {"income_min": money(rec.get("minIncome")), "income_max": money(rec.get("maxIncome")),
+           "household_size_min": lo, "household_size_max": hi}
+    rows = ami_limits.split_rows([row])
+    if len(rows) < 2 or rows[0] is row:
+        return None
+    return [{"household": r["household_size_min"], "income_min": r["income_min"],
+             "income_max": r["income_max"]} for r in rows]
 
 
 def main():

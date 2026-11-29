@@ -79,5 +79,17 @@ class Split(unittest.TestCase):
         self.assertLess(src.index("ami_limits.split_table(table)"), src.index('"featured_units.json")\n        with open'))
 
 
+
+class LotteryBands(unittest.TestCase):
+    def test_housing_connect_lottery_gets_one_band_per_size(self):
+        import housing_connect as hc
+        rec = {"minIncome": 102343, "maxIncome": 198510, "minHouseholdSize": 1, "maxHouseholdSize": 3}
+        got = hc.bands(rec)
+        self.assertEqual(got, [{"household": 1, "income_min": 102343, "income_max": 154440},
+                               {"household": 2, "income_min": 102343, "income_max": 176410},
+                               {"household": 3, "income_min": 102343, "income_max": 198510}])
+        self.assertIsNone(hc.bands(dict(rec, maxIncome=190000)), "no exact HPD match: no bands")
+        self.assertIsNone(hc.bands(dict(rec, maxHouseholdSize=1, maxIncome=154440)), "one size: nothing to split")
+
 if __name__ == "__main__":
     unittest.main()

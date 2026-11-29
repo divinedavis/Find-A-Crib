@@ -90,17 +90,23 @@ Privacy Policy: https://findacrib.com/privacy/
 Find A Crib is an independent, informational tool. It is not a broker, does not list apartments, and takes no fee. Data: NYS Homes and Community Renewal rent-stabilization register (2024), NYC HPD open data, HUD FY2026 Fair Market Rents, HousingSearch.ny.gov, LA County Assessor parcel data under LAHD's RSO criteria, the SF Rent Board Housing Inventory via DataSF, and the DC DHCD RentRegistry.
 """
 
-WHATS_NEW = """A fresh look that matches the newest iPhone style: large titles, a soft grey background, rounded cards and switches, and iPhone-style pickers for bedrooms and tabs. Buttons are easier to tap, too.
+WHATS_NEW = """Dark mode: the app follows your iPhone's Light or Dark setting, or pick one yourself under Profile > Appearance.
 
-NYC lottery cards now show the building's photo from NYC Housing Connect when the city has posted one.
+A new look for Find A Crib Plus, and for every screen where you sign in or create an account.
+
+Lottery and re-rental alerts are one tap away at the top of Search and on Lotteries, and the bedroom sizes you pick now apply to your alerts.
+
+Each re-rental opens its own page, with photos you can open full screen and zoom. On the map, a bubble with one building now opens that building.
 
 Plus smaller fixes."""
 
-REVIEW_NOTES = """VERSION 1.3.8 (build __BUILD__)
-New since 1.3.7:
-- Visual refresh: large titles, light grey background, rounded cards, segmented controls and switches, larger tap targets. No feature, permission or data-flow change.
-- NYC lottery cards show the building photo the city publishes on NYC Housing Connect (loaded from the city's own server); without one, Apple Look Around as before.
-No new SDKs or data collected.
+REVIEW_NOTES = """VERSION 1.3.9 (build __BUILD__)
+New since 1.3.8:
+- Dark mode: follows the device setting; Profile > Appearance offers Light, Dark or the device setting.
+- Restyled Plus page and sign-in / create-account screens. Same subscription, price, trial wording, Terms of Use and Privacy Policy links, and Restore Purchases. No purchase or sign-in flow change.
+- An alerts banner at the top of Search and on Lotteries; it opens the existing alert sign-up.
+- Re-rentals open their own page; bedroom sizes chosen in Lotteries apply to alerts; map fixes.
+No new SDKs, permissions or data collected.
 
 BUILDING CHAT (user-generated content, guideline 1.2; approved in 1.3.3)
 

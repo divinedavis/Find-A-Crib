@@ -5,6 +5,15 @@ changed on findacrib.com while that version was current.
 
 ## Unreleased
 
+## 1.3.9
+
+- Added dark mode to the iPhone app, with Light, Dark or the phone's setting under Profile > Appearance
+- Added an alerts banner at the top of Search and on Lotteries in the iPhone app
+- Added a page of its own for each re-rental in the iPhone app, with full-screen photos you can zoom
+- Improved the Plus page and every sign-in and sign-up screen in the iPhone app with one dark design
+- Improved lottery and re-rental alerts so the bedroom sizes you pick apply to them
+- Fixed map bubbles in the iPhone app that stayed on screen after zooming in, and a bubble with one building now opens it
+- Fixed iPhone app text that showed in English to people using it in Spanish, Korean or Chinese
 - Added sign-in with a passkey on findacrib.com
 - Added browser notifications for lotteries, re-rentals and Your Crib alerts on findacrib.com
 - Added Progressive Management's income-restricted vacancies to re-rentals

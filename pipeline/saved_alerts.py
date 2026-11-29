@@ -346,10 +346,12 @@ def diff_building(rec, prev, cur, s8):
     pr, cr = prev.get("rat"), cur.get("rat")
     if "rat" in prev and isinstance(cr, list) and cr[0] and (not pr or cr[0] > pr[0]) and rat_failed(cr[2]):
         follow = "compliance" in (cr[1] or "").lower()
-        out.append({"kind": "rats", "price": None, "result": cr[2],
-                    "text": f"{'Failed a follow-up' if follow else 'Failed a'} Health Department rat inspection on "
-                            f"{human_date(cr[0])}: {(cr[2] or 'failed').lower()}.",
-                    "url": None})
+        if re.search(r"rat activity", cr[2] or "", re.I):
+            said = (f"The Health Department still found signs of rats on its follow-up, {human_date(cr[0])}."
+                    if follow else f"The Health Department found signs of rats here on {human_date(cr[0])}.")
+        else:
+            said = f"The building failed a Health Department rat {'follow-up' if follow else 'inspection'} on {human_date(cr[0])}."
+        out.append({"kind": "rats", "price": None, "result": cr[2], "text": said, "url": None})
     if prev.get("s") is not None and (prev.get("s") != cur.get("s") or
                                       (prev.get("u") and cur.get("u") and prev["u"] != cur["u"])):
         bits = []

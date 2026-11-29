@@ -43,7 +43,7 @@ def test_no_scripts_left_at_the_repo_root():
 
 
 def test_api_holds_only_the_server_and_its_auth():
-    assert sorted(p.name for p in (ROOT / "api").glob("*.py")) == ["api_server.py", "issue_api_key.py", "passkeys.py"]
+    assert sorted(p.name for p in (ROOT / "api").glob("*.py")) == ["api_server.py", "issue_api_key.py"]
 
 
 def test_every_cron_line_names_a_script_that_exists():

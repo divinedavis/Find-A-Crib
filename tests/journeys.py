@@ -581,11 +581,21 @@ class Runner:
             self.ok(self.alerts_signup_open(page), 'menu Alerts should open the sign-up modal, not the paywall, when signed out', j)
             page.evaluate("document.querySelector('#auth-modal [data-auth=\"close\"]').click()"); time.sleep(0.2)
         else:
-            # Phones (owner, 2026-10-11): Get Alerts on Lotteries is the FIRST chip;
-            # since 2026-11-03 qualify, Lottery agents and Landlords are ☰ rows too,
+            # Phones (owner, 2026-11-29, "the Airbnb style"): All is the FIRST
+            # chip, then Re-rentals, Alerts and Section 8, each with a 3D icon;
+            # since 2026-11-03 qualify, Lottery agents and Landlords are ☰ rows,
             # like Saved and the iPhone app.
             chips = page.evaluate("[...document.querySelectorAll('.chip-row .filter-pill:not([hidden])')].filter(e=>getComputedStyle(e).display!=='none').map(e=>e.textContent.trim())")
-            self.ok(chips and chips[0] == '🔔 Get Alerts on Lotteries', f'Get Alerts on Lotteries should be the first chip on phones: {chips}', j)
+            self.ok(chips and chips[0].endswith('All'), f'All should be the first chip on phones: {chips}', j)
+            self.ok(any(c.endswith('Alerts') for c in chips) and any(c.endswith('Section 8') for c in chips), f'phones offer Alerts and Section 8 chips: {chips}', j)
+            self.ok(page.evaluate("document.getElementById('q').placeholder") == 'Start your search', 'the phone search bar says Start your search', j)
+            # Section 8 turns the voucher filter on, All turns it off.
+            page.evaluate("document.getElementById('pill-s8-m').click()"); time.sleep(0.6)
+            s8 = page.evaluate("({v: document.querySelector('input[name=\"s8\"]:checked').value, chip: document.getElementById('pill-s8-m').classList.contains('on'), all: document.getElementById('pill-all-m').classList.contains('on')})")
+            self.ok(s8['v'] == 'either' and s8['chip'] and not s8['all'], f'Section 8 should switch the voucher filter on: {s8}', j)
+            page.evaluate("document.getElementById('pill-all-m').click()"); time.sleep(0.6)
+            s8 = page.evaluate("({v: document.querySelector('input[name=\"s8\"]:checked').value, chip: document.getElementById('pill-s8-m').classList.contains('on'), all: document.getElementById('pill-all-m').classList.contains('on')})")
+            self.ok(s8['v'] == 'any' and not s8['chip'] and s8['all'], f'All should clear it again: {s8}', j)
             self.ok(not any(w in c for c in chips for w in ('qualify', 'Lottery agents', 'Landlords')), f'qualify, Lottery agents and Landlords belong in ☰: {chips}', j)
             self.ok(not any('Saved' in c or 'iPhone app' in c for c in chips), f'Saved and the iPhone app belong in ☰: {chips}', j)
             self.ok(page.evaluate("document.getElementById('pill-alerts-m').getAttribute('href')").startswith('/alerts/'), 'Alerts chip should link to /alerts/', j)

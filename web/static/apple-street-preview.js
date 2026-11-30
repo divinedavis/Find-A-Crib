@@ -21,7 +21,11 @@
   // died that week (11/17, 11/18) went within 70 ms of a batch of four
   // finishing together, 6-8 previews started in their last 2-3 s.
   const MAX_LOADING = TOUCH ? 1 : 3;
-  const MAX_MOUNTED = TOUCH ? 3 : 12;
+  // Two on a phone since 2026-11-30: three iPhone pages died in November
+  // with one to three previews live (la:mount 1/1 twice, la:ready 1), the
+  // last after starting seven in 30 s while its visitor scrolled. A phone
+  // screen shows about two result cards, so the third was always off screen.
+  const MAX_MOUNTED = TOUCH ? 2 : 12;
   let loading = 0;
   // Circuit breaker (2026-10-13). An iPhone page died after one photo mounted
   // 19 times in 12 s: mount, torn down ~100 ms later as it flapped in and out
@@ -42,7 +46,9 @@
   // it. A touch device starts at most TOUCH_BUDGET previews per window,
   // whichever photos they are; the rest wait for the window to roll.
   // Desktop gets a budget too (2026-11-19, the two Mac Safari deaths above).
-  const TOUCH_BUDGET = TOUCH ? 3 : 8, TOUCH_WINDOW = 10000;
+  // Phones: two starts per 15 s since 2026-11-30 (was three per 10 s, which
+  // let the 11/29 iPhone start seven in 30 s and die on the seventh).
+  const TOUCH_BUDGET = TOUCH ? 2 : 8, TOUCH_WINDOW = TOUCH ? 15000 : 10000;
   // A list tile waits until it has been on screen this long before it starts
   // a preview (2026-11-19). The boot feeds rebuild the list ~0.3 s after the
   // first paint, and a filter being changed rebuilds it on every step: the

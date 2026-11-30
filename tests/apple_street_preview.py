@@ -171,7 +171,7 @@ def main():
      tp.evaluate("""(i)=>{const host=document.getElementById('tiles');host.innerHTML=[0,1].map(k=>'<div class="tile">'+AppleStreetPreview.html({lat:40+(i*2+k)/100,lng:-73,a:'Churn'})+'</div>').join('');AppleStreetPreview.watch(host);}""",i)
      tp.wait_for_timeout(250)
     mounts=tp.evaluate("steps.filter(s=>s.startsWith('la:mount')).length")
-    assert mounts<=3, f'a phone should start at most 3 previews in 10 s, got {mounts}: {tp.evaluate("steps")}'
+    assert mounts<=2, f'a phone should start at most 2 previews in 15 s (2026-11-30), got {mounts}: {tp.evaluate("steps")}'
     assert tp.evaluate("steps.some(s=>s.startsWith('la:budget'))"), tp.evaluate('steps')
     phone.close()
    print(f'PASS {name}: token setup, isolated frames, lazy initialization, concurrency, settle + per-building remounts, cleanup, coverage errors, hostname gating{", phone mount budget" if phone else ""}',flush=True)

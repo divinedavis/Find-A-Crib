@@ -517,8 +517,10 @@ class Runner:
         return False
 
     @staticmethod
-    def sheet_loaded(page, timeout=20000):
-        """The open-data sheet has answered: its body no longer says Loading."""
+    def sheet_loaded(page, timeout=45000):
+        """The open-data sheet has answered: its body no longer says Loading.
+        45 s since 2026-11-30: NYC Open Data took 7-17 s a query that morning
+        and the 20 s wait failed a deploy on a sheet that was still loading."""
         Runner.wait_until(page, "!document.getElementById('viol-sheet').hidden && !/Loading /.test(document.getElementById('viol-body').innerText)", timeout)
 
     @staticmethod

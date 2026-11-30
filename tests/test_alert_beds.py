@@ -99,6 +99,7 @@ class Sweep(unittest.TestCase):
         deltas = {AGENT: {"new": items, "gone": [], "failed": False}}
         with tempfile.TemporaryDirectory() as d, \
                 mock.patch.object(rd, "NEW_FEED", os.path.join(d, "new.json")), \
+                mock.patch.object(rd, "NEW_AGENTS", os.path.join(d, "agents.txt")), \
                 mock.patch.object(rd, "PLACES", os.path.join(d, "places.json")), \
                 mock.patch.object(rd, "place_of", return_value={"hood": "Bedford-Stuyvesant", "boro": "Brooklyn"}), \
                 mock.patch.object(rd, "featured_money", return_value={}):

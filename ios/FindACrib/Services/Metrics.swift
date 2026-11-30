@@ -144,7 +144,7 @@ final class Metrics: NSObject, MXMetricManagerSubscriber {
 /// go nowhere else; the daily payloads keep their perf_metrics event.
 @MainActor
 enum ScreenStates {
-    static let domain = "com.divinedavis.findacrib.screen"
+    nonisolated static let domain = "com.divinedavis.findacrib.screen"
 
     enum Screen: String, CaseIterable {
         case search, results, map, building, records, rerental, lotteries, lottery, casa, activity, profile

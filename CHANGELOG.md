@@ -5,6 +5,11 @@ changed on findacrib.com while that version was current.
 
 ## Unreleased
 
+- Added your saved buildings and the lotteries in your alert boroughs to iPhone search while you're signed in; they leave it when you sign out
+- Added Siri and Shortcuts actions: check whether a New York address is rent stabilized, open a building or a lottery, show your saved searches
+- Added a Shared with You row on My Activity for building links friends send you in Messages
+- Added a search box over your saved buildings in the iPhone app
+
 ## 1.3.9
 
 - Added dark mode to the iPhone app, with Light, Dark or the phone's setting under Profile > Appearance

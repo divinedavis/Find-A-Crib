@@ -22,11 +22,10 @@ enum IntentRouter {
 }
 
 enum RenterIntentError: Error, CustomLocalizedStringResourceConvertible {
-    case noAddress, notAnAddress, buildingGone, lotteryGone
+    case notAnAddress, buildingGone, lotteryGone
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
-        case .noAddress: "Say a New York street address, like 200 West 81st Street."
         case .notAnAddress: "That doesn't look like a street address. Try a house number and a street, like 200 West 81st Street."
         case .buildingGone: "That building isn't on the rent-stabilized register Find A Crib has."
         case .lotteryGone: "That lottery isn't open on Housing Connect any more."
@@ -55,7 +54,8 @@ struct IsRentStabilizedIntent: AppIntent {
         } else if let address {
             said = try await Self.answer(address: address)
         } else {
-            throw RenterIntentError.noAddress
+            // Siri asks for it rather than failing.
+            throw $address.needsValueError("What's the address? Say a New York street address, like 200 West 81st Street.")
         }
         return .result(value: said, dialog: "\(said)")
     }
@@ -73,7 +73,7 @@ struct IsRentStabilizedIntent: AppIntent {
     }
 
     /// What Siri says, from the matches (pure, unit-tested).
-    nonisolated static func words(for hits: [Building], asked: String) -> String {
+    static func words(for hits: [Building], asked: String) -> String {
         switch hits.count {
         case 0:
             return String(localized: "I couldn't find \(asked) on New York's rent-stabilized building register. Check the spelling, or ask the landlord or DHCR for the apartment's rent history.")
@@ -85,7 +85,7 @@ struct IsRentStabilizedIntent: AppIntent {
         }
     }
 
-    nonisolated static func yes(_ b: Building) -> String {
+    static func yes(_ b: Building) -> String {
         String(localized: "Yes. \(b.address) in \(b.neighborhood), \(b.borough) is on New York's rent-stabilized building register, so at least some of its apartments are rent stabilized.")
     }
 }

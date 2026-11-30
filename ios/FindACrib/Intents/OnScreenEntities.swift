@@ -4,13 +4,14 @@ import SwiftUI
 // On-screen entities (iOS 18.4+): the building or lottery page tells Siri and
 // Apple Intelligence which entity it shows, so "is this rent stabilized?" or
 // "open this in Maps" can mean the page on screen. AppIntentsTesting reads
-// these back as view annotations (FindACribIntentUITests).
+// these back as view annotations (FindACribIntentUITests). Ids are checked
+// before they are attached; an invalid one attaches nothing.
 
 struct BuildingOnScreen: ViewModifier {
     let bbl: String
     func body(content: Content) -> some View {
-        if #available(iOS 18.4, *), BBL.isValid(bbl) {
-            content.appEntityIdentifier(EntityIdentifier(for: BuildingEntity.self, identifier: bbl))
+        if #available(iOS 18.4, *) {
+            content.appEntityIdentifier(BBL.isValid(bbl) ? EntityIdentifier(for: BuildingEntity.self, identifier: bbl) : nil)
         } else {
             content
         }
@@ -21,8 +22,8 @@ struct BuildingOnScreen: ViewModifier {
 struct BuildingPlaceOnScreen: ViewModifier {
     let bbl: String
     func body(content: Content) -> some View {
-        if #available(iOS 27.0, *), BBL.isValid(bbl) {
-            content.appEntityIdentifier(EntityIdentifier(for: BuildingPlace.self, identifier: bbl))
+        if #available(iOS 27.0, *) {
+            content.appEntityIdentifier(BBL.isValid(bbl) ? EntityIdentifier(for: BuildingPlace.self, identifier: bbl) : nil)
         } else {
             content
         }
@@ -32,8 +33,8 @@ struct BuildingPlaceOnScreen: ViewModifier {
 struct LotteryOnScreen: ViewModifier {
     let id: Int
     func body(content: Content) -> some View {
-        if #available(iOS 18.4, *), LotteryEntity.isValid(id) {
-            content.appEntityIdentifier(EntityIdentifier(for: LotteryEntity.self, identifier: id))
+        if #available(iOS 18.4, *) {
+            content.appEntityIdentifier(LotteryEntity.isValid(id) ? EntityIdentifier(for: LotteryEntity.self, identifier: id) : nil)
         } else {
             content
         }

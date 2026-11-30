@@ -8,5 +8,11 @@
 	<array>
 		<string>Default</string>
 	</array>
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:findacrib.com</string>
+	</array>
+	<key>com.apple.developer.shared-with-you</key>
+	<true/>
 </dict>
 </plist>

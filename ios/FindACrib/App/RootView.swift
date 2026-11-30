@@ -53,6 +53,10 @@ struct RootView: View {
             if !nav.hideTabBar {
                 ChromeTabBar(selected: $nav.tab)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
+                    // VoiceOver reads the screen first and the tab bar last,
+                    // as with a system tab bar. Drawn last in this ZStack, it
+                    // was read FIRST (XCUIVoiceOverService, 2026-11-30).
+                    .accessibilitySortPriority(-1)
             }
         }
         .animation(.easeInOut(duration: 0.2), value: nav.hideTabBar)

@@ -2,7 +2,8 @@ import XCTest
 
 /// Screenshots of the system surfaces this pass touches, for review: a
 /// Spotlight search showing a saved building, and the Lotteries widget's
-/// configuration. Not a gate: skipped unless the run sets
+/// configuration. In the main UI target (it needs nothing from iOS 27) so it
+/// can run on the ship's iPhone simulator. Not a gate: skipped unless the run sets
 /// TEST_RUNNER_FAC_CAPTURE=1, because SpringBoard's layout is Apple's and
 /// changes between iOS releases. Screens land as attachments in the result
 /// bundle (xcresulttool export attachments).
@@ -12,6 +13,15 @@ final class PreviewCaptureTests: XCTestCase {
     override func setUpWithError() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["FAC_CAPTURE"] == "1", "preview capture only on request")
         continueAfterFailure = true
+    }
+
+    /// To the Home Screen: the home button, then SpringBoard brought forward
+    /// (the iOS 27.1 iPhone Duo simulator ignored the home button alone).
+    private func goHome() {
+        XCUIDevice.shared.press(.home)
+        sleep(1)
+        springboard.activate()
+        sleep(2)
     }
 
     private func shot(_ name: String) {
@@ -27,9 +37,9 @@ final class PreviewCaptureTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["search-button"].waitForExistence(timeout: 30))
         sleep(8)   // indexing is asynchronous
-        XCUIDevice.shared.press(.home)
-        sleep(2)
-        springboard.swipeDown()
+        goHome()
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+            .press(forDuration: 0.05, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75)))
         let field = springboard.searchFields.firstMatch
         guard field.waitForExistence(timeout: 10) else { shot("spotlight-no-field"); throw XCTSkip("no Spotlight field found") }
         field.typeText("172 Union")
@@ -43,10 +53,9 @@ final class PreviewCaptureTests: XCTestCase {
         app.launchArguments = ["--no-launch-prompt", "--no-launch-splash"]
         app.launch()
         XCTAssertTrue(app.buttons["search-button"].waitForExistence(timeout: 30))
-        XCUIDevice.shared.press(.home)
-        sleep(2)
-        // Edit mode, then the widget gallery.
-        springboard.press(forDuration: 1.5)
+        goHome()
+        // Edit mode (a long press on an empty spot), then the widget gallery.
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62)).press(forDuration: 2)
         let edit = springboard.buttons["Edit"]
         if edit.waitForExistence(timeout: 5) { edit.tap() }
         let add = springboard.buttons["Add Widget"]

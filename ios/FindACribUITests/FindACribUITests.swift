@@ -93,6 +93,37 @@ final class FindACribUITests: XCTestCase {
         XCTAssertTrue(apple.label.contains("Apple"))
     }
 
+    /// My Activity › Saved (iOS 27 adoption pass, 2026-11-30): buildings sent
+    /// in Messages sit in a Shared with You shelf (`--shared-demo` stands in,
+    /// the simulator has no Messages history) and open their page; the box
+    /// over the saved list filters it by words. Runs on iOS 26 too: none of
+    /// this needs iOS 27.
+    func testSavedTabShowsSharedWithYouAndFiltersTheList() throws {
+        app.launchArguments += ["--saved-demo", "--shared-demo", "--tab", "activity"]
+        app.launch()
+        let shelf = app.descendants(matching: .any)["shared-with-you-shelf"]
+        XCTAssertTrue(shelf.waitForExistence(timeout: 30), "the Shared with You shelf should show")
+        let cards = app.buttons.matching(identifier: "shared-card")
+        XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 20))
+        XCTAssertEqual(cards.count, 2)
+        let field = app.textFields["saved-search-field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "two saved buildings get a search box")
+        let addresses = app.descendants(matching: .any).matching(identifier: "card-address")
+        XCTAssertEqual(addresses.count, 2)
+        field.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
+        field.typeText("union")
+        let one = NSPredicate(format: "count == 1")
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: one, object: addresses)], timeout: 10), .completed,
+                       "only 172 Union St should be left")
+        XCTAssertTrue(addresses.firstMatch.label.contains("172 Union"), addresses.firstMatch.label)
+        field.typeText("zzz")
+        XCTAssertTrue(app.staticTexts["saved-search-empty"].waitForExistence(timeout: 10))
+        // The shelf's card opens the building's page.
+        cards.firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["detail-hero"].waitForExistence(timeout: 20))
+    }
+
     func testTabsSwitch() throws {
         app.launch()
         XCTAssertTrue(app.buttons["tab-My Activity"].waitForExistence(timeout: 20))

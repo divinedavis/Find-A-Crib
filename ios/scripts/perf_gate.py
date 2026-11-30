@@ -26,6 +26,13 @@ KEEP = 5             # passing ships remembered per metric
 # (2026-10-03: 852 vs a 344 baseline failed while total memory had dropped
 # 320 MB -> 183 MB). Memory must also be this many kB worse to fail.
 MIN_KB_REGRESSION = 5000
+# Hitches (XCTHitchMetric on the results fling, 2026-11-30): a smooth run's
+# baseline is at or near zero, so "1.5x" alone would fail on the first stray
+# dropped frame. A hitch metric must ALSO have grown by more than this: 50 ms
+# of hitch time, 5 ms of hitching per second, or 3 hitches (any other unit).
+# Same floors as Crease's gate.
+HITCH_FLOOR = {"ms": 50.0, "ms per s": 5.0}
+HITCH_FLOOR_DEFAULT = 3.0
 HERE = os.path.dirname(os.path.abspath(__file__))
 BASELINE = os.path.join(HERE, "perf_baseline.json")
 # A rolling baseline alone lets a slow creep through: every ship a little
@@ -48,6 +55,22 @@ def load_ceilings(path=CEILINGS):
 def over_ceiling(m, ceiling):
     """True when a prefers-smaller metric's median is above its fixed ceiling."""
     return ceiling is not None and m["smaller"] and m["median"] > ceiling
+
+
+def regressed(key, m, ref):
+    """True when this run's median is worse than the baseline by more than
+    the tolerance (and, for memory and hitches, by more than their floors)."""
+    if ref is None:
+        return False
+    if not m["smaller"]:
+        return m["median"] < ref * (1 - TOLERANCE)
+    if m["median"] <= ref * (1 + TOLERANCE):
+        return False
+    if m["unit"] == "kB":
+        return m["median"] - ref >= MIN_KB_REGRESSION
+    if "hitch" in key.lower():
+        return m["median"] - ref > HITCH_FLOOR.get(m["unit"], HITCH_FLOOR_DEFAULT)
+    return True
 
 
 def read_metrics(xcresult):
@@ -88,9 +111,7 @@ def main():
             verdict, ref = "new (recorded)", None
         else:
             ref = statistics.median(hist)
-            over = m["median"] > ref * (1 + TOLERANCE) if m["smaller"] else m["median"] < ref * (1 - TOLERANCE)
-            if over and m["smaller"] and m["unit"] == "kB" and m["median"] - ref < MIN_KB_REGRESSION:
-                over = False
+            over = regressed(key, m, ref)
             verdict = f"FAIL (>{int(TOLERANCE * 100)}% worse)" if over else "ok"
             if over:
                 failed.append(key)

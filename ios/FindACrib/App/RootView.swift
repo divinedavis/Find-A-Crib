@@ -56,6 +56,10 @@ struct RootView: View {
             }
         }
         .animation(.easeInOut(duration: 0.2), value: nav.hideTabBar)
+        // MetricKit's per-screen split (iOS 27) and the Spotlight copy of the
+        // person's saved buildings and followed lotteries.
+        .modifier(ScreenStateReporting())
+        .modifier(SpotlightSync())
         // A screen pushed or popped starts with its header and the bar showing.
         .onChange(of: nav.searchPath.count) { _, _ in nav.chromeProgress = 0; nav.tabBarCompact = false }
         // Search no longer leaves the screen when another tab opens, so its
@@ -209,5 +213,63 @@ private struct ChromeTabBar: View {
         PillTabBar(selected: $selected)
             .scaleEffect(nav.tabBarCompact ? PillTabBar.compactScale : 1)
             .padding(.bottom, 6)
+    }
+}
+
+/// Tells MetricKit which screen is on top whenever it changes (ScreenStates).
+private struct ScreenStateReporting: ViewModifier {
+    @Environment(AppNav.self) private var nav
+
+    private var screen: ScreenStates.Screen {
+        let top: Route?
+        switch nav.tab {
+        case .search: top = nav.searchPath.last
+        case .lotteries: top = nav.lotteriesPath.last
+        case .casa: top = nav.casaPath.last
+        case .activity: top = nav.activityPath.last
+        case .profile: top = nav.profilePath.last
+        }
+        return ScreenStates.screen(tab: nav.tab, top: top)
+    }
+
+    func body(content: Content) -> some View {
+        content.onChange(of: screen, initial: true) { _, s in ScreenStates.enter(s) }
+    }
+}
+
+/// Keeps Spotlight holding exactly the signed-in person's saved buildings
+/// and followed lotteries (SpotlightIndex): re-indexed when either changes,
+/// emptied the moment they sign out.
+private struct SpotlightSync: ViewModifier {
+    @Environment(AuthService.self) private var auth
+    @Environment(Activity.self) private var activity
+    @Environment(DataStore.self) private var store
+
+    private var key: String {
+        let feed = LotteryFeed.shared
+        return [String(signedIn), activity.saved.joined(separator: ","), String(store.loaded),
+                String(feed.subscribed), feed.mine.map { "\($0.id)" }.joined(separator: ",")].joined(separator: "|")
+    }
+
+    private var signedIn: Bool {
+        #if DEBUG
+        if CommandLine.arguments.contains("--saved-demo") { return true }
+        #endif
+        return auth.isSignedIn
+    }
+
+    func body(content: Content) -> some View {
+        content.task(id: key) { await sync() }
+    }
+
+    private func sync() async {
+        guard auth.restored || !auth.configured || signedIn else { return }
+        guard signedIn else { SpotlightIndex.update(signedIn: false, saved: [], lotteries: []); return }
+        let all = await BuildingDirectory.nyc()
+        // Followed = the open lotteries in their alert boroughs; someone
+        // without alerts follows none.
+        let feed = LotteryFeed.shared
+        SpotlightIndex.update(signedIn: true, saved: BuildingDirectory.savedBuildings(in: all),
+                              lotteries: feed.subscribed ? feed.mine : [])
     }
 }

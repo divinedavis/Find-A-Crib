@@ -76,6 +76,7 @@ struct LotteryDetailView: View {
         // A container, so the page's id doesn't overwrite its buttons' ids.
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("lottery-page")
+        .modifier(LotteryOnScreen(id: lottery.id))
     }
 
     // MARK: Photo

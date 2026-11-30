@@ -6,6 +6,12 @@ struct MyActivityView: View {
     @Environment(AppNav.self) private var nav
     enum Pane: Hashable { case saved, searches, recent }
     @State private var pane: Pane = .saved
+    /// The search box over the saved list (SavedBuildingFinder).
+    @State private var filter = ""
+    /// What the on-device model picked for the last submitted search; nil =
+    /// the word filter decides.
+    @State private var modelPicked: [Building]?
+    @State private var asking = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -29,18 +35,71 @@ struct MyActivityView: View {
             .background(SE.canvas)
         }
         .background(SE.canvas)
+        .onAppear(perform: takeRequestedPane)
+        .onChange(of: nav.activityPane) { _, _ in takeRequestedPane() }
+        .onChange(of: filter) { _, _ in modelPicked = nil }
+    }
+
+    /// Siri's "show my saved searches" names the list to open.
+    private func takeRequestedPane() {
+        guard let p = nav.activityPane else { return }
+        pane = p
+        nav.activityPane = nil
+    }
+
+    /// Search pressed: the word filter already shows its list; on iOS 27 with
+    /// Apple Intelligence the on-device model gets a turn (SavedBuildingFinder).
+    private func askModel() {
+        let q = filter, saved = savedBuildings
+        guard SavedBuildingFinder.modelAvailable, !q.isEmpty else { return }
+        asking = true
+        Task {
+            let picked = await SavedBuildingFinder.modelMatches(q, saved: saved)
+            if filter == q { modelPicked = picked }
+            asking = false
+        }
+    }
+
+    private var shownSaved: [Building] {
+        modelPicked ?? SavedBuildingFinder.textMatches(filter, in: savedBuildings)
     }
 
     private var savedBuildings: [Building] { activity.saved.compactMap { store.byBBL[$0] } }
     private var recentBuildings: [Building] { activity.recentlyViewed.compactMap { store.byBBL[$0] } }
 
     @ViewBuilder private var savedList: some View {
+        if !SharedLinks.shared.items.isEmpty { SharedWithYouShelf() }
         if savedBuildings.isEmpty {
             empty(String(localized: "No saved buildings yet"), String(localized: "Tap the heart on any building to keep it here."), cta: String(localized: "Start searching"))
         } else {
             Text("\(savedBuildings.count) saved").font(.se(22, .bold)).padding(.horizontal, 16)
-            ForEach(savedBuildings) { BuildingCard(building: $0).padding(.horizontal, 16) }
+            if savedBuildings.count >= 2 { savedSearchField }
+            let shown = shownSaved
+            if shown.isEmpty {
+                Text("None of your saved buildings match.").font(.se(16)).foregroundStyle(SE.ink2)
+                    .padding(.horizontal, 16).accessibilityIdentifier("saved-search-empty")
+            }
+            ForEach(shown) { BuildingCard(building: $0).padding(.horizontal, 16) }
         }
+    }
+
+    private var savedSearchField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass").foregroundStyle(SE.ink3)
+            TextField(String(localized: "Search your saved buildings"), text: $filter)
+                .font(.se(17)).foregroundStyle(SE.ink)
+                .textInputAutocapitalization(.never).autocorrectionDisabled()
+                .submitLabel(.search)
+                .onSubmit(askModel)
+                .accessibilityIdentifier("saved-search-field")
+            if asking { ProgressView().controlSize(.small) }
+            if !filter.isEmpty {
+                Button { filter = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(SE.ink3) }
+                    .buttonStyle(.plain).accessibilityLabel(Text("Clear search"))
+            }
+        }
+        .padding(.horizontal, 12).frame(minHeight: 44)
+        .seCard().padding(.horizontal, 16)
     }
 
     @ViewBuilder private var searchesList: some View {

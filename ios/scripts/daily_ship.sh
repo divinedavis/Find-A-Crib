@@ -29,7 +29,7 @@ if [[ -z "${DAILY_SHIP_AWAKE:-}" ]]; then
 fi
 cd "$(dirname "$0")/.."
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-APP_PATHS=(FindACrib FindACribTests FindACribUITests FindACribWidgets Shared project.yml ExportOptions.plist)
+APP_PATHS=(FindACrib FindACribTests FindACribUITests FindACribIntentUITests FindACribWidgets Shared project.yml ExportOptions.plist)
 DRY=0; [[ "${1:-}" == "--dry-run" ]] && DRY=1
 mkdir -p build.nosync
 

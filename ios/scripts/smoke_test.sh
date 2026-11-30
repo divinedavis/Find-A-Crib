@@ -3,6 +3,9 @@
 # Memory rule: smoke-test a launch before every TestFlight ship.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Xcode 27.1+ (iOS 27 SDK): exports DEVELOPER_DIR, or stops with a clear message.
+# shellcheck disable=SC1091
+source scripts/xcode27.sh
 
 PROJECT="FindACrib.xcodeproj"; SCHEME="FindACrib"; BUNDLE_ID="com.divinedavis.findacrib"
 DERIVED_DATA="build.nosync/smoke"

@@ -60,7 +60,13 @@ final class PerformanceTests: XCTestCase {
         XCTAssertTrue(app.buttons["card-address"].firstMatch.waitForExistence(timeout: 20))
         let opts = XCTMeasureOptions(); opts.iterationCount = 5
         opts.invocationOptions = [.manuallyStop]
-        measure(metrics: [XCTOSSignpostMetric.scrollDecelerationMetric, XCTMemoryMetric(application: app)], options: opts) {
+        var metrics: [XCTMetric] = [XCTOSSignpostMetric.scrollDecelerationMetric, XCTMemoryMetric(application: app)]
+        // Hitches while the list flings (2026-11-30, round two of the iOS 27
+        // plan). XCTHitchMetric is iOS 26+; perf_gate.py judges it with an
+        // absolute floor, so a hitch-free baseline cannot fail on one stray
+        // frame. On the simulator it may record nothing; then the gate skips it.
+        if #available(iOS 26.0, *) { metrics.append(XCTHitchMetric(application: app)) }
+        measure(metrics: metrics, options: opts) {
             app.swipeUp(velocity: .fast)
             stopMeasuring()
             app.swipeDown(velocity: .fast)   // back to the top for the next pass

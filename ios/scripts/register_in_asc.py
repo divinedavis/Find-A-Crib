@@ -43,7 +43,18 @@ BUNDLE_NAME = "Find A Crib"
 # Sign In with Apple is shipped in SignInView, so the identifier needs it or
 # the entitlement will not sign. Google needs nothing from Apple.
 CAPABILITIES = ["APPLE_ID_AUTH",    # native Sign in with Apple (Supabase id-token flow)
-                "PUSH_NOTIFICATIONS"]  # borough alerts on the phone (Services/PushService.swift)
+                "PUSH_NOTIFICATIONS",  # borough alerts on the phone (Services/PushService.swift)
+                # iOS 27 adoption pass (2026-11-30): universal links for the
+                # building pages, and Shared with You (Services/SharedLinks.swift).
+                # Both entitlements are in project.yml; the archive cannot be
+                # signed until these are on the App ID, so run this script once
+                # before the first ship that carries them.
+                # SHARED_WITH_YOU is the capability id Xcode 27.1's portal list
+                # uses (DVTPortalCachedPortalCapabilities.json); if the ASC API
+                # refuses it, tick "Shared with You" on the identifier in the
+                # developer portal instead.
+                "ASSOCIATED_DOMAINS",
+                "SHARED_WITH_YOU"]
 
 
 def load_config() -> dict:

@@ -24,7 +24,7 @@ struct LotteriesClosingSoonIntent: AppIntent {
 
 struct OpenLotteriesIntent: AppIntent {
     static let title: LocalizedStringResource = "Show housing lotteries"
-    static let description = IntentDescription("Open the Lotteries tab in Find A Crib.")
+    static let description = IntentDescription("Open the Lotteries tab in Find A Crib, soonest deadline first.")
     static let openAppWhenRun = true
     @MainActor func perform() async throws -> some IntentResult {
         if let nav = AppNav.current { nav.tab = .lotteries } else { AppNav.launchLink = .lotteries }
@@ -60,10 +60,28 @@ struct FindACribShortcuts: AppShortcutsProvider {
             "Lotteries closing in \(\.$borough) in \(.applicationName)"],
             shortTitle: "Lotteries closing soon", systemImageName: "ticket")
         AppShortcut(intent: OpenLotteriesIntent(), phrases: [
-            "Show lotteries in \(.applicationName)", "Open lotteries in \(.applicationName)"],
+            "Show lotteries in \(.applicationName)", "Open lotteries in \(.applicationName)",
+            "Show lotteries closing soon in \(.applicationName)"],
             shortTitle: "Show lotteries", systemImageName: "list.bullet.rectangle")
         AppShortcut(intent: OpenRenterToolIntent(), phrases: [
             "Open \(\.$tool) in \(.applicationName)", "\(\.$tool) with \(.applicationName)"],
             shortTitle: "Renter tools", systemImageName: "wrench.and.screwdriver")
+        // iOS 27 adoption pass (2026-11-30): RenterIntents.swift.
+        AppShortcut(intent: IsRentStabilizedIntent(), phrases: [
+            "Is a building rent stabilized in \(.applicationName)",
+            "Check if a building is rent stabilized with \(.applicationName)",
+            "Is \(\.$building) rent stabilized in \(.applicationName)"],
+            shortTitle: "Rent stabilized?", systemImageName: "checkmark.seal")
+        AppShortcut(intent: OpenBuildingIntent(), phrases: [
+            "Open \(\.$target) in \(.applicationName)",
+            "Show my saved building in \(.applicationName)"],
+            shortTitle: "Open a building", systemImageName: "building.2")
+        AppShortcut(intent: OpenLotteryIntent(), phrases: [
+            "Open the \(\.$target) lottery in \(.applicationName)"],
+            shortTitle: "Open a lottery", systemImageName: "ticket.fill")
+        AppShortcut(intent: ShowSavedSearchesIntent(), phrases: [
+            "Show my saved searches in \(.applicationName)",
+            "Open my saved searches in \(.applicationName)"],
+            shortTitle: "Saved searches", systemImageName: "bell")
     }
 }

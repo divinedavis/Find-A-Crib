@@ -42,7 +42,7 @@ struct BuildingDetailView: View {
             ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    hero
+                    hero.modifier(BuildingPlaceOnScreen(bbl: b.bbl))
                     if !store.isSyntheticHCR(b) { factsStrip }
 
                     if !store.hcrListings(b).isEmpty { section(store.hcrListings(b).count == 1 ? String(localized: "Lottery / waitlist") : String(localized: "Lotteries & waitlists")) { hcrBlock } }
@@ -176,6 +176,7 @@ struct BuildingDetailView: View {
                             records: RecordsPreview(openViolations: b.h?.violations?.open, openComplaints: b.h?.complaints?.open))
         }
         .onAppear { Perf.mark("detail onAppear"); nav.hideTabBar = true; activity.recordView(b.bbl) }
+        .modifier(BuildingOnScreen(bbl: b.bbl))
         .task(id: b.bbl) { similar = SearchEngine.similar(to: b, store: store) }
         .task(id: b.bbl) {
             legalNearby = []; cafesNearby = []
@@ -194,7 +195,10 @@ struct BuildingDetailView: View {
             a.title = b.address
             a.webpageURL = DeepLink.building(b.bbl).webURL
             a.isEligibleForHandoff = true
-            a.isEligibleForSearch = true
+            // In iPhone search only for a signed-in person, and gone again
+            // when they sign out (SpotlightIndex.clear, 2026-11-30).
+            a.isEligibleForSearch = auth.isSignedIn
+            if #available(iOS 18.2, *) { a.appEntityIdentifier = EntityIdentifier(for: BuildingEntity.self, identifier: b.bbl) }
         }
         .task {
             scene = try? await MKLookAroundSceneRequest(coordinate: b.coordinate).scene

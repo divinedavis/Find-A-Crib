@@ -130,6 +130,8 @@ final class AuthService {
             case .signedOut, .userDeleted:
                 ReviewPrompt.shared.signedIn = false
                 session = nil; hasPlus = false; plusKnown = false; contactsCache = [:]; phoneCache = [:]
+                // Their saved buildings and lotteries leave iPhone search.
+                SpotlightIndex.update(signedIn: false, saved: [], lotteries: [])
                 await PushService.shared.sessionEnded()
                 await CasaWatch.shared.load(token: nil)   // forget this account's alert
             default: break
@@ -195,6 +197,7 @@ final class AuthService {
         await PushService.shared.unregister()
         try? await client.auth.signOut()
         session = nil; hasPlus = false; plusKnown = false
+        SpotlightIndex.update(signedIn: false, saved: [], lotteries: [])
     }
 
     /// App Store 5.1.1(v). delete_account() cascades every user-owned table.
@@ -203,6 +206,7 @@ final class AuthService {
             try await self.client!.rpc("delete_account").execute()
             try? await self.client!.auth.signOut()
             self.session = nil; self.hasPlus = false; self.plusKnown = false
+            SpotlightIndex.update(signedIn: false, saved: [], lotteries: [])
         }
     }
 

@@ -6,6 +6,9 @@
 # ONLY=agent,detail recaptures just those screens.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Xcode 27.1+ (iOS 27 SDK): exports DEVELOPER_DIR, or stops with a clear message.
+# shellcheck disable=SC1091
+source scripts/xcode27.sh
 DEVICE="iPhone 17 Pro Max"; RAW=marketing/raw
 if [[ "${1:-}" == "--ipad" ]]; then DEVICE="iPad Pro 13-inch (M5)"; RAW=marketing/raw-ipad; fi
 SIM="${SIMULATOR_ID:-$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin);print(next(v['udid'] for r in d['devices'].values() for v in r if v['name']==sys.argv[1]))" "$DEVICE")}"

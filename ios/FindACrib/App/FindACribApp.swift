@@ -1,3 +1,4 @@
+import CoreSpotlight
 import SwiftUI
 
 @main
@@ -17,6 +18,36 @@ struct FindACribApp: App {
     }
     @Environment(\.scenePhase) private var scenePhase
     @State private var wasBackgrounded = false
+
+    /// Siri / Spotlight / Shared with You read the live store and saved list
+    /// through BuildingDirectory; tests seed a known saved list first.
+    private func wireIntents() {
+        #if DEBUG
+        if CommandLine.arguments.contains("--saved-demo") {
+            var q = SearchQuery(); q.mode = .stabilized; q.locations = [.borough("Bk")]
+            activity.seedForTesting(saved: SharedLinks.demoBBLs, search: SavedSearch(name: "Brooklyn stabilized", query: q, resultCount: 0))
+        }
+        #endif
+        BuildingDirectory.register(store: store, activity: activity)
+        SharedLinks.shared.start()
+    }
+
+    /// The link the app was opened with: a URL or notification first, else
+    /// what Siri or a Spotlight result asked for before there was a window.
+    private func openLaunchLinks() async {
+        let fromIntent = AppNav.launchLink
+        AppNav.launchLink = nil
+        if let p = nav.pending { nav.pending = nil; p.open(nav: nav, store: store) }
+        else if let fromIntent { await fromIntent.openFromIntent(nav: nav, store: store) }
+    }
+
+    /// A tapped iOS 17 Spotlight item ("building:<bbl>", "lottery:<id>").
+    /// iOS 18+ items are app entities and open through OpenBuildingIntent.
+    private func openSpotlightItem(_ a: NSUserActivity) {
+        guard let id = a.userInfo?[CSSearchableItemActivityIdentifier] as? String,
+              let link = SpotlightIndex.link(forItem: id) else { return }
+        if store.buildings.isEmpty { AppNav.launchLink = link } else { Task { await link.openFromIntent(nav: nav, store: store) } }
+    }
 
     /// Opens a deep link now, or once the buildings have loaded.
     private func route(_ link: DeepLink) {
@@ -50,6 +81,7 @@ struct FindACribApp: App {
                     // used to start only after it. The splash still holds for
                     // restore (ebaf270d); the data no longer waits behind it.
                     async let loaded: Void = store.load()
+                    wireIntents()
                     await auth.restore()
                     auth.activity = activity
                     plus.auth = auth; auth.plus = plus
@@ -66,8 +98,7 @@ struct FindACribApp: App {
                     Perf.startWatchdog()
                     LaunchArgs.apply(to: nav, store: store)
                     AppNav.current = nav
-                    if let l = AppNav.launchLink { AppNav.launchLink = nil; nav.pending = nav.pending ?? l }
-                    if let p = nav.pending { nav.pending = nil; p.open(nav: nav, store: store) }
+                    await openLaunchLinks()
                     ReviewPrompt.shared.applyLaunchArguments()
                     PushService.shared.applyLaunchArguments()
                     // Keep the push token current when permission already
@@ -115,6 +146,7 @@ struct FindACribApp: App {
                     if let u = a.webpageURL, let link = DeepLink(u) { route(link) }
                 }
                 .onContinueUserActivity(ActivityType.lotteries) { _ in route(.lotteries) }
+                .onContinueUserActivity(CSSearchableItemActionType) { a in openSpotlightItem(a) }
                 .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { a in
                     if let u = a.webpageURL, let link = DeepLink(u) { route(link) }
                 }
@@ -204,6 +236,9 @@ final class AppNav {
     var openTool: HomeTool?
     /// The Broker fee check, opened on Profile (findacrib://broker-fee).
     var openBrokerFee = false
+    /// My Activity opens on this list (Siri's "show my saved searches"),
+    /// then forgets it.
+    var activityPane: MyActivityView.Pane?
     /// The live navigator, for App Intents (Siri) that open the app.
     static weak var current: AppNav?
     /// A link that arrived before the buildings loaded: opened after.

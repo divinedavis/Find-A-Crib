@@ -5,6 +5,9 @@
 # iPad (see "running every test" below).
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Xcode 27.1+ (iOS 27 SDK): exports DEVELOPER_DIR, or stops with a clear message.
+# shellcheck disable=SC1091
+source scripts/xcode27.sh
 # A ship started by hand had nothing keeping this Mac awake (it idle-sleeps on
 # battery after a minute); the nightly jobs already run under caffeinate.
 # Ends with this script; a closed lid still sleeps the Mac (2026-11-09).
@@ -67,6 +70,9 @@ for want in "MXMetricManager.shared.add" "didReceive(_ payloads: \[MXMetricPaylo
   grep -rq "$want" FindACrib/Services/Metrics.swift || { echo "error: Metrics.swift lost: $want" >&2; exit 1; }
 done
 grep -rq "Metrics.shared.start()" FindACrib/App || { echo "error: Metrics.shared.start() is no longer called at launch" >&2; exit 1; }
+# MetricKit by screen (iOS 27 StateReporter, 2026-11-30): reported and listened to.
+grep -q "ScreenStates.start()" FindACrib/Services/Metrics.swift && grep -rq "ScreenStates.enter" FindACrib/App \
+  || { echo "error: MetricKit's per-screen state reporting (ScreenStates) is no longer wired" >&2; exit 1; }
 
 # Every ship runs the FULL suite — unit tests and every XCUITest journey — on
 # an iPhone AND on an iPad (owner, 2026-09-22: "make sure the ipad goes through
@@ -162,6 +168,18 @@ if [[ "${SHIP_UNIT_ONLY:-0}" != "1" && ${#QUARANTINE_IDS[@]} -gt 0 ]]; then
   stage "quarantined tests (not blocking): ${QUARANTINE_IDS[*]}"
   SHUTDOWN_AFTER=1 SIMULATOR_ID="$IPHONE_SIM" ./scripts/run_tests.sh "${QUARANTINE_IDS[@]}" \
     || echo "warning: a quarantined test failed (not blocking): see build.nosync/test-$IPHONE_SIM.log"
+fi
+# Siri / Shortcuts / Spotlight intents and the VoiceOver test, on their own
+# iOS 27.1 simulator (iOS 27 adoption pass, 2026-11-30): AppIntentsTesting
+# cannot load on the iOS 26 simulators above. Builds its own copy for that
+# runtime. SHIP_SKIP_INTENTS=1 skips it in an emergency; say why.
+if [[ "${SHIP_UNIT_ONLY:-0}" != "1" ]]; then
+  if [[ "${SHIP_SKIP_INTENTS:-0}" == "1" ]]; then
+    stage "SHIP_SKIP_INTENTS: Siri intent tests NOT run"
+  else
+    stage "Siri intents + VoiceOver on iOS ${FAC_INTENTS_IOS:-27.1}"
+    SIMULATOR_ID="$IPHONE_SIM" ./scripts/run_tests.sh intents
+  fi
 fi
 stage "Xcode Organizer: what real phones reported for recent builds"
 "${PY:-$HOME/.venvs/spendcap/bin/python}" scripts/organizer_report.py || echo "warning: Organizer report unavailable (App Store Connect API)"

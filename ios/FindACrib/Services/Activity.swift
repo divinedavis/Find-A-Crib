@@ -84,4 +84,14 @@ final class Activity {
     }
 
     func clearRecents() { recentlyViewed = []; recentSearches = []; persist() }
+
+    #if DEBUG
+    /// `--saved-demo` (UI and intent tests, screenshots): a known saved list
+    /// and one saved search, since the simulator has no account to sync from.
+    func seedForTesting(saved bbls: [String], search: SavedSearch) {
+        saved = bbls
+        if !savedSearches.contains(where: { $0.name == search.name }) { savedSearches.insert(search, at: 0) }
+        persist()
+    }
+    #endif
 }

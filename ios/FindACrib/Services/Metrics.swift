@@ -1,5 +1,9 @@
 import Foundation
 import MetricKit
+import os
+#if canImport(StateReporting)
+import StateReporting
+#endif
 
 /// Real-device launch and hang numbers from MetricKit (2026-10-02).
 ///
@@ -12,7 +16,10 @@ import MetricKit
 final class Metrics: NSObject, MXMetricManagerSubscriber {
     static let shared = Metrics()
 
-    func start() { MXMetricManager.shared.add(self) }
+    @MainActor func start() {
+        MXMetricManager.shared.add(self)
+        if #available(iOS 27.0, *) { ScreenStates.start() }
+    }
 
     func didReceive(_ payloads: [MXMetricPayload]) {
         for p in payloads {
@@ -123,5 +130,78 @@ final class Metrics: NSObject, MXMetricManagerSubscriber {
         let e = h.bucketEnumerator
         while let b = e.nextObject() as? MXHistogramBucket<UnitDuration> { n += b.bucketCount }
         return n
+    }
+}
+
+/// Which screen the renter is on, reported to MetricKit's state reporting
+/// (iOS 27, 2026-11-30), so the daily metrics arrive split by app state:
+/// hangs and hitches on the map are told apart from those on a building page
+/// or the Lotteries list. Same as Crease's ScreenStates.
+///
+/// Labels are fixed screen names only, never a building, an address or a
+/// search. The reports are written to the phone's log ("metrics" category,
+/// `log stream --predicate 'subsystem == "com.divinedavis.findacrib"'`) and
+/// go nowhere else; the daily payloads keep their perf_metrics event.
+@MainActor
+enum ScreenStates {
+    static let domain = "com.divinedavis.findacrib.screen"
+
+    enum Screen: String, CaseIterable {
+        case search, results, map, building, records, rerental, lotteries, lottery, casa, activity, profile
+    }
+
+    /// The screen on top for this tab and its navigation stack (pure, unit-tested).
+    nonisolated static func screen(tab: Tab, top: Route?) -> Screen {
+        switch top {
+        case .results?: return .results
+        case .map?: return .map
+        case .building?: return .building
+        case .hpdRecords?: return .records
+        case .rerental?: return .rerental
+        case .lottery?: return .lottery
+        case nil:
+            switch tab {
+            case .search: return .search
+            case .lotteries: return .lotteries
+            case .casa: return .casa
+            case .activity: return .activity
+            case .profile: return .profile
+            }
+        }
+    }
+
+    private static var last: Screen?
+
+    static func enter(_ screen: Screen) {
+        guard screen != last else { return }
+        last = screen
+        if #available(iOS 27.0, *) { Reporter.shared.report(screen.rawValue) }
+    }
+
+    @available(iOS 27.0, *)
+    static func start() { Reporter.shared.listen() }
+
+    @available(iOS 27.0, *)
+    private final class Reporter {
+        static let shared = Reporter()
+        private let reporter = StateReporter<Never, Never>.reporter(for: ScreenStates.domain)
+        private let manager = MetricManager(enabledStateReportingDomains: [StateReportingDomain(rawValue: ScreenStates.domain)])
+        private var listening: Task<Void, Never>?
+        private let log = Logger(subsystem: "com.divinedavis.findacrib", category: "metrics")
+
+        func report(_ label: String) { reporter.reportTransition(to: label) }
+
+        func listen() {
+            guard listening == nil else { return }
+            let manager = manager, log = log
+            listening = Task.detached(priority: .utility) {
+                let encoder = JSONEncoder()
+                encoder.userInfo[MetricReport.encodingFormatKey] = MetricReport.EncodingFormat.byStateReportingDomain
+                for await report in manager.metricReports {
+                    let json = (try? encoder.encode(report)).map { String(decoding: $0, as: UTF8.self) } ?? "unencodable"
+                    log.notice("metrics by screen: \(json, privacy: .public)")
+                }
+            }
+        }
     }
 }

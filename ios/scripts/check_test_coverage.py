@@ -24,6 +24,12 @@ import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 APP, FEATURES, UI = "FindACrib", "FindACrib/Features", "FindACribUITests"
+# The iOS 27 test target (AppIntentsTesting + VoiceOver, 2026-11-30): its
+# identifiers count as coverage too, and every intent / entity / enum it names
+# by string must still be declared in the app (AppIntentsTesting looks types up
+# by name at run time, so a rename fails only on the iOS 27 simulator).
+INTENT_UI = "FindACribIntentUITests"
+INTENT_NAME = re.compile(r'\.(?:intents|entities|enums)\["([A-Za-z_][A-Za-z0-9_]*)"\]')
 
 # \( ... ) interpolation first (it may hold quotes of its own), then any escape.
 LITERAL = re.compile(r'"((?:\\\((?:[^()]|\([^()]*\))*\)|\\.|[^"\\])*)"')
@@ -48,7 +54,7 @@ def main():
     app_lits = {s for f in app_files for s in literals(f) if s}
 
     refs, live_refs = set(), set()
-    for f in glob.glob(f"{UI}/*.swift"):
+    for f in glob.glob(f"{UI}/*.swift") + glob.glob(f"{INTENT_UI}/*.swift"):
         with open(f, encoding="utf-8") as fh:
             for line in fh:
                 for m in SUBSCRIPT.finditer(line):
@@ -80,6 +86,20 @@ def main():
 
     print(f"test coverage: {len(os.listdir(FEATURES))} feature folders, {len(refs)} identifiers queried by UI tests")
     ok = True
+    declared = set()
+    for f in app_files:
+        with open(f, encoding="utf-8") as fh:
+            declared |= set(re.findall(r"\b(?:struct|enum|class)\s+([A-Za-z_][A-Za-z0-9_]*)", fh.read()))
+    named = set()
+    for f in glob.glob(f"{INTENT_UI}/*.swift"):
+        with open(f, encoding="utf-8") as fh:
+            named |= set(INTENT_NAME.findall(fh.read()))
+    missing = sorted(named - declared)
+    if missing:
+        ok = False
+        print("STALE intent tests (they name App Intents types the app no longer declares):")
+        for n in missing:
+            print(f"  - {n}")
     if uncovered:
         ok = False
         print("UNCOVERED features (add a UI test that queries one of their accessibilityIdentifiers):")

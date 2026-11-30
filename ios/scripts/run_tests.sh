@@ -3,10 +3,74 @@
 # sim fails XCUITest preflight with "Busy" (reference_ios_sim_busy_preflight).
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Xcode 27.1+ (iOS 27 SDK): exports DEVELOPER_DIR, or stops with a clear message.
+# shellcheck disable=SC1091
+source scripts/xcode27.sh
 # One build at a time on this Mac: a session's own test run waits its turn;
 # under ship.sh the lock is already held (scripts/build_lock.sh).
 source scripts/build_lock.sh
 build_lock_take "Find A Crib run_tests.sh $*"
+
+# `run_tests.sh intents`: the Siri / Shortcuts / Spotlight intents
+# (AppIntentsTesting) and the VoiceOver test, FindACribIntentUITests, on their
+# own iOS 27.1 simulator (iOS 27 adoption pass, 2026-11-30). AppIntentsTesting
+# cannot load on iOS 26, so these never run on the ship's iPhone/iPad
+# simulators, and the main UI target must never link it. One simulator at a
+# time on this 16 GB Mac: the main one is shut first, this one after, pass or
+# fail. FAC_INTENTS_IOS picks the runtime (default 27.1); a missing runtime or
+# zero tests run fails the stage.
+if [[ "${1:-}" == "intents" ]]; then
+  want="${FAC_INTENTS_IOS:-27.1}"
+  runtime=$(xcrun simctl list runtimes -j | python3 -c "import json,sys
+want=sys.argv[1]
+r=[x['identifier'] for x in json.load(sys.stdin)['runtimes'] if x.get('platform','iOS')=='iOS' and x.get('isAvailable') and x['version'].startswith(want)]
+print(r[0] if r else '')" "$want")
+  [[ -n "$runtime" ]] || { echo "intents: FAILED — no iOS $want simulator runtime installed (Xcode > Settings > Components)" >&2; exit 1; }
+  name="FAC Intents iOS $want"
+  sim27=$(xcrun simctl list devices available -j | python3 -c "import json,sys
+rt,name=sys.argv[1],sys.argv[2]
+print(next(iter([v['udid'] for v in json.load(sys.stdin)['devices'].get(rt,[]) if v['name']==name]),''))" "$runtime" "$name")
+  if [[ -z "$sim27" ]]; then
+    # The iPhone 17 Pro when the runtime takes it, else its first iPhone: the
+    # iOS 27.1 runtime offered only the iPhone Duo (Crease, 2026-11-30).
+    devtype=$(xcrun simctl list runtimes -j | python3 -c "import json,sys
+rt=sys.argv[1]
+types=[d['identifier'] for r in json.load(sys.stdin)['runtimes'] if r['identifier']==rt for d in r.get('supportedDeviceTypes',[]) if d.get('productFamily','iPhone')=='iPhone']
+pro=[t for t in types if t.endswith('iPhone-17-Pro')]
+print((pro or types or [''])[0])" "$runtime")
+    [[ -n "$devtype" ]] || { echo "intents: FAILED — the iOS $want runtime offers no iPhone simulator" >&2; exit 1; }
+    sim27=$(xcrun simctl create "$name" "$devtype" "$runtime") || { echo "intents: FAILED — could not create the iOS $want simulator" >&2; exit 1; }
+  fi
+  # Shut Find A Crib's own simulators (and the caller's) before booting this one.
+  for other in ${SIMULATOR_ID:-} $(xcrun simctl list devices booted -j | python3 -c "import json,sys
+print(' '.join(v['udid'] for r in json.load(sys.stdin)['devices'].values() for v in r if v['name'].startswith('FAC ') and not v['name'].startswith('FAC Intents')))"); do
+    xcrun simctl shutdown "$other" 2>/dev/null || true
+  done
+  xcrun simctl boot "$sim27" 2>/dev/null || true
+  xcrun simctl bootstatus "$sim27" -b >/dev/null 2>&1 || true
+  xcrun simctl uninstall "$sim27" com.divinedavis.findacrib 2>/dev/null || true
+  mkdir -p build.nosync
+  LOG="build.nosync/intents.log"
+  source scripts/build_flags.sh
+  set +e
+  xcodebuild test -project FindACrib.xcodeproj -scheme FindACribIntents \
+    -destination "platform=iOS Simulator,id=$sim27" -derivedDataPath build.nosync/intents -jobs 4 \
+    "${FAST_FLAGS[@]}" -retry-tests-on-failure -test-iterations 2 \
+    -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 600 \
+    > "$LOG.raw" 2>&1
+  status=$?
+  set -e
+  xcrun simctl shutdown "$sim27" 2>/dev/null || true
+  grep -E "Test Case|error:|\*\* TEST" "$LOG.raw" > "$LOG" || true
+  tail -30 "$LOG"
+  [[ $status -eq 0 ]] || { echo "intents: FAILED (log $LOG.raw)" >&2; grep -E "error:|' failed \(" "$LOG" | head -40 >&2 || true; exit 1; }
+  # xcodebuild passes with zero tests run; make the stage prove it ran.
+  passed=$(grep -cE "Test Case .*' passed \(" "$LOG" || true)
+  [[ "$passed" -gt 0 ]] || { echo "intents: FAILED — zero intent tests ran" >&2; exit 1; }
+  grep -q "VoiceOverUITests" "$LOG" || { echo "intents: FAILED — the VoiceOver test did not run" >&2; exit 1; }
+  echo "intents: $passed test(s) passed on iOS $want ($name)"
+  exit 0
+fi
 SIMULATOR_ID="${SIMULATOR_ID:-$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin);print(next(iter([dev['udid'] for r in d['devices'].values() for dev in r if dev.get('state')=='Booted' and 'iPhone' in dev.get('name','')] + [dev['udid'] for r in d['devices'].values() for dev in r if 'iPhone' in dev.get('name','') and dev.get('isAvailable')]), ''))")}"
 xcrun simctl boot "$SIMULATOR_ID" 2>/dev/null || true
 xcrun simctl bootstatus "$SIMULATOR_ID" -b >/dev/null 2>&1 || true
@@ -55,7 +119,8 @@ source scripts/build_flags.sh
 if [[ -n "${XCTESTRUN:-}" ]]; then
   ACTION=(-xctestrun "$XCTESTRUN" test-without-building)
 else
-  ACTION=(-project FindACrib.xcodeproj -scheme FindACrib -derivedDataPath build.nosync/tests "${FAST_FLAGS[@]}" test)
+  # -jobs 4: at most four compiles at once on this 16 GB Mac (RAM rule).
+  ACTION=(-project FindACrib.xcodeproj -scheme FindACrib -derivedDataPath build.nosync/tests -jobs "${FAC_JOBS:-4}" "${FAST_FLAGS[@]}" test)
 fi
 set +e
 xcodebuild -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \

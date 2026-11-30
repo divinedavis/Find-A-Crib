@@ -160,6 +160,14 @@ final class LotteryFeed {
         await loadLotteries()
     }
 
+    /// The whole public feed, read once if nothing has loaded yet: Siri or
+    /// Spotlight can start the app in the background, where the launch's
+    /// refresh never ran (iOS 27 adoption pass, 2026-11-30).
+    func allLoaded() async -> [Lottery] {
+        if all.isEmpty { await loadLotteries() }
+        return all
+    }
+
     func loadLotteries() async {
         loading = true; defer { loading = false }
         // Both files at once; NJ's result lands whatever Housing Connect does.

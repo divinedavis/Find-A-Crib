@@ -1,0 +1,16 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["CG89RY4W6R.com.divinedavis.findacrib"],
+        "components": [
+          { "/": "/building/*", "comment": "A building's own page, what the app's Share button sends" },
+          { "/": "/", "#": "d=*", "comment": "The NYC map with a building open" },
+          { "/": "/la/", "#": "d=*", "comment": "Los Angeles map with a building open" },
+          { "/": "/sf/", "#": "d=*", "comment": "San Francisco map with a building open" },
+          { "/": "/dc/", "#": "d=*", "comment": "Washington DC map with a building open" }
+        ]
+      }
+    ]
+  }
+}

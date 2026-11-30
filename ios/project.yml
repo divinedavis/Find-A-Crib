@@ -141,6 +141,17 @@ targets:
         # "no valid aps-environment entitlement", 2026-09-18). Xcode swaps
         # development for production on an App Store / TestFlight export.
         aps-environment: development
+        # Universal links for findacrib.com building pages (iOS 27 adoption
+        # pass, 2026-11-30): Shared with You only hands the app links its
+        # associated domains claim. Needs ASSOCIATED_DOMAINS on the App ID
+        # (scripts/register_in_asc.py) and web/.well-known/apple-app-site-
+        # association live on findacrib.com; until that file is deployed the
+        # links keep opening in Safari, exactly as today.
+        com.apple.developer.associated-domains:
+          - applinks:findacrib.com
+        # Shared with You (Services/SharedLinks.swift): SHARED_WITH_YOU on the
+        # App ID, same script.
+        com.apple.developer.shared-with-you: true
 
   # Home/Lock Screen widget (2026-10-13): lotteries closing soon. Reads the
   # public feed itself, so no App Group is needed between it and the app.
@@ -192,6 +203,26 @@ targets:
     dependencies:
       - target: FindACrib
 
+  # Siri / Shortcuts / Spotlight intents through Apple's AppIntentsTesting,
+  # plus the XCUIVoiceOverService test (iOS 27 adoption pass, 2026-11-30). A
+  # target of its own, run only on an iOS 27 simulator by
+  # `scripts/run_tests.sh intents`: a test bundle that links AppIntentsTesting
+  # cannot even load on iOS 26 (Velo Maps' first iOS 27 ship), so the main UI
+  # target above must never link it.
+  FindACribIntentUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "27.0"
+    sources:
+      - path: FindACribIntentUITests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.divinedavis.findacrib.intentuitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: FindACrib
+    dependencies:
+      - target: FindACrib
+
 schemes:
   FindACrib:
     build:
@@ -214,3 +245,14 @@ schemes:
       storeKitConfiguration: Plus.storekit
     archive:
       config: Release
+  # The iOS 27 test target alone (scripts/run_tests.sh intents).
+  FindACribIntents:
+    build:
+      targets:
+        FindACrib: all
+        FindACribIntentUITests: [test]
+    test:
+      targets:
+        - FindACribIntentUITests
+      gatherCoverageData: false
+      preferredScreenCaptureFormat: screenshots

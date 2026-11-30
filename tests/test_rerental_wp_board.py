@@ -124,12 +124,19 @@ def test_posted_and_board_change_reach_rerental_new_json():
         deltas = {RESIDE: {"new": [{"key": "k1", "label": "1 A St", "url": "https://residenewyork.com/property/1/",
                                     "posted": "2026-11-05"},
                                    {"key": "k2", "label": "2 B St", "url": None, "board_change": True}]}}
+        agents_file = os.path.join(tmp, "agents.txt")
         with mock.patch.object(rd, "NEW_FEED", new_feed), mock.patch.object(rd, "PLACES", places), \
+                mock.patch.object(rd, "NEW_AGENTS", agents_file), \
                 mock.patch.object(rd, "load_places", return_value={}), \
                 mock.patch.object(rd, "place_of", return_value=None), \
                 mock.patch.object(rd, "featured_money", return_value={}):
             rd.record_new(deltas, {RESIDE: {"url": "https://residenewyork.com/property-status/open-market/"}},
                           "2026-11-13")
+            # The intraday run refreshes these agents' tiles (2026-11-30).
+            assert open(agents_file).read() == RESIDE + "\n"
+            rd.record_new(deltas, {RESIDE: {"url": "https://residenewyork.com/property-status/open-market/"}},
+                          "2026-11-13")
+            assert open(agents_file).read() == "", "nothing new the second time: no tiles to refresh"
         rows = {r["key"]: r for r in json.load(open(new_feed))["items"]}
     assert rows["k1"]["posted"] == "2026-11-05" and "board_change" not in rows["k1"]
     assert rows["k2"]["board_change"] is True and "posted" not in rows["k2"]

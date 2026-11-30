@@ -1362,6 +1362,10 @@ def main():
     # rerental_daily.py --out: write straight into the docroot instead.
     ap.add_argument("--out", help="write into this docroot directly (droplet-side)")
     ap.add_argument("--only", help="scan one agent (substring match)")
+    # With --only: refresh that agent's tiles and keep everyone else's from
+    # the published featured.json (the intraday runs, 2026-11-30). An agent
+    # whose sweep fails keeps its old tiles rather than losing them.
+    ap.add_argument("--merge", action="store_true", help="with --only: keep the other agents' tiles")
     # No cap by default: every listing the agents post goes out (owner,
     # 2026-10-28). The 60 cap had been cutting ~30 a day, HDC's 25 down to 10.
     ap.add_argument("--limit", type=int, default=None, help="max tiles to publish")
@@ -1398,12 +1402,24 @@ def main():
         for k in [k for k in r if k.startswith("_")]:
             r.pop(k)                       # _card, _amounts, _key: never published
     kept_img = save_images(records, args.apply)
+    if args.merge:
+        if not args.only:
+            print("--merge needs --only"); return 2
+        rerental_address.tidy(records)          # the new ones; the kept ones were tidied when written
+        swept = {n for n in pages if args.only.lower() in n.lower()}
+        failed = {n for n in swept if n in errors and not any(r["agent"] == n for r in records)}
+        try:
+            old = json.load(open(os.path.join(args.out, "featured.json") if args.out else OUT)).get("listings") or []
+        except (OSError, ValueError):
+            old = []
+        records = records + [r for r in old if r.get("agent") not in swept or r.get("agent") in failed]
     records = rank(records)[:args.limit]
     dropped_img = prune_images(records, args.apply)
     # One card format: "Arris Grand · Brooklyn" / "445 Grand Avenue, Brooklyn,
     # NY 11238" (owner, 2026-10-22). After every step above that matches on
     # the agent's own address text, which stays in address_src.
-    rerental_address.tidy(records)
+    if not args.merge:
+        rerental_address.tidy(records)
 
     today = datetime.date.today().isoformat()
     data = {"generated": today,

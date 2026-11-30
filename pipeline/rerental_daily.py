@@ -546,6 +546,11 @@ def update_site(results, today, outdir=None):
 
 
 NEW_FEED = os.path.join(HERE, "rerental_new.json")
+# The agents this run added to NEW_FEED, one per line (empty when none).
+# rerental_daily.sh refreshes just their tiles on the intraday runs, so an
+# alert's listing is on the app's list when the alert lands (owner,
+# 2026-11-30: "touch the address ... it should take me to the listing on our app").
+NEW_AGENTS = os.path.join(HERE, "rerental_new_agents.txt")
 NEW_FEED_DAYS = 45
 
 
@@ -652,6 +657,7 @@ def record_new(deltas, results, today, fresh=None):
                and not ((money.get((name, it["key"])) or {}).get("beds") or it.get("beds"))}
     fresh = fresh(lacking) if (fresh and lacking) else {}
     added = 0
+    new_agents = set()
     for name, d in deltas.items():
         for it in d.get("new") or []:
             if (name, it["key"]) in have:
@@ -678,6 +684,7 @@ def record_new(deltas, results, today, fresh=None):
                           **({"board_change": True} if it.get("board_change") else {}),
                           "seen": today, "seen_at": datetime.datetime.now(
                               datetime.timezone.utc).isoformat(timespec="seconds")})
+            new_agents.add(name)
             added += 1
     try:
         json.dump(places, open(PLACES, "w"), indent=1, ensure_ascii=False)
@@ -686,6 +693,11 @@ def record_new(deltas, results, today, fresh=None):
     tmp = NEW_FEED + ".tmp"
     json.dump({"updated": today, "items": items}, open(tmp, "w"), indent=1, ensure_ascii=False)
     os.replace(tmp, NEW_FEED)
+    try:
+        with open(NEW_AGENTS, "w") as f:
+            f.write("".join(n + "\n" for n in sorted(new_agents)))
+    except OSError:
+        pass
     if added:
         print(f"  {added} new listing{'s' if added != 1 else ''} queued for borough alerts")
 

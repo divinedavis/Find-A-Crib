@@ -127,3 +127,4 @@ comp_recipients*.txt
 
 # intermediate fetched by scrape_hcr.heal_chain() (droplet-side)
 hcr_chain.auto.pem
+rerental_new_agents.txt

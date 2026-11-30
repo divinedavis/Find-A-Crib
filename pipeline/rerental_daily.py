@@ -409,13 +409,9 @@ def wp_items(name, meta, own=None):
     return items, stated
 
 
-# Boards read over the WordPress REST API instead of a browser (see
-# rerental_feeds.wp_board). Kept here, not in data/rerental_pages.json, because
-# the droplet's sweep rewrites that file all day and the two would collide.
-WP_BOARDS = {
-    "Reside New York LLC": {"site": "https://residenewyork.com", "taxonomy": "property-status",
-                            "term": "open-market", "post_type": "property"},
-}
+# Boards read over the WordPress REST API instead of a browser: the list
+# lives in rerental_feeds since 2026-11-30, where the featured tiles read it too.
+from rerental_feeds import WP_BOARDS  # noqa: E402
 
 
 def sweep_wp(pages, own):

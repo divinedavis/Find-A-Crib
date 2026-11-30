@@ -49,6 +49,7 @@ if os.path.basename(HERE) == "pipeline":  # in the repo, data and growth/ live o
     HERE = os.path.dirname(HERE)
 # Tracked data files live in data/ in the repo (flat copies keep them beside the script).
 DATA = os.path.join(HERE, "data") if os.path.basename(os.path.dirname(os.path.abspath(__file__))) == "pipeline" else HERE
+from rerental_feeds import WP_BOARDS  # noqa: E402  (boards read over REST)
 RERENTALS = os.path.join(DATA, "rerental_pages.json")
 OUT = os.path.join(HERE, "featured.json")
 IMGDIR = os.path.join(HERE, "featured", "img")
@@ -647,7 +648,7 @@ def sweep(pages, only=None):
                 continue
             if meta.get("waitlist") or meta.get("sale_only"):
                 continue          # a wait list (or a co-op sale) has no apartment to rent
-            if meta.get("feed"):
+            if meta.get("feed") or name in WP_BOARDS:
                 continue          # JSON sources: rerental_feeds, see feed_sweep()
             page = ctx.new_page()
             try:
@@ -750,9 +751,18 @@ def feed_sweep(pages, only=None):
     import rerental_feeds
     out, errors = [], {}
     for name, meta in pages.items():
-        if not meta.get("feed") or meta.get("waitlist"):
-            continue
         if only and only.lower() not in name.lower():
+            continue
+        if name in WP_BOARDS and not meta.get("waitlist"):
+            # WordPress boards (Reside) over REST, as the alerts read them.
+            try:
+                out.extend(rerental_feeds.wp_records(name, WP_BOARDS[name], meta.get("url") or WP_BOARDS[name]["site"]))
+            except rerental_feeds.FeedError as e:
+                errors[name] = str(e)
+            except Exception as e:  # noqa: BLE001 — one source must not cost the others
+                errors[name] = f"{type(e).__name__}: {str(e)[:70]}"
+            continue
+        if not meta.get("feed") or meta.get("waitlist"):
             continue
         recs, err = rerental_feeds.feed_records(name, meta)
         if err:
@@ -1363,7 +1373,7 @@ def main():
 
     pages = json.load(open(RERENTALS))["pages"]
     fed, feed_errors = feed_sweep(pages, args.only)
-    if any(not m.get("feed") and not m.get("waitlist") and
+    if any(not m.get("feed") and n not in WP_BOARDS and not m.get("waitlist") and
            (not args.only or args.only.lower() in n.lower()) for n, m in pages.items()):
         records, errors = sweep(pages, args.only)
     else:

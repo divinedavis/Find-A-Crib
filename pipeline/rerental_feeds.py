@@ -31,6 +31,7 @@ app, html.escape in the mailers) — nothing in this module builds markup.
 """
 import html
 import json
+import os
 import re
 import sys
 import urllib.error
@@ -437,6 +438,128 @@ def wp_board(site, taxonomy, term, post_type="property", fetch=None, per_page=WP
                     "posted": _wp_date(r.get("date")), "modified": _wp_date(r.get("modified"))})
     if not out:
         raise FeedError(f"{host}: board is empty over REST")
+    return out
+
+
+# Boards read over the WordPress REST API (moved here from rerental_daily
+# 2026-11-30 so the featured tiles read them too). Kept out of
+# data/rerental_pages.json because the droplet's sweep rewrites that file all
+# day and the two would collide.
+WP_BOARDS = {
+    "Reside New York LLC": {"site": "https://residenewyork.com", "taxonomy": "property-status",
+                            "term": "open-market", "post_type": "property"},
+}
+# "146 Linden Blvd Apartment – Unit 7A", "28-08 38th Avenue Apartment – OM",
+# "1601 DeKalb – 3 Bedrooms", "2189 Arthur Ave Apt – 1A": the street is what
+# comes before " Apartment", " Apt", " Unit(s)" or a spaced dash.
+WP_STREET_END = re.compile(r"\s+(?:apartment|apt\.?)\b|,?\s+units?\b|\s+[-\u2013\u2014]\s+", re.I)
+# Lines about extras, not the apartment's rent: Reside prints the pool
+# ($750 a season) and amenity fees above the rent table.
+WP_NOT_RENT = re.compile(r"amenit|\bpool\b|\bfees?\b|deposit|parking|storage|\bpets?\b", re.I)
+NYC_BOROS = {"manhattan": "Manhattan", "brooklyn": "Brooklyn", "queens": "Queens", "bronx": "Bronx",
+             "the bronx": "Bronx", "staten island": "Staten Island"}
+
+
+def wp_geo(street):
+    """(zip, borough) for a street from NYC GeoSearch, cached with the
+    re-rental address cache; (None, None) when it does not know."""
+    import rerental_address as ra
+    cache = ra._cache()
+    res = ra.lookup(street, None, cache)
+    try:
+        os.makedirs(os.path.dirname(ra.ZIP_CACHE), exist_ok=True)
+        json.dump(cache, open(ra.ZIP_CACHE, "w"))
+    except OSError:
+        pass
+    return res
+
+
+def wp_records(name, board, page_url, fetch=None, per_page=WP_PER_PAGE, geo=wp_geo):
+    """featured_rerentals records for one WordPress board (owner, 2026-11-30:
+    a Reside re-rental emailed as an alert was missing from the app's list,
+    because the tiles rendered Reside's board in a browser and got nothing,
+    while the alerts read it over REST). One request for the listings with
+    their text, one each for their cities, neighbourhoods and photos. Each
+    listing becomes a card parse_card() reads like any rendered board's, so
+    rent, income, beds and borough come out the same way."""
+    import featured_rerentals as fr
+    fetch = fetch or fetch_json
+    parts = urllib.parse.urlsplit(board["site"])
+    if parts.scheme != "https" or not parts.hostname:
+        raise FeedError(f"wp site must be https: {board['site']!r}")
+    host = parts.hostname
+    base = f"https://{host}/wp-json/wp/v2"
+    q = urllib.parse.urlencode
+    tax, post_type = board["taxonomy"], board.get("post_type", "property")
+    terms = fetch(f"{base}/{urllib.parse.quote(tax)}?" + q({"slug": board["term"], "_fields": "id,slug"}))
+    ids = [t.get("id") for t in terms if isinstance(t, dict) and isinstance(t.get("id"), int)] \
+        if isinstance(terms, list) else []
+    if not ids:
+        raise FeedError(f"{host}: no {tax} term {board['term']!r}")
+    rows = fetch(f"{base}/{urllib.parse.quote(post_type)}?" + q({
+        tax: ids[0], "per_page": max(1, min(int(per_page), 100)), "orderby": "modified", "order": "desc",
+        "status": "publish", "_fields": "date,link,title,status,content,featured_media,property-city,neighborhood"}))
+    if not isinstance(rows, list):
+        raise FeedError(f"{host}: {post_type} list is not a list")
+    rows = [r for r in rows[:per_page] if isinstance(r, dict) and r.get("status", "publish") == "publish"]
+
+    def names(taxonomy, key):
+        want = sorted({i for r in rows for i in (r.get(key) or []) if isinstance(i, int)})
+        if not want:
+            return {}
+        try:
+            got = fetch(f"{base}/{urllib.parse.quote(taxonomy)}?" + q({"include": ",".join(map(str, want)),
+                                                                       "per_page": 100, "_fields": "id,name"}))
+        except Exception:  # noqa: BLE001 — names only help; the listing stands without them
+            return {}
+        return {t["id"]: text(html.unescape(str(t.get("name") or "")), 40)
+                for t in got or [] if isinstance(t, dict) and isinstance(t.get("id"), int)}
+    cities, hoods = names("property-city", "property-city"), names("neighborhood", "neighborhood")
+    photos = {}
+    media = sorted({r.get("featured_media") for r in rows if isinstance(r.get("featured_media"), int) and r.get("featured_media") > 0})
+    if media:
+        try:
+            got = fetch(f"{base}/media?" + q({"include": ",".join(map(str, media)), "per_page": 100,
+                                              "_fields": "id,source_url,media_details"}))
+        except Exception:  # noqa: BLE001
+            got = []
+        for m in got or []:
+            if not isinstance(m, dict):
+                continue
+            src = str(m.get("source_url") or "")
+            sp = urllib.parse.urlsplit(src)
+            if sp.scheme == "https" and sp.hostname == host:      # their own uploads only
+                photos[m.get("id")] = (src, int((m.get("media_details") or {}).get("width") or 0))
+    out = []
+    for r in rows:
+        title = text(html.unescape(str((r.get("title") or {}).get("rendered") or "")), WP_TITLE_MAX)
+        link = str(r.get("link") or "")
+        lp = urllib.parse.urlsplit(link)
+        if lp.scheme != "https" or lp.hostname != host:
+            link = None
+        street = WP_STREET_END.split(title, maxsplit=1)[0].strip(" -\u2013,")
+        if not title or not re.match(r"\d", street):
+            continue
+        city = next((cities[i] for i in r.get("property-city") or [] if i in cities), "")
+        hood = next((hoods[i] for i in r.get("neighborhood") or [] if i in hoods), "")
+        # Reside files some listings under a neighbourhood as the "city"
+        # ("2 Blue Slip", Greenpoint): look the borough up when it isn't one.
+        boro, zipcode = NYC_BOROS.get(city.lower()), None
+        if not boro and geo:
+            zipcode, boro = geo(street)
+        place = ", ".join(x for x in (boro or city, f"NY {zipcode}" if zipcode else "NY") if x)
+        body = [re.sub(r"\b(\d)\s*BDRS?\b", r"\1 bedroom", l, flags=re.I)
+                for l in html_lines(str((r.get("content") or {}).get("rendered") or "")) if not WP_NOT_RENT.search(l)]
+        lines = [f"{street}, {place}"] + [title] + ([f"Neighborhood: {hood}"] if hood else []) + body
+        img = photos.get(r.get("featured_media")) or (None, 0)
+        rec = fr.parse_card({"lines": lines[:40], "href": link, "img": img[0], "imgW": img[1],
+                             "heading": title, "addr": lines[0]}, name, page_url)
+        if not rec:
+            continue
+        unit = re.search(r"\b(?:unit|apt\.?)\s*[-\u2013]?\s*(\d[\w-]*|[A-Z]?\d[\w-]*)\b", title, re.I)
+        rec["title"] = f"Unit {unit.group(1)}" if unit else rec.get("title") or ""
+        rec["_key"] = f"wp {host} {link or title}"
+        out.append(rec)
     return out
 
 

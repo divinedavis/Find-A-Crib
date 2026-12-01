@@ -39,7 +39,13 @@ struct RerentalDetailView: View {
                         Label("Check carefully: \(fl.why)", systemImage: "exclamationmark.triangle.fill")
                             .font(.se(15, .semibold)).foregroundStyle(SE.warnInk).padding(.top, 10)
                     }
-                    if !whoCanApply.isEmpty { whoCanApplySection.padding(.top, 22) }
+                    if !whoCanApply.isEmpty {
+                        // By household size, the size remembered (owner, 2026-12-01).
+                        section("Who can apply") {
+                            WhoCanApplyCard(rows: rows, income: qualify.income, qualifyHousehold: qualify.household)
+                        }
+                        .padding(.top, 22)
+                    }
                     if let deal = listing.deal { section("Move-in deal") { DealBox(listing: listing, deal: deal) }.padding(.top, 22) }
                     if let how = table?.how_to_apply, !how.isEmpty { howToApply(how).padding(.top, 22) }
                     Text("From \(listing.agent)'s listing. Check the details with them before you apply.")
@@ -346,29 +352,6 @@ struct RerentalDetailView: View {
             if !out.contains(b) { out.append(b) }
         }
         return out
-    }
-
-    private var whoCanApplySection: some View {
-        section("Who can apply") {
-            VStack(spacing: 0) {
-                ForEach(Array(whoCanApply.enumerated()), id: \.offset) { i, b in
-                    if i > 0 { Divider() }
-                    HStack(alignment: .firstTextBaseline) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(b.who).font(.se(16)).foregroundStyle(SE.ink)
-                            if let d = b.detail { Text(d).font(.se(13)).foregroundStyle(SE.ink3) }
-                        }
-                        Spacer(minLength: 8)
-                        Text(b.income).font(.se(16, .semibold)).foregroundStyle(SE.ink).lineLimit(1).minimumScaleFactor(0.8)
-                    }
-                    .padding(.vertical, 12)
-                    .accessibilityElement(children: .combine)
-                }
-            }
-            .padding(.horizontal, 16)
-            .background(SE.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .accessibilityIdentifier("rerental-page-who")
-        }
     }
 
     private func howToApply(_ text: String) -> some View {

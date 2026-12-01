@@ -1073,6 +1073,29 @@ final class AlertPushTests: XCTestCase {
         XCTAssertFalse(AlertPushSheet.offersRealtime(plusKnown: false, hasPlus: false, storeEntitled: true), "StoreKit subscriber")
     }
 
+    /// Who can apply by household size (owner, 2026-12-01): 240 Willoughby's
+    /// 19 rows become one line per apartment for the size picked.
+    func testWhoCanApplyByHouseholdSize() {
+        func r(_ b: Int, _ rent: Int, _ n: Int, _ lo: Int, _ hi: Int) -> Qualify.Row {
+            Qualify.Row(beds: b, rent: rent, household_size_min: n, household_size_max: n, income_min: lo, income_max: hi)
+        }
+        let rows = [r(0, 2990, 1, 107383, 154440), r(0, 2990, 2, 107383, 176410),
+                    r(1, 3595, 1, 128880, 154440), r(1, 3595, 2, 128880, 176410), r(1, 3595, 3, 128880, 198510),
+                    r(2, 4376, 2, 157578, 176410), r(2, 4376, 5, 157578, 238160)]
+        XCTAssertEqual(WhoCanApply.sizes(rows), [1, 2, 3, 5])
+        XCTAssertEqual(WhoCanApply.lines(rows, for: 1).map(\.rent), [2990, 3595], "1 person: the studio and the 1-bed")
+        XCTAssertEqual(WhoCanApply.lines(rows, for: 2).map(\.rent), [2990, 3595, 4376])
+        XCTAssertEqual(WhoCanApply.note(rows, for: 1), "2-bedrooms start at 2 people.")
+        XCTAssertEqual(WhoCanApply.fit(WhoCanApply.lines(rows, for: 1)[0], income: 150_000), .fits)
+        XCTAssertEqual(WhoCanApply.fit(WhoCanApply.lines(rows, for: 1)[1], income: 120_000), .earnMore)
+        XCTAssertEqual(WhoCanApply.fit(WhoCanApply.lines(rows, for: 1)[0], income: 160_000), .overLimit)
+        XCTAssertNil(WhoCanApply.fit(WhoCanApply.lines(rows, for: 1)[0], income: nil), "no income: no verdict")
+        // The last size picked wins, then their qualify household, then the smallest.
+        XCTAssertEqual(WhoCanApply.start(sizes: [1, 2, 3], saved: 3, qualifyHousehold: 2), 3)
+        XCTAssertEqual(WhoCanApply.start(sizes: [1, 2, 3], saved: 0, qualifyHousehold: 2), 2)
+        XCTAssertEqual(WhoCanApply.start(sizes: [2, 3], saved: 1, qualifyHousehold: nil), 2, "a size this listing doesn't take falls back")
+    }
+
     /// The alerts sign-up (Search and Lotteries banners, Results pill) waits
     /// until we know alerts are off (owner, 2026-12-01: it flashed on every
     /// cold start for subscribers, because `subscribed` starts false).

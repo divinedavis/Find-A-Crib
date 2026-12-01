@@ -2589,6 +2589,28 @@ final class ReviewPromptUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["push-sheet-title"].exists, "the alert screen should close")
     }
 
+    /// Who can apply by household size remembers the size picked (owner,
+    /// 2026-12-01): pick 3, leave the app, come back to a listing: still 3.
+    func testWhoCanApplyRemembersTheHouseholdSize() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--route", "rerental:240 willoughby"]
+        app.launch()
+        XCTAssertTrue(app.descendants(matching: .any)["rerental-page"].firstMatch.waitForExistence(timeout: 30))
+        let three = app.buttons["who-size-3"]
+        for _ in 0..<5 where !three.isHittable { app.swipeUp() }
+        guard three.exists else { throw XCTSkip("this listing's table names no 3-person household today") }
+        three.tap()
+        XCTAssertTrue(three.isSelected, "the size tapped is the one shown")
+        XCTAssertGreaterThan(app.descendants(matching: .any).matching(identifier: "who-line").count, 0)
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.descendants(matching: .any)["rerental-page"].firstMatch.waitForExistence(timeout: 30))
+        let again = app.buttons["who-size-3"]
+        for _ in 0..<5 where !again.isHittable { app.swipeUp() }
+        XCTAssertTrue(again.isSelected, "the household size should be remembered from the last pick")
+        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "who-can-apply"; shot.lifetime = .keepAlways; add(shot)
+    }
+
     func testProfileHasARateLink() throws {
         let app = XCUIApplication()
         app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--tab", "profile"]

@@ -1,7 +1,7 @@
 {
-"updated": 1795961103,
-"updated_iso": "2026-11-29T14:05:03+00:00",
-"count": 54,
+"updated": 1796123103,
+"updated_iso": "2026-12-01T11:05:03+00:00",
+"count": 53,
 "listings": [
 {
 "id": "a0Ycs000028W6CjEAK",
@@ -60,36 +60,6 @@
 "bbl": null,
 "lat": 40.60203,
 "lng": -73.75223
-}
-]
-},
-{
-"id": "a0Ycs00001gK9MbEAK",
-"name": "Utica Crescent",
-"kind": "Waitlist",
-"status": "Open",
-"ptype": "Rental",
-"boro": "Bk",
-"county": "Kings (Brooklyn)",
-"min_income": 25500,
-"max_income": 150400,
-"due": "11/30/2026",
-"fee": null,
-"phone": "(718) 740-0416",
-"url": "https://housingsearch.hcr.ny.gov/housing/s/waitlist/a0Ycs00001gK9MbEAK/detail",
-"info": "For more information please contact Shinda Management Corportion, 221-10 Jamaica Avenue, 3rd Floor, Queens Village, NY 11428",
-"desc": "Utica Crescent is accepting immediate applications for 2 studio and 1 one-bedroom mobility impaired units, and 1 studio, 2 one-bedroom, and 2 two-bedroom units for hearing/visually impaired units. Accessible units are adapted and dedicated units for residents with mobility and sensory disabilities. Applications are also being accepted for future vacancies. Utica Crescent is a 100% affordable housi",
-"image": "https://housingsearch.hcr.ny.gov/housing/file-asset/069cs00001B5w7rAAB?oid=00D8y0000008f2F",
-"senior": false,
-"accessible": false,
-"approx": false,
-"buildings": [
-{
-"street": "548 Utica Avenue",
-"zip": "11203",
-"bbl": null,
-"lat": 40.65984,
-"lng": -73.93184
 }
 ]
 },

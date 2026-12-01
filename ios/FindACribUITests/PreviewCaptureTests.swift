@@ -24,6 +24,12 @@ final class PreviewCaptureTests: XCTestCase {
         sleep(2)
     }
 
+    /// Anything on SpringBoard whose label contains `text`, the last hittable one.
+    private func labelled(_ text: String) -> XCUIElement? {
+        springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", text))
+            .allElementsBoundByIndex.last { $0.exists && $0.isHittable }
+    }
+
     private func shot(_ name: String) {
         let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         a.name = name; a.lifetime = .keepAlways
@@ -40,9 +46,16 @@ final class PreviewCaptureTests: XCTestCase {
         goHome()
         springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
             .press(forDuration: 0.05, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75)))
+        sleep(2)
+        // First use shows a keyboard tip over the results.
+        labelled("Continue")?.tap()
+        // Dismissing the tip drops the field's focus: tap the bar (just above
+        // the keyboard, iOS 26.5) and type once the keyboard is back.
         let field = springboard.searchFields.firstMatch
-        guard field.waitForExistence(timeout: 10) else { shot("spotlight-no-field"); throw XCTSkip("no Spotlight field found") }
-        field.typeText("172 Union")
+        if field.waitForExistence(timeout: 3) { field.tap() }
+        else { springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.61)).tap() }
+        guard springboard.keyboards.firstMatch.waitForExistence(timeout: 5) else { shot("spotlight-no-keyboard"); throw XCTSkip("no keyboard for Spotlight") }
+        springboard.typeText("172 Union")
         sleep(4)
         shot("spotlight-172-union")
     }
@@ -69,18 +82,17 @@ final class PreviewCaptureTests: XCTestCase {
         if entry.waitForExistence(timeout: 5) { entry.tap() } else { springboard.staticTexts["Find A Crib"].firstMatch.tap() }
         sleep(2)
         shot("widget-gallery-find-a-crib")
-        let addWidget = springboard.buttons["Add Widget"]
-        guard addWidget.waitForExistence(timeout: 5) else { throw XCTSkip("could not add the widget") }
+        guard let addWidget = labelled("Add Widget") else { throw XCTSkip("could not add the widget") }
         addWidget.tap()
         sleep(2)
         let done = springboard.buttons["Done"]
         if done.waitForExistence(timeout: 3) { done.tap() }
         sleep(2)
-        let widget = springboard.otherElements.matching(NSPredicate(format: "label CONTAINS 'Find A Crib' OR label CONTAINS 'Lotteries'")).firstMatch
-        guard widget.waitForExistence(timeout: 5) else { shot("widget-placed"); throw XCTSkip("placed widget not found") }
+        shot("widget-placed")
+        guard let widget = labelled("lotteries") ?? labelled("Find A Crib") else { throw XCTSkip("placed widget not found") }
         widget.press(forDuration: 1.5)
-        let editWidget = springboard.buttons["Edit Widget"]
-        guard editWidget.waitForExistence(timeout: 5) else { shot("widget-menu"); throw XCTSkip("Edit Widget not offered") }
+        sleep(1)
+        guard let editWidget = labelled("Edit Widget") else { shot("widget-menu"); throw XCTSkip("Edit Widget not offered") }
         editWidget.tap()
         sleep(2)
         shot("widget-configuration-borough")

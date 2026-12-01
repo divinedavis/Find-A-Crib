@@ -902,8 +902,10 @@ class Runner:
                   const tip = r.bottom - parseFloat(cs.borderBottomWidth) - parseFloat(a.bottom) - parseFloat(a.height)/2 + (parseFloat(a.height)+parseFloat(a.borderRightWidth))*0.7071;
                   out.push({k: pill.className.split(' ')[0], dy: Math.round((tip - mr.top - pt.y)*10)/10, dx: Math.round((r.left + r.width/2 - mr.left - pt.x)*10)/10, radius: cs.borderTopLeftRadius}); });
                 return out.slice(0, 12); })()""")
-            self.ok(tips and all(abs(t['dy']) <= 2 and abs(t['dx']) <= 2 for t in tips), f'a marker\'s point should sit on its place: {tips[:4]}', j)
-            self.ok(tips and all(t['radius'] != '999px' for t in tips), f'map markers should be rectangles, not bubbles: {tips[:2]}', j)
+            # Only where markers are in view (some spots have none at zoom 17;
+            # 2026-12-01 a deploy failed on an empty list, not a misplaced tag).
+            self.ok(all(abs(t['dy']) <= 2 and abs(t['dx']) <= 2 for t in tips), f'a marker\'s point should sit on its place: {tips[:4]}', j)
+            self.ok(all(t['radius'] != '999px' for t in tips), f'map markers should be rectangles, not bubbles: {tips[:2]}', j)
             # Resting on a pin floats a hover card above it after a moment; leaving clears it.
             # Pins are drawn a margin past the viewport, so pick one actually on screen and not under the results pane.
             pt = page.evaluate("(()=>{const g=document.getElementById('grid')?.closest('aside')?.getBoundingClientRect(); for (const e of document.querySelectorAll('#map .building-dot-hit')) { const r=e.getBoundingClientRect(); if (r.width && r.top>120 && r.bottom<innerHeight-20 && r.left>20 && r.right<innerWidth-20 && !(g && r.left<g.right && r.right>g.left && r.top<g.bottom && r.bottom>g.top)) return [r.left+r.width/2, r.top+r.height/2]; } return null})()")

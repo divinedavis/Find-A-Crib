@@ -137,8 +137,9 @@ struct LotteriesView: View {
             RealtimeUpsell(source: "lotteries", onDismiss: { rtDismissed = true }) { showRealtimePlus = true }
                 .padding(.horizontal, 16)
                 .sheet(isPresented: $showRealtimePlus) { PaywallView(source: "realtime") }
-        } else if !feed.subscribed {
-            // The slim banner (owner, 2026-11-29), also under Search.
+        } else if feed.offersAlertsSignup {
+            // The slim banner (owner, 2026-11-29), also under Search. Only
+            // once we know alerts are off (2026-12-01: no cold-start flash).
             AlertsBanner(buttonID: "lotteries-signup") { promptSignup() }
                 .padding(.horizontal, 16)
                 .accessibilityElement(children: .contain).accessibilityIdentifier("lotteries-alerts-banner")

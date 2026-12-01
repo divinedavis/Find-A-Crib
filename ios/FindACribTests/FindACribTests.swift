@@ -1071,6 +1071,16 @@ final class AlertPushTests: XCTestCase {
         XCTAssertFalse(AlertPushSheet.offersRealtime(plusKnown: false, hasPlus: false, storeEntitled: true), "StoreKit subscriber")
     }
 
+    /// The alerts sign-up (Search and Lotteries banners, Results pill) waits
+    /// until we know alerts are off (owner, 2026-12-01: it flashed on every
+    /// cold start for subscribers, because `subscribed` starts false).
+    func testAlertsSignupOnlyOnceKnownOff() {
+        XCTAssertFalse(LotteryFeed.offersSignup(checked: false, subscribed: false, statusUnknown: false), "not known yet: nothing")
+        XCTAssertTrue(LotteryFeed.offersSignup(checked: true, subscribed: false, statusUnknown: false))
+        XCTAssertFalse(LotteryFeed.offersSignup(checked: true, subscribed: true, statusUnknown: false))
+        XCTAssertFalse(LotteryFeed.offersSignup(checked: true, subscribed: false, statusUnknown: true), "couldn't tell: no box beats a wrong one")
+    }
+
     /// An alert's address opens the re-rental in the app (owner, 2026-11-30):
     /// the same link first, else the same street, and the unit when the
     /// building has several on the list.

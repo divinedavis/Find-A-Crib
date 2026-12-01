@@ -27,7 +27,8 @@ class AlertsBanner(unittest.TestCase):
         self.assertIn('AlertsBanner(buttonID: "search-lottery-alerts")', search)
         self.assertNotIn('Text("Sign up for lottery alerts")', search, "the old link is gone")
         # Only where alerts exist and are off: New York, not yet subscribed.
-        self.assertIn("if store.city.isNYC && !LotteryFeed.shared.subscribed {", search)
+        # Only once alerts are KNOWN off (2026-12-01: no cold-start flash).
+        self.assertIn("if store.city.isNYC && LotteryFeed.shared.offersAlertsSignup {", search)
         # Search: first thing under the header, above City (owner, 2026-11-29).
         self.assertLess(search.index('AlertsBanner(buttonID: "search-lottery-alerts")'),
                         search.index('SEFieldLabel(text: String(localized: "City"))'))

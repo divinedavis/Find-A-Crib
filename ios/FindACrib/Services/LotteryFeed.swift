@@ -81,6 +81,15 @@ final class LotteryFeed {
     /// (owner, 2026-10-12: the tab spun forever after a 429) or a wrong
     /// "Turn on alerts".
     private(set) var statusUnknown = false
+    /// Offer to turn alerts on (the Search and Lotteries banners, the Results
+    /// pill) only once we KNOW they are off (owner, 2026-12-01: "the sign up
+    /// button appears initially in the search view when the app first
+    /// loads"). `subscribed` starts false, so a cold start showed the banner
+    /// to every subscriber until their prefs came back, then pulled it away.
+    var offersAlertsSignup: Bool { Self.offersSignup(checked: checked, subscribed: subscribed, statusUnknown: statusUnknown) }
+    nonisolated static func offersSignup(checked: Bool, subscribed: Bool, statusUnknown: Bool) -> Bool {
+        checked && !subscribed && !statusUnknown
+    }
     /// Borough codes from the signup: M, Bk, Q, Bx, SI.
     private(set) var boroughs: [String] = []
     /// What the signup alerts on ("lottery", "rerental", "voucher"); empty
@@ -125,6 +134,13 @@ final class LotteryFeed {
     func refresh() async {
         // Before the launch restore, the stored token may be expired: an
         // answer now would be a wrong "not subscribed". Wait for it.
+        // The last answer this phone had for the stored account, at once and
+        // even before the restore: the banners settle on the first frame
+        // instead of after the prefs round trip (2026-12-01). The server's
+        // answer below replaces it.
+        if !demo, !checked, let uid = auth?.session?.user.id.uuidString, let c = Self.remembered(uid: uid) {
+            subscribed = c.subscribed; boroughs = c.boroughs; statusUnknown = false; checked = true
+        }
         if !demo, let auth, !auth.restored { return }
         if demo {
             subscribed = true; boroughs = ["Bx", "Bk", "M", "Q", "SI"]; kinds = []; income = 70_000; checked = true

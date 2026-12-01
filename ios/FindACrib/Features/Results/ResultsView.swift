@@ -277,7 +277,7 @@ struct ResultsView: View {
                 // or DC the button could only promise something nothing feeds.
                 // Gone once alerts are set up (owner, 2026-10-12), and Map then
                 // sits alone in the middle — the HStack centres what is left.
-                if store.city.isNYC && !LotteryFeed.shared.subscribed {
+                if store.city.isNYC && LotteryFeed.shared.offersAlertsSignup {
                     // "Lottery Alerts" (owner, 2026-10-12); signed out it opens the
                     // alerts sign-in sheet, which lists what alerts get them.
                     FloatingPill(title: String(localized: "Lottery Alerts"), icon: "bell.badge.fill", fill: SE.navy, ink: .white) {

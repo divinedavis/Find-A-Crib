@@ -48,7 +48,7 @@ struct SearchHomeView: View {
                         // "Sign up for lottery alerts" link under Search since
                         // 2026-10-14. New York only (every alert feed is NY), and
                         // gone once alerts are on — same rule as the Results pill.
-                        if store.city.isNYC && !LotteryFeed.shared.subscribed {
+                        if store.city.isNYC && LotteryFeed.shared.offersAlertsSignup {
                             AlertsBanner(buttonID: "search-lottery-alerts") {
                                 Analytics.shared.track("alerts_open", ["signed_in": auth.isSignedIn, "src": "search"])
                                 if auth.isSignedIn { showAlerts = true } else { showAlertsSignIn = true }

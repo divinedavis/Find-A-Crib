@@ -1449,6 +1449,23 @@ final class FindACribUITests: XCTestCase {
         XCTAssertEqual(text.midX, apply.midX, accuracy: 12, "the calendar button sits centred under Apply")
     }
 
+    /// A subscriber's cold start never shows the alerts sign-up on Search,
+    /// not even for a moment (owner, 2026-12-01: "the sign up button appears
+    /// initially in the search view when the app first loads"). Watched from
+    /// the first frame for five seconds.
+    func testColdStartNeverFlashesAlertsSignupForASubscriber() throws {
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--lotteries-demo"]
+        app.launch()
+        let banner = app.buttons["search-lottery-alerts"]
+        let until = Date().addingTimeInterval(5)
+        var seen = false
+        while Date() < until && !seen { seen = banner.exists }
+        XCTAssertFalse(seen, "the alerts sign-up flashed on Search during a subscriber's cold start")
+        XCTAssertTrue(app.buttons["city-field"].waitForExistence(timeout: 15), "Search did not load")
+        XCTAssertFalse(banner.exists, "a subscriber should not see the alerts sign-up on Search")
+    }
+
     /// A paying member with alerts on (--plus-demo + --lotteries-demo): the
     /// Lotteries tab shows no alerts box at all (owner, 2026-10-13) — no
     /// Turn on, no upsell, no manage card. Edit boroughs stays in the header,

@@ -116,6 +116,7 @@ struct FindACribApp: App {
                 }
                 .onContinueUserActivity(ActivityType.lotteries) { _ in route(.lotteries) }
                 .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { a in
+                    if let u = a.webpageURL { AlertClick.report(u) }
                     if let u = a.webpageURL, let link = DeepLink(u) { route(link) }
                 }
                 // The app follows the phone's Light / Dark setting unless one

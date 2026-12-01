@@ -187,6 +187,17 @@ MONEY = ("rent", "income_min", "income_max")
 READER = f"{cf.HAIKU}/cents+filldown"
 
 
+EMPTY_HOW = re.compile(r"\s*(please\s+)?(click|tap)\s+(here|the link|below)\s+to\s+apply[.!]?\s*", re.I)
+
+
+def drop_empty_how(out):
+    """"Click here to apply." says nothing the Apply button doesn't (Reside's
+    pages, 2026-12-01): no How to apply rather than that."""
+    if EMPTY_HOW.fullmatch(out.get("how_to_apply") or ""):
+        out["how_to_apply"] = None
+    return out
+
+
 def whole_dollars(out):
     for u in out.get("units") or []:
         for k in MONEY:
@@ -253,6 +264,7 @@ def read_one(listing):
         out["units"] = keep
         if out.get("deadline") and cf.ungrounded(out["deadline"], nums):
             out["deadline"] = None
+    drop_empty_how(out)
     fill_down_rent(whole_dollars(out))
     out["verified"] = verified
     out["read_at"] = datetime.date.today().isoformat()
@@ -336,6 +348,8 @@ def main():
     # One row per household size where a flyer's "1–3 people" row tops out
     # at the largest household's limit (ami_limits.py, 2026-11-29).
     print(f"flyer_reader: {ami_limits.split_table(table)} listings split by household size (HPD {ami_limits.YEAR} limits)")
+    for entry in table.values():            # cached readings too
+        drop_empty_how(entry)
     if not a.dry_run:
         path = os.path.join(a.docroot, "featured_units.json")
         with open(path + ".tmp", "w") as f:

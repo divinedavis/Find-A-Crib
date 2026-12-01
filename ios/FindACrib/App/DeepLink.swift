@@ -29,8 +29,9 @@ enum DeepLink: Equatable {
     /// Your Crib scrolled to the NYPD reports (the crime alert, 2026-11-06).
     case casaCrime
     case brokerFee
-    /// A re-rental, named by its agent link (FeaturedListing.href).
-    case rerental(String)
+    /// A re-rental, named by its agent link (FeaturedListing.href); `address`
+    /// (an alert email's `a`) finds it when the list files it under another link.
+    case rerental(String, address: String? = nil)
 
     static let webBase = URL(string: "https://findacrib.com/")!
 
@@ -48,7 +49,8 @@ enum DeepLink: Equatable {
             let frag = url.fragment ?? ""
             let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
             if let rr = query.first(where: { $0.name == "rr" })?.value, Self.isAgentLink(rr) {
-                self = .rerental(rr); return
+                let a = query.first(where: { $0.name == "a" })?.value.map { String($0.prefix(160)) }
+                self = .rerental(rr, address: (a?.isEmpty ?? true) ? nil : a); return
             }
             if url.path.hasPrefix("/casa") || query.contains(where: { $0.name == "casa" }) {
                 let crime = frag == "crime-list" || query.contains { $0.name == "src" && $0.value == "casa_crime" }
@@ -100,7 +102,7 @@ enum DeepLink: Equatable {
         case .brokerFee: URL(string: "findacrib://broker-fee")!
         case .building(let b): URL(string: "findacrib://building/\(b)")!
         case .tool(let t): URL(string: "findacrib://tool/\(t.rawValue)")!
-        case .rerental(let h):
+        case .rerental(let h, _):
             URL(string: "findacrib://rerental?href=" + (h.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""))!
         }
     }
@@ -115,7 +117,7 @@ enum DeepLink: Equatable {
         case .brokerFee: URL(string: "https://findacrib.com/#broker-fee")!
         case .building(let b): URL(string: "https://findacrib.com/#d=\(b)")!
         case .tool(let t): URL(string: "https://findacrib.com/#\(t.rawValue)")!
-        case .rerental(let h): Self.shareURL(for: h)
+        case .rerental(let h, _): Self.shareURL(for: h)
         }
     }
 
@@ -137,12 +139,16 @@ enum DeepLink: Equatable {
             nav.tab = .profile; nav.openTool = t
         case .brokerFee:
             nav.tab = .profile; nav.openBrokerFee = true
-        case .rerental(let h):
+        case .rerental(let h, let address):
             // On the Lotteries tab (New York's re-rentals live there); the
             // listing's page when it is on the list, else the list itself.
             let tab: Tab = Tab.lotteries.available(in: store.city) ? .lotteries : .search
             nav.tab = tab
-            if let f = Self.listing(href: h, in: store.featured.listings) {
+            let all = store.featured.listings
+            let byStreet = address.flatMap { a in
+                AlertPushSheet.listing(for: AlertPush.Item(kind: "rerental", text: a, detail: "", url: nil, borough: ""), in: all)
+            }
+            if let f = Self.listing(href: h, in: all) ?? byStreet {
                 if tab == .lotteries { nav.lotteriesPath = [.rerental(f)] } else { nav.searchPath = [.rerental(f)] }
             }
         }
@@ -161,6 +167,25 @@ extension DeepLink {
         }
         let want = norm(href)
         return all.first { norm($0.href) == want }
+    }
+}
+
+/// An alert email's app link carries the click's signed s/k/g (lottery_alerts
+/// app_link, 2026-12-01): opened here, the app reports the click the redirect
+/// used to count. Fire and forget; a bad signature records nothing.
+enum AlertClick {
+    static func report(_ url: URL) {
+        guard url.host?.hasSuffix("findacrib.com") == true,
+              let q = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
+              let rr = q.first(where: { $0.name == "rr" })?.value,
+              let s = q.first(where: { $0.name == "s" })?.value,
+              let k = q.first(where: { $0.name == "k" })?.value,
+              let g = q.first(where: { $0.name == "g" })?.value else { return }
+        var c = URLComponents(string: "https://findacrib.com/api/alerts/go")!
+        c.queryItems = [.init(name: "s", value: s), .init(name: "k", value: k), .init(name: "u", value: rr),
+                        .init(name: "g", value: g), .init(name: "ping", value: "1")]
+        guard let ping = c.url else { return }
+        Task.detached { _ = try? await URLSession.shared.data(from: ping) }
     }
 }
 

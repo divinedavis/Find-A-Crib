@@ -7406,11 +7406,20 @@ function favActive() {
   let rrSharedDone = false;
   function rrMaybeShared() {
     if (rrSharedDone || !FEATURED.length) return;
-    const want = new URLSearchParams(location.search).get('rr');
+    const qs = new URLSearchParams(location.search), want = qs.get('rr');
     if (!want) return;
     rrSharedDone = true;
+    // An alert email's link carries its click (lottery_alerts app_link,
+    // 2026-12-01): report it, as the old redirect counted it.
+    if (qs.get('s') && qs.get('k') && qs.get('g')) {
+      fetch('/api/alerts/go?' + new URLSearchParams({ s: qs.get('s'), k: qs.get('k'), u: want, g: qs.get('g'), ping: '1' }), { keepalive: true }).catch(() => {});
+    }
     const norm = u => String(u || '').toLowerCase().replace('http://', 'https://').replace('://www.', '://').replace(/\/+$/, '');
-    const f = FEATURED.find(x => x.href === want) || FEATURED.find(x => norm(x.href) === norm(want));
+    // The same street, for a listing the list files under another link (`a`).
+    const street = t => String(t || '').toLowerCase().split(',')[0].replace(/[^a-z0-9 -]/g, ' ').trim().split(/\s+/).slice(0, 3).join(' ');
+    const a = qs.get('a');
+    const f = FEATURED.find(x => x.href === want) || FEATURED.find(x => norm(x.href) === norm(want))
+      || (a && street(a).match(/^\d/) ? FEATURED.find(x => street(x.address) === street(a)) : null);
     track('rerental_share_open', { found: !!f });
     rrOpen('share');
     const note = f

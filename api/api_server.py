@@ -1348,6 +1348,11 @@ def alerts_go():
                     pass
             threading.Thread(target=_record, daemon=True).start()
         resp = redirect(url, code=302)
+    # An app link (findacrib.com/?rr=, 2026-12-01) is opened by the app or the
+    # site, not through this redirect; they report the click with ping=1 and
+    # get an empty answer. A bad signature records nothing either way.
+    if request.args.get("ping") == "1":
+        resp = app.response_class(status=204)
     resp.headers["Cache-Control"] = "no-store"
     resp.headers["Referrer-Policy"] = "no-referrer"
     return resp

@@ -20,7 +20,10 @@ LINDEN = ("<p>Welcome to 146 Linden Blvd Apartment &#8211; Unit 7A</p><p>Click h
           "<p>1 BDR $2,188.83 130% 1 person $84,646 -$154,540</p><p>2 people $84,646 -$176,410</p>")
 ROWS = [
     {"title": {"rendered": "146 Linden Blvd Apartment &#8211; Unit 7A"}, "link": "https://residenewyork.com/property/146-linden-blvd-apartment-unit-7a/",
-     "status": "publish", "content": {"rendered": LINDEN}, "featured_media": 11, "property-city": [134], "neighborhood": [7]},
+     "status": "publish", "content": {"rendered": LINDEN}, "featured_media": 11, "property-city": [134], "neighborhood": [7],
+     "acf": {"photo_gallery": {"property_gallery": [[{"full_image_url": "https://residenewyork.com/wp-content/uploads/a.jpg"},
+                                                      {"full_image_url": "https://residenewyork.com/wp-content/uploads/b.jpg"},
+                                                      {"full_image_url": "https://evil.example/c.jpg"}]]}}},
     {"title": {"rendered": "2 Blue Slip Apartment &#8211; Unit 8A"}, "link": "https://residenewyork.com/property/2-blue-slip-apartment-unit-8a/",
      "status": "publish", "content": {"rendered": "<p>Studio $2,588.48 130% 1 person $98,938 &#8211; $154,440</p>"}, "featured_media": 0, "property-city": [140], "neighborhood": []},
     {"title": {"rendered": "Evil row"}, "link": "https://evil.example/x", "status": "publish", "content": {"rendered": ""}, "property-city": []},
@@ -52,7 +55,9 @@ def test_linden_reaches_the_list_with_rent_beds_photo_and_link():
     r = next(x for x in records() if x["address"].startswith("146 Linden"))
     assert r["address"] == "146 Linden Blvd, Brooklyn, NY" and r["borough"] == "Brooklyn"
     assert r["title"] == "Unit 7A"
-    assert (r["money_kind"], r["money_low"]) == ("rent", 2188)        # not the $750 pool fee
+    assert (r["money_kind"], r["money_low"]) == ("rent", 2189)        # $2,188.83 rounds; not the $750 pool fee
+    assert r["gallery_src"] == ["https://residenewyork.com/wp-content/uploads/a.jpg",
+                                "https://residenewyork.com/wp-content/uploads/b.jpg"], "their gallery, their host only"
     assert r["beds"] == "1"
     assert r["image_src"] == "https://residenewyork.com/wp-content/uploads/linden.jpg"
     assert r["href"].endswith("146-linden-blvd-apartment-unit-7a/") and r["href_kind"] == "listing"
@@ -69,3 +74,8 @@ def test_rows_without_a_street_or_off_site_are_left_out():
 
 def test_the_browser_sweep_skips_rest_boards():
     assert "Reside New York LLC" in fr.WP_BOARDS
+
+
+def test_money_rounds_cents():
+    assert fr.money_val("2,188.83") == 2189 and fr.money_val("2,188.49") == 2188
+    assert fr.money_val("154.440.00") == 154440 and fr.money_val("3,756") == 3756

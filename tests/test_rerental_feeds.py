@@ -60,9 +60,11 @@ class HdcRecords(unittest.TestCase):
         self.assertEqual(len(self.recs), 6)
         self.assertNotIn("SYNTHETIC NO ID", [r["title"] for r in self.recs])
 
-    def test_rent_range_is_rent_with_cents_dropped(self):
+    def test_rent_range_is_rent_with_cents_rounded(self):
+        # Rounded since 2026-12-01, as the unit tables are (flyer_reader
+        # whole_dollars): "$2,188.83" was $2,188 on a tile, $2,189 in its table.
         r = self.by_key["hdc 8767"]                       # "$1,614.52 - $2,085.19"
-        self.assertEqual((r["money_kind"], r["money_low"], r["money_high"]), ("rent", 1614, 2085))
+        self.assertEqual((r["money_kind"], r["money_low"], r["money_high"]), ("rent", 1615, 2085))
         single = self.by_key["hdc 8779"]                  # "$2,214.04"
         self.assertEqual((single["money_low"], single["money_high"]), (2214, 2214))
 
@@ -240,7 +242,7 @@ class DailyChanges(unittest.TestCase):
             with open(os.path.join(d, "new.json")) as f:
                 feed = json.load(f)["items"]
         row = {i["key"]: i for i in feed}["hdc 8767"]
-        self.assertEqual((row["boro"], row["hood"], row["rent_low"]), ("Bronx", "Concourse", 1614))
+        self.assertEqual((row["boro"], row["hood"], row["rent_low"]), ("Bronx", "Concourse", 1615))
         self.assertIn("River%20Crest", row["url"])          # the development's flyer, not the board
         # the geocoder was asked about the street, not "River Crest Apartments — ..."
         self.assertIn("1164 River Avenue", [c.args[0] for c in po.call_args_list])

@@ -498,7 +498,7 @@ def wp_records(name, board, page_url, fetch=None, per_page=WP_PER_PAGE, geo=wp_g
         raise FeedError(f"{host}: no {tax} term {board['term']!r}")
     rows = fetch(f"{base}/{urllib.parse.quote(post_type)}?" + q({
         tax: ids[0], "per_page": max(1, min(int(per_page), 100)), "orderby": "modified", "order": "desc",
-        "status": "publish", "_fields": "date,link,title,status,content,featured_media,property-city,neighborhood"}))
+        "status": "publish", "_fields": "date,link,title,status,content,featured_media,property-city,neighborhood,acf"}))
     if not isinstance(rows, list):
         raise FeedError(f"{host}: {post_type} list is not a list")
     rows = [r for r in rows[:per_page] if isinstance(r, dict) and r.get("status", "publish") == "publish"]
@@ -559,6 +559,19 @@ def wp_records(name, board, page_url, fetch=None, per_page=WP_PER_PAGE, geo=wp_g
         unit = re.search(r"\b(?:unit|apt\.?)\s*[-\u2013]?\s*(\d[\w-]*|[A-Z]?\d[\w-]*)\b", title, re.I)
         rec["title"] = f"Unit {unit.group(1)}" if unit else rec.get("title") or ""
         rec["_key"] = f"wp {host} {link or title}"
+        # The listing's own photo gallery (Reside's ACF field, 2026-12-01: its
+        # pages had one photo where the agent posts eight), on its own host
+        # only; and the page's words for a move-in deal.
+        gal = ((r.get("acf") or {}).get("photo_gallery") or {}).get("property_gallery") or []
+        pics = []
+        for g in (gal[0] if gal and isinstance(gal[0], list) else gal):
+            u = str((g or {}).get("full_image_url") or "") if isinstance(g, dict) else ""
+            gp = urllib.parse.urlsplit(u)
+            if gp.scheme == "https" and gp.hostname == host and u not in pics:
+                pics.append(u)
+        if pics:
+            rec["gallery_src"] = pics[:12]
+        rec["deal_src"] = "\n".join(body)[:40000]
         out.append(rec)
     return out
 

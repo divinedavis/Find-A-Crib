@@ -379,9 +379,15 @@ def money_val(raw):
     separator, and both spellings land on the same integer.
     """
     s = raw.strip().rstrip(".,")
-    s = re.sub(r'[.,]\d{2}$', '', s)      # cents
+    # Cents round to the dollar (2026-12-01: Reside's "$2,188.83" read as
+    # $2,188 on the tile and $2,189 in its own table).
+    up = 0
+    m = re.search(r'[.,](\d{2})$', s)
+    if m:
+        up = 1 if int(m.group(1)) >= 50 else 0
+        s = s[:m.start()]
     s = re.sub(r'[.,]', '', s)            # thousands, whichever mark was used
-    return int(s) if s.isdigit() else None
+    return int(s) + up if s.isdigit() else None
 
 
 def amounts_in(text):
@@ -1083,8 +1089,10 @@ def gallery_sweep(records):
     for r in records:
         if r.get("href"):
             pages.setdefault(r["href"].split("#")[0], []).append(r)
+    # A record that brought its own gallery (WordPress boards, rerental_feeds
+    # .wp_records) is not opened again.
     todo = [r for r in records if r.get("href_kind") == "listing" and r.get("href")
-            and len(pages[r["href"].split("#")[0]]) == 1]
+            and len(pages[r["href"].split("#")[0]]) == 1 and not r.get("gallery_src")]
     if not todo:
         return 0
     try:

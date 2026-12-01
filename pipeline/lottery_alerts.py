@@ -493,7 +493,10 @@ def unsub_urls(token):
 # to keep in step. api_server.py:_alert_link_sig must match this exactly.
 # Unsubscribe and digest-off links are left alone — they aren't engagement.
 LINK_KINDS = ("alert", "welcome", "nudge", "weekly")
-_UNTRACKED = ("/alerts/unsubscribe", "#unsub=", "/alerts/digest-off", "#digestoff=")
+_UNTRACKED = ("/alerts/unsubscribe", "#unsub=", "/alerts/digest-off", "#digestoff=",
+              # App links count their own click (app_link below): a redirect
+              # in front of them would stop the iPhone opening the app.
+              "findacrib.com/?rr=")
 
 
 def alert_link_sig(sub_id, kind, url):
@@ -549,13 +552,34 @@ def filter_words(sub):
     return (", " + ", ".join(bits)) if bits else ""
 
 
-def email_row(i):
+def app_link(i, sub=None, kind="alert"):
+    """A re-rental's link in an email (owner, 2026-12-01: "Open listing should
+    take users to our app if they have it downloaded or the listing via our
+    web app"): https://findacrib.com/?rr=<agent link>, which the iPhone app
+    claims (apple-app-site-association) and the site opens as that listing.
+    It cannot go through /api/alerts/go (a redirect never opens the app), so
+    it carries the same signed s/k/g and whoever opens it reports the click
+    (/api/alerts/go?ping=1). `a` is the address, for a listing the list files
+    under a different link. Lotteries and voucher listings keep their link."""
+    url = i.get("url")
+    if i.get("kind") != "rerental" or not url or not url.startswith(("https://", "http://")):
+        return url
+    import urllib.parse
+    q = {"rr": url, "a": (i.get("text") or "")[:120], "src": "alert"}
+    sub_id = str((sub or {}).get("id") or "")
+    sig = alert_link_sig(sub_id, kind, url) if sub_id and kind in LINK_KINDS else None
+    if sig:
+        q.update({"s": sub_id, "k": kind, "g": sig})
+    return f"{SITE}/?" + urllib.parse.urlencode(q)
+
+
+def email_row(i, sub=None, kind="alert"):
     """One row of the email's grouped list: name, the place under it, price
     and beds on the right (owner, 2026-10-27, design #2). Items from before
     `meta` existed fall back to their one-line `sub`."""
     # "445 Grand Avenue, Brooklyn, NY 11238": the borough is on the line below.
     name = re.sub(r",\s*(Manhattan|Brooklyn|Queens|Bronx|The Bronx|Staten Island|New York)?,?\s*NY\s*\d{5}\s*$", "", i["text"] or "", flags=re.I)
-    return {"text": name or i["text"], "sub": i.get("meta") or i.get("sub"), "url": i["url"],
+    return {"text": name or i["text"], "sub": i.get("meta") or i.get("sub"), "url": app_link(i, sub, kind),
             "right": i.get("price"), "right_sub": i.get("beds")}
 
 
@@ -612,7 +636,7 @@ def render_listing_alert(it, subject, sub, emailkit, upsell=False, still_open=Fa
     ]
     url = it.get("url")
     cta = ((("Apply on Housing Connect" if it["kind"] == "lottery" and "housingconnect" in (url or "")
-             else "Open the listing"), url) if url else ("See it on the map", f"{SITE}/?src=alert"))
+             else "Open the listing"), app_link(it, sub, "alert")) if url else ("See it on the map", f"{SITE}/?src=alert"))
     note = ("A re-rental is a vacated affordable apartment the agent rents directly, often to the "
             "first eligible applicant. Details come from the agent's own page; always check there "
             "before acting." if first_come else
@@ -686,7 +710,7 @@ def render_alert(items, sub, emailkit, upsell=False, now=None, photo=None):
                        "button": ("Get real-time alerts", UPSELL_URL)})
 
     def rows(group):
-        return [email_row(i) for i in group]
+        return [email_row(i, sub, "alert") for i in group]
     kinds = {i["kind"] for i in items}
     # The label top right (owner, 2026-11-05, the alert-card design).
     tag = (("Housing lottery", "lottery") if kinds == {"lottery"} else
@@ -895,7 +919,7 @@ def render_roundup(sub, emailkit, *, eyebrow, title, intro, sections, cta_label,
         if not part:
             continue
         blocks.append({"type": "callout", "tone": tone, "heading": heading,
-                       "items": [email_row(i) for i in part]})
+                       "items": [email_row(i, sub, "weekly" if digest else "nudge") for i in part]})
         if len(items) > len(part):
             blocks.append({"type": "note", "text": f"…and {len(items) - len(part)} more on the map."})
     blocks.append({"type": "note",

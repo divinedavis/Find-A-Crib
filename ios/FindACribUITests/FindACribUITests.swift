@@ -2519,7 +2519,10 @@ final class ReviewPromptUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["push-sheet-title"].waitForExistence(timeout: 15), "a tapped alert did not open the alert screen")
         XCTAssertEqual(app.staticTexts["push-sheet-title"].label, "New: 3 re-rentals")
         for t in ["2067 Anthony Avenue, Unit 305", "1952 Anthony Avenue. Unit 2F", "Astoria Commons"] {
-            XCTAssertTrue(app.staticTexts[t].exists, "\(t) is missing from the alert screen")
+            // A re-rental on our list shows its address as a link into the app
+            // (2026-11-30), so it may be a button rather than plain text.
+            XCTAssertTrue(app.staticTexts[t].exists || app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", t)).firstMatch.exists,
+                          "\(t) is missing from the alert screen")
         }
         XCTAssertEqual(app.buttons.matching(identifier: "push-item-open").count, 3, "every item gets its own link")
         // Without Plus (the UI runner never has it): the 8 AM wording, and the
@@ -2528,10 +2531,41 @@ final class ReviewPromptUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'the minute they were posted'")).firstMatch.exists)
         let card = app.buttons["push-realtime-upsell"]
         XCTAssertTrue(card.exists, "the real-time card should be on the alert screen")
-        let first = app.staticTexts["2067 Anthony Avenue, Unit 305"].frame.minY, second = app.staticTexts["1952 Anthony Avenue. Unit 2F"].frame.minY
+        func top(_ t: String) -> CGFloat {
+            app.staticTexts[t].exists ? app.staticTexts[t].frame.minY
+                : app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", t)).firstMatch.frame.minY
+        }
+        let first = top("2067 Anthony Avenue, Unit 305"), second = top("1952 Anthony Avenue. Unit 2F")
         XCTAssertTrue(card.frame.minY > first && card.frame.minY < second, "the real-time card should sit between the first and second listing")
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "push-sheet"; shot.lifetime = .keepAlways; add(shot)
         XCTAssertFalse(app.alerts["Get alerts on this phone?"].exists, "the launch card must not stack on a tapped alert")
+    }
+
+    /// Touching an alert's address opens the listing in the app (owner,
+    /// 2026-11-30). The address comes from a live re-rental on the list, so
+    /// the alert is about something the app really has.
+    func testAlertAddressOpensTheListingInTheApp() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--route", "results"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["results-count"].waitForExistence(timeout: 60))
+        let card = app.descendants(matching: .any)["rerental-card"].firstMatch
+        for _ in 0..<8 where !card.exists { app.swipeUp() }
+        guard card.exists else { throw XCTSkip("no re-rental on the list right now") }
+        let address = card.descendants(matching: .any)["card-address"].firstMatch.label
+        XCTAssertFalse(address.isEmpty)
+        app.terminate()
+        let item: [String: Any] = ["k": "rerental", "t": address.components(separatedBy: ",").first ?? address, "s": "", "u": "https://example.invalid/not-the-agent", "b": "Bk"]
+        let payload: [String: Any] = ["aps": ["alert": ["title": "New re-rental", "body": "x"]], "items": [item]]
+        let json = String(data: try JSONSerialization.data(withJSONObject: payload), encoding: .utf8)!
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--simulate-push", json]
+        app.launch()
+        let link = app.buttons["push-item-in-app"].firstMatch
+        XCTAssertTrue(link.waitForExistence(timeout: 30), "the alert's address should be a link into the app: \(address)")
+        link.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["rerental-page"].firstMatch.waitForExistence(timeout: 10),
+                      "touching the address did not open the listing's page")
+        XCTAssertFalse(app.staticTexts["push-sheet-title"].exists, "the alert screen should close")
     }
 
     func testProfileHasARateLink() throws {

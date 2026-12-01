@@ -61,7 +61,61 @@ struct AlertPushSheet: View {
     @Environment(\.openURL) private var openURL
     @Environment(AuthService.self) private var auth
     @Environment(PlusStore.self) private var plus
+    @Environment(DataStore.self) private var store
+    @Environment(AppNav.self) private var nav
     @State private var showPlus = false
+    /// One fresh look at featured.json when an item isn't in the copy on the
+    /// phone yet (a re-rental posted after this morning's feed).
+    @State private var refreshed = false
+
+    // MARK: matching an alert item to the app's own re-rental page
+    // (owner, 2026-11-30: "If I touch the address on this notification it
+    // should take me to the listing on our app").
+
+    /// "111 Troutman Street Apartment – Unit 4B" -> "111 troutman street";
+    /// "146 Linden Blvd, Brooklyn" -> "146 linden boulevard". Same rule as the
+    /// pipeline's rerental_address.street_key.
+    static func streetKey(_ text: String) -> String {
+        let abbr = ["ave": "avenue", "av": "avenue", "st": "street", "rd": "road", "pl": "place", "blvd": "boulevard",
+                    "dr": "drive", "pkwy": "parkway", "ct": "court", "ln": "lane", "e": "east", "w": "west",
+                    "n": "north", "s": "south"]
+        let first = text.lowercased().split(separator: ",").first.map(String.init) ?? ""
+        let cleaned = first.map { ($0.isLetter || $0.isNumber || $0 == "-" || $0 == " ") ? $0 : " " }
+        let words = String(cleaned).split(separator: " ").prefix(3).map { w -> String in
+            let s = String(w)
+            if let a = abbr[s] { return a }
+            if s.range(of: #"^(\d+)(st|nd|rd|th)$"#, options: .regularExpression) != nil { return String(s.prefix { $0.isNumber }) }
+            return s
+        }
+        return words.joined(separator: " ")
+    }
+    /// "unit 4b" from "… Unit 4B" / "Apt – 1A"; nil when the text names none.
+    static func unitKey(_ text: String) -> String? {
+        guard let r = text.range(of: #"(?i)\b(unit|apt\.?)\s*[-–]?\s*([A-Z]?\d[\w-]*)"#, options: .regularExpression) else { return nil }
+        let m = String(text[r]).lowercased()
+        return m.split(whereSeparator: { " -–".contains($0) }).last.map(String.init)
+    }
+    /// The listing on our Re-rentals list this alert item is about: the same
+    /// link first, else the same street (and unit, when the building has
+    /// several). Lotteries and buildings have their own routes; nil for them.
+    static func listing(for item: AlertPush.Item, in listings: [FeaturedListing]) -> FeaturedListing? {
+        guard item.kind == "rerental" else { return nil }
+        func norm(_ s: String) -> String {
+            var u = s.lowercased()
+            if let q = u.firstIndex(of: "?") { u = String(u[..<q]) }
+            while u.hasSuffix("/") { u.removeLast() }
+            return u.replacingOccurrences(of: "http://", with: "https://").replacingOccurrences(of: "://www.", with: "://")
+        }
+        if let url = item.url?.absoluteString, let hit = listings.first(where: { norm($0.href) == norm(url) }) { return hit }
+        let key = streetKey(item.text)
+        guard key.split(separator: " ").count >= 2, key.first?.isNumber == true else { return nil }
+        let same = listings.filter { streetKey($0.address) == key }
+        if same.count <= 1 { return same.first }
+        if let unit = unitKey(item.text) {
+            return same.first { ($0.title.flatMap(unitKey) ?? unitKey($0.address)) == unit } ?? same.first
+        }
+        return same.first
+    }
 
     /// The real-time upsell only once we KNOW they don't pay: never on the
     /// default false before has_plus() answers, never to a StoreKit subscriber.
@@ -105,6 +159,13 @@ struct AlertPushSheet: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
         }
         .onAppear { Analytics.shared.track("push_open", ["items": push.items.count, "digest": push.digest]) }
+        // A re-rental posted after the phone's copy of the list: fetch the
+        // list once, so its address can open the listing here.
+        .task {
+            guard !refreshed, push.items.contains(where: { $0.kind == "rerental" && Self.listing(for: $0, in: store.featured.listings) == nil }) else { return }
+            refreshed = true
+            await store.refresh()
+        }
         .sheet(isPresented: $showPlus) { PaywallView(source: "realtime") }
     }
 
@@ -138,7 +199,26 @@ struct AlertPushSheet: View {
                         fill: SE.navy, ink: .white)
                 if let boro = Self.boroughName(item.borough) { Text(boro).font(.se(15, .semibold)).foregroundStyle(SE.ink2) }
             }
-            Text(item.text).font(.se(20, .bold)).foregroundStyle(SE.royalInk).fixedSize(horizontal: false, vertical: true)
+            if let f = Self.listing(for: item, in: store.featured.listings) {
+                // The address opens the listing's page in the app.
+                Button {
+                    Analytics.shared.track("push_item_in_app", ["kind": item.kind])
+                    dismiss()
+                    nav.push(.rerental(f))
+                } label: {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(item.text).font(.se(20, .bold)).foregroundStyle(SE.royalInk).underline()
+                            .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                        Image(systemName: "chevron.right").font(.se(15, .bold)).foregroundStyle(SE.royalInk)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(Text("Opens the listing in Find A Crib"))
+                .accessibilityIdentifier("push-item-in-app")
+            } else {
+                Text(item.text).font(.se(20, .bold)).foregroundStyle(SE.royalInk).fixedSize(horizontal: false, vertical: true)
+            }
             if !item.detail.isEmpty {
                 Text(item.detail).font(.se(15)).foregroundStyle(SE.ink2).fixedSize(horizontal: false, vertical: true)
             }

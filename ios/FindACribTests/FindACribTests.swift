@@ -1065,6 +1065,31 @@ final class AlertPushTests: XCTestCase {
         XCTAssertFalse(AlertPushSheet.offersRealtime(plusKnown: false, hasPlus: false, storeEntitled: true), "StoreKit subscriber")
     }
 
+    /// An alert's address opens the re-rental in the app (owner, 2026-11-30):
+    /// the same link first, else the same street, and the unit when the
+    /// building has several on the list.
+    func testAlertItemFindsItsListingOnOurList() {
+        func item(_ t: String, _ u: String? = nil, kind: String = "rerental") -> AlertPush.Item {
+            AlertPush.Item(kind: kind, text: t, detail: "", url: u.flatMap(URL.init(string:)), borough: "Bk")
+        }
+        var a = FeaturedListing(agent: "Reside New York LLC", address: "2 Blue Slip, Brooklyn, NY 11222", borough: "Brooklyn",
+                                href: "https://residenewyork.com/property/2-blue-slip-apartment-unit-8a/")
+        a.title = "Unit 8A"
+        var b = FeaturedListing(agent: "Reside New York LLC", address: "2 Blue Slip, Brooklyn, NY", borough: "Brooklyn", href: "https://residenewyork.com/x")
+        b.title = "Unit 14N"
+        let t = FeaturedListing(agent: "Reside New York LLC", address: "111 Troutman Street, Brooklyn, NY 11206", borough: "Brooklyn",
+                                href: "https://residenewyork.com/property/111-troutman-street-apartment-unit-4b/")
+        let all = [a, b, t]
+        XCTAssertEqual(AlertPushSheet.listing(for: item("anything", "https://www.residenewyork.com/property/111-troutman-street-apartment-unit-4b?utm_source=x"), in: all)?.address,
+                       t.address, "same page, whatever the scheme, www, query or slash")
+        XCTAssertEqual(AlertPushSheet.listing(for: item("111 Troutman St Apartment – Unit 4B"), in: all)?.address, t.address, "St = Street")
+        XCTAssertEqual(AlertPushSheet.listing(for: item("2 Blue Slip Apartment – Unit 14N"), in: all)?.title, "Unit 14N", "the unit picks among a building's listings")
+        XCTAssertNil(AlertPushSheet.listing(for: item("99 Nowhere Avenue – Unit 1"), in: all), "not on the list yet: no in-app link")
+        XCTAssertNil(AlertPushSheet.listing(for: item("111 Troutman Street", kind: "lottery"), in: all), "lotteries have their own page")
+        XCTAssertEqual(AlertPushSheet.streetKey("146 Linden Blvd, Brooklyn"), "146 linden boulevard")
+        XCTAssertEqual(AlertPushSheet.unitKey("2189 Arthur Ave Apt – 1A"), "1a")
+    }
+
     /// The "what you qualify for" row moved into Edit boroughs (2026-10-08):
     /// saving the alerts sets, or clears, the on-phone qualify filter.
     @MainActor func testAlertsIncomeDrivesTheQualifyFilter() {

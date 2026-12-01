@@ -914,16 +914,22 @@ final class ReviewPromptTests: XCTestCase {
     }
 
     /// Opens are counted on every appOpened, and the 7th spends the ask.
+    /// The clock is pinned mid-month: on the 1st the monthly ask goes on the
+    /// first open and, with one ask a day, the 7th-open ask waits for tomorrow.
+    /// Run on the real clock this test failed every 1st (the 2026-12-01 daily
+    /// build stopped on it).
     @MainActor func testSeventhOpenCountsAndFiresOnce() {
         let d = UserDefaults(suiteName: "review.test.\(UUID())")!
         d.set(3, forKey: "review.visitDays")   // signed in, 3 visit days: eligible
         let rp = ReviewPrompt(defaults: d)
-        for _ in 1...6 { rp.appOpened(signedIn: true, pushCardShowing: false) }
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = .current
+        let now = cal.date(from: DateComponents(year: 2026, month: 9, day: 26, hour: 12))!
+        for _ in 1...6 { rp.appOpened(signedIn: true, pushCardShowing: false, now: now) }
         XCTAssertEqual(d.integer(forKey: "review.opens"), 6)
         XCTAssertFalse(d.bool(forKey: "review.seventhDone"))
-        rp.appOpened(signedIn: true, pushCardShowing: true)           // 7th, card up: deferred
+        rp.appOpened(signedIn: true, pushCardShowing: true, now: now)   // 7th, card up: deferred
         XCTAssertFalse(d.bool(forKey: "review.seventhDone"))
-        rp.appOpened(signedIn: true, pushCardShowing: false)          // 8th: asks
+        rp.appOpened(signedIn: true, pushCardShowing: false, now: now)  // 8th: asks
         XCTAssertTrue(d.bool(forKey: "review.seventhDone"))
         XCTAssertEqual(d.integer(forKey: "review.opens"), 8)
     }

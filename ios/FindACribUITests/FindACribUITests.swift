@@ -604,6 +604,16 @@ final class FindACribUITests: XCTestCase {
         let bubble = app.descendants(matching: .any)["cluster-bubble"].firstMatch
         XCTAssertTrue(bubble.waitForExistence(timeout: 15), "no cluster bubbles on the zoomed-out map")
         XCTAssertGreaterThan(app.descendants(matching: .any).matching(identifier: "cluster-bubble").count, 3)
+        // Price tags since 2026-12-01: wider than tall (a rectangle, not a
+        // circle), and a tap on one still zooms in.
+        sleep(1)
+        let f = bubble.frame
+        XCTAssertGreaterThan(f.width, f.height - 6 - 0.5, "a cluster should be a tag, not a circle: \(f)")
+        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "map-price-tags"; shot.lifetime = .keepAlways; add(shot)
+        let before = app.staticTexts["map-count"].label
+        bubble.tap()
+        sleep(2)
+        XCTAssertNotEqual(app.staticTexts["map-count"].label, before, "tapping a cluster tag should zoom in")
     }
 
     /// The map's building card follows a pull down and leaves the screen

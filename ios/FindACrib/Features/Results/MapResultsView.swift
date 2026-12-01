@@ -506,6 +506,56 @@ struct BuildingMap: UIViewRepresentable {
     }
 }
 
+/// The map markers' shape since 2026-12-01 (owner, on the website first:
+/// "make the bubbles on the map a rectangle", the price tag with a pointer):
+/// a rounded rectangle with a small point under its middle. The point's tip
+/// is the coordinate (centerOffset), so a tag sits above its building.
+enum PriceTag {
+    static let point: CGFloat = 6
+    static let corner: CGFloat = 6
+    /// The tag's outline in a view `size` tall including the point.
+    static func path(in size: CGSize, inset: CGFloat) -> UIBezierPath {
+        let bodyH = size.height - point
+        let body = CGRect(x: inset, y: inset, width: size.width - inset * 2, height: bodyH - inset * 2)
+        let p = UIBezierPath(roundedRect: body, cornerRadius: corner)
+        let mid = size.width / 2
+        let tri = UIBezierPath()
+        tri.move(to: CGPoint(x: mid - point, y: body.maxY - 0.5))
+        tri.addLine(to: CGPoint(x: mid, y: size.height - inset))
+        tri.addLine(to: CGPoint(x: mid + point, y: body.maxY - 0.5))
+        tri.close()
+        p.append(tri)
+        return p
+    }
+    /// Scale by `s` about the tag's tip (the bottom centre of a view `height`
+    /// tall), not its middle.
+    static func grow(_ s: CGFloat, height: CGFloat) -> CGAffineTransform {
+        CGAffineTransform(translationX: 0, y: -(s - 1) * height / 2).scaledBy(x: s, y: s)
+    }
+    /// Paint `view` as a tag: fill, border, shadow; returns the body rect for
+    /// the label or glyph.
+    @discardableResult
+    static func paint(_ view: UIView, shape: CAShapeLayer, width: CGFloat, bodyHeight: CGFloat,
+                      fill: UIColor, border: UIColor, borderWidth: CGFloat) -> CGRect {
+        let size = CGSize(width: width, height: bodyHeight + point)
+        view.bounds = CGRect(origin: .zero, size: size)
+        view.backgroundColor = .clear
+        view.layer.cornerRadius = 0
+        view.layer.borderWidth = 0
+        let path = Self.path(in: size, inset: borderWidth / 2)
+        shape.frame = view.bounds
+        shape.path = path.cgPath
+        shape.fillColor = fill.cgColor
+        shape.strokeColor = border.cgColor
+        shape.lineWidth = borderWidth
+        shape.lineJoin = .round
+        // An explicit shadow path keeps Core Animation from rasterising each
+        // pin's alpha mask every frame — hundreds of pins pan at 60fps.
+        view.layer.shadowPath = path.cgPath
+        return CGRect(x: 0, y: 0, width: width, height: bodyHeight)
+    }
+}
+
 /// White capsule with a live voucher listing's rent, royal border; a royal
 /// pin with a building glyph when the building has no price. Navy when
 
@@ -517,12 +567,14 @@ struct BuildingMap: UIViewRepresentable {
 /// unmistakably a building; the touch target is padded to 44pt either way.
 final class PriceBubbleView: MKAnnotationView {
     private let label = UILabel()
+    private let shape = CAShapeLayer()
     private let glyph = UIImageView(image: UIImage(systemName: "building.2.fill",
         withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .bold)))
     static let dotSize: CGFloat = 28
     override init(annotation: MKAnnotation?, reuseIdentifier: String?) {
         super.init(annotation: annotation, reuseIdentifier: reuseIdentifier)
         collisionMode = .rectangle
+        layer.addSublayer(shape)
         label.font = UIFont(name: "SourceSans3-Bold", size: 13) ?? .boldSystemFont(ofSize: 13)
         label.textAlignment = .center
         addSubview(label)
@@ -548,44 +600,45 @@ final class PriceBubbleView: MKAnnotationView {
 
     private func render() {
         guard let a = annotation as? BuildingAnnotation else { return }
+        let royal = UIColor(SE.royal), navy = UIColor(SE.navy)
+        let fill = isSelected ? navy : (a.price != nil ? UIColor.white : royal)
+        let border = isSelected ? navy : (a.price != nil ? royal : UIColor.white)
         if let p = a.price {
             label.text = Formatters.short(p)
             label.sizeToFit()
-            let w = label.bounds.width + 16
-            bounds = CGRect(x: 0, y: 0, width: w, height: 26)
-            label.frame = bounds
+            let body = PriceTag.paint(self, shape: shape, width: label.bounds.width + 18, bodyHeight: 26,
+                                      fill: fill, border: border, borderWidth: 1.5)
+            label.frame = body
             glyph.isHidden = true
-            layer.cornerRadius = 13
-            layer.borderWidth = 1.5
             displayPriority = .required
         } else {
             label.text = nil
             let d = Self.dotSize
-            bounds = CGRect(x: 0, y: 0, width: d, height: d)
+            let body = PriceTag.paint(self, shape: shape, width: d, bodyHeight: d, fill: fill, border: border, borderWidth: 2.5)
             glyph.isHidden = false
-            glyph.frame = bounds
-            layer.cornerRadius = d / 2
-            layer.borderWidth = 2.5
+            glyph.frame = body
             displayPriority = .defaultHigh
         }
-        let royal = UIColor(SE.royal), navy = UIColor(SE.navy)
-        backgroundColor = isSelected ? navy : (a.price != nil ? .white : royal)
-        layer.borderColor = isSelected ? navy.cgColor : (a.price != nil ? royal.cgColor : UIColor.white.cgColor)
         label.textColor = isSelected ? .white : royal
-        // An explicit shadow path keeps Core Animation from rasterising each
-        // pin's alpha mask every frame — hundreds of pins pan at 60fps.
-        layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: layer.cornerRadius).cgPath
-        // A selected pin grows a touch so the tap visibly landed.
-        transform = (isSelected && a.price == nil) ? CGAffineTransform(scaleX: 1.2, y: 1.2) : .identity
-        centerOffset = .zero
+        // The point's tip is the building: lift the tag by half its height.
+        centerOffset = CGPoint(x: 0, y: -bounds.height / 2)
+        // A selected pin grows a touch so the tap visibly landed, pivoting on
+        // its tip so the point stays on the building.
+        transform = (isSelected && a.price == nil) ? PriceTag.grow(1.2, height: bounds.height) : .identity
     }
 }
 
 final class ClusterBubbleView: MKAnnotationView {
     private let label = UILabel()
+    private let shape = CAShapeLayer()
     override init(annotation: MKAnnotation?, reuseIdentifier: String?) {
         super.init(annotation: annotation, reuseIdentifier: reuseIdentifier)
-        collisionMode = .circle
+        collisionMode = .rectangle
+        layer.addSublayer(shape)
+        layer.shadowColor = UIColor.black.cgColor
+        layer.shadowOpacity = 0.25
+        layer.shadowRadius = 3
+        layer.shadowOffset = CGSize(width: 0, height: 1.5)
         label.font = UIFont(name: "SourceSans3-Bold", size: 14) ?? .boldSystemFont(ofSize: 14)
         label.textColor = .white; label.textAlignment = .center
         addSubview(label)
@@ -603,11 +656,12 @@ final class ClusterBubbleView: MKAnnotationView {
         isAccessibilityElement = true
         accessibilityIdentifier = "cluster-bubble"
         accessibilityLabel = String(localized: "\(n) buildings")
-        let d: CGFloat = n >= 100 ? 44 : (n >= 10 ? 38 : 32)
-        bounds = CGRect(x: 0, y: 0, width: d, height: d)
-        label.frame = bounds
-        layer.cornerRadius = d / 2
-        backgroundColor = UIColor(SE.navy)
-        layer.borderColor = UIColor.white.cgColor; layer.borderWidth = 2
+        // A tag sized to its count (was a 32-44pt circle), its point on the place.
+        label.sizeToFit()
+        let h: CGFloat = n >= 100 ? 32 : 28
+        let w = max(label.bounds.width + 20, h + 4)
+        label.frame = PriceTag.paint(self, shape: shape, width: w, bodyHeight: h,
+                                     fill: UIColor(SE.navy), border: .white, borderWidth: 2)
+        centerOffset = CGPoint(x: 0, y: -bounds.height / 2)
     }
 }

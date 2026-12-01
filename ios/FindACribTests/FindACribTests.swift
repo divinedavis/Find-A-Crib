@@ -372,7 +372,9 @@ final class MapClusterTests: XCTestCase {
     /// average position, clamped into the middle of the cell, so the closest
     /// two can be is a cell minus the clamp — which has to beat a bubble's width.
     func testNeighbouringBubblesCannotOverlap() {
-        let widestBubble: CGFloat = 44          // ClusterBubbleView at 3+ digits
+        // ClusterBubbleView is a price tag since 2026-12-01: its count + 20pt,
+        // about 48pt at "999" or "47k"; 52 leaves room for a wider font.
+        let widestBubble: CGFloat = 52
         let minGap = BuildingMap.cellPoints * (1 - BuildingMap.centroidClamp)
         XCTAssertGreaterThan(minGap, widestBubble,
                              "cellPoints/centroidClamp let two bubbles overlap")

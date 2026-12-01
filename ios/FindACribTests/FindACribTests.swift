@@ -1083,6 +1083,23 @@ final class AlertPushTests: XCTestCase {
         XCTAssertFalse(LotteryFeed.offersSignup(checked: true, subscribed: false, statusUnknown: true), "couldn't tell: no box beats a wrong one")
     }
 
+    /// Share sends findacrib.com/?rr=<agent link>, which the app opens as
+    /// the listing's page (owner, 2026-12-01); the agent link's own query
+    /// survives the round trip, and nothing but http(s) is accepted.
+    func testRerentalShareLinkRoundTrips() {
+        let href = "https://www.iaffordny.com/re-rentals/2170103?utm_source=x&id=7"
+        let url = DeepLink.shareURL(for: href)
+        XCTAssertTrue(url.absoluteString.hasPrefix("https://findacrib.com/?rr="))
+        XCTAssertFalse(url.query?.contains("&id=") ?? true, "the agent's & must not split the share link")
+        XCTAssertEqual(DeepLink(url), .rerental(href))
+        XCTAssertEqual(DeepLink(DeepLink.rerental(href).url), .rerental(href), "the app's own scheme too")
+        XCTAssertNil(DeepLink(URL(string: "https://findacrib.com/?rr=javascript:alert(1)")!).flatMap { if case .rerental = $0 { return $0 } else { return nil } })
+        XCTAssertEqual(DeepLink(URL(string: "https://findacrib.com/")!), .search, "plain links stay as they were")
+        let a = FeaturedListing(agent: "A", address: "183 Covert Street, Brooklyn, NY 11207", borough: "Brooklyn", href: "https://iaffordny.com/re-rentals/2170103/")
+        XCTAssertEqual(DeepLink.listing(href: "http://www.iaffordny.com/re-rentals/2170103", in: [a])?.address, a.address, "scheme, www and trailing slash ignored")
+        XCTAssertNil(DeepLink.listing(href: "https://iaffordny.com/re-rentals/999", in: [a]))
+    }
+
     /// An alert's address opens the re-rental in the app (owner, 2026-11-30):
     /// the same link first, else the same street, and the unit when the
     /// building has several on the list.
@@ -1872,13 +1889,12 @@ final class QualifyAndAITests: XCTestCase {
         XCTAssertFalse(LotteryFeed.covers(subscribed: true, boroughs: ["Bk", "M"], kinds: ["rerental"], borough: "Q"), "another borough still offers alerts")
         XCTAssertFalse(LotteryFeed.covers(subscribed: true, boroughs: ["Bk"], kinds: ["lottery"], borough: "Bk"), "lottery-only alerts don't cover re-rentals")
         XCTAssertTrue(LotteryFeed.covers(subscribed: true, boroughs: ["Bk"], kinds: [], borough: "Bk"), "unknown kinds read as everything")
-        // Owner, 2026-11-06: Plus gets Help me apply; free gets alerts, or
-        // real-time alerts once they already have alerts.
+        // Free gets alerts, or real-time alerts once they already have
+        // alerts; Plus gets nothing (Help me apply is off the card, 2026-12-01).
         XCTAssertEqual(RerentalCard.action(covered: false, plus: false), .alerts)
         XCTAssertEqual(RerentalCard.action(covered: true, plus: false), .realtime)
-        XCTAssertEqual(RerentalCard.action(covered: true, plus: true), .applyHelp)
-        XCTAssertEqual(RerentalCard.action(covered: false, plus: true), .applyHelp, "Plus without alerts still gets Help me apply")
-        XCTAssertEqual(RerentalCard.CardAction.applyHelp.title, "Help me apply")
+        XCTAssertNil(RerentalCard.action(covered: true, plus: true))
+        XCTAssertNil(RerentalCard.action(covered: false, plus: true), "no Help me apply for Plus any more")
         XCTAssertEqual(RerentalCard.CardAction.realtime.title, "Get real-time alerts")
         XCTAssertEqual(Set(ToolUsage.ids), ["broker_fee", "lease_review"])
     }

@@ -13,6 +13,9 @@ import Foundation
 ///   https://findacrib.com/casa/            the same page on the website (Your Crib alerts link here)
 ///   https://findacrib.com/casa/#crime-list the crime alert's button: the list of reports
 ///   https://findacrib.com/#d=<bbl>         the website's building link (Handoff, shared links)
+///   https://findacrib.com/?rr=<agent link> a re-rental's page: what Share sends
+///                                          (owner, 2026-12-01); a universal link,
+///                                          so it opens here when the app is installed
 ///   https://findacrib.com/#repair …        the website's tool deep links
 ///
 /// In-App Events use findacrib://lotteries (App Store requires a deep link
@@ -26,17 +29,27 @@ enum DeepLink: Equatable {
     /// Your Crib scrolled to the NYPD reports (the crime alert, 2026-11-06).
     case casaCrime
     case brokerFee
+    /// A re-rental, named by its agent link (FeaturedListing.href).
+    case rerental(String)
 
     static let webBase = URL(string: "https://findacrib.com/")!
 
     init?(_ url: URL) {
         let parts: [String]
         if url.scheme == "findacrib" {
+            if url.host == "rerental" {
+                guard let rr = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "href" })?.value,
+                      Self.isAgentLink(rr) else { return nil }
+                self = .rerental(rr); return
+            }
             // findacrib://building/123 -> host "building", path "/123"
             parts = ([url.host ?? ""] + url.pathComponents.filter { $0 != "/" }).filter { !$0.isEmpty }
         } else if url.host?.hasSuffix("findacrib.com") == true {
             let frag = url.fragment ?? ""
             let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+            if let rr = query.first(where: { $0.name == "rr" })?.value, Self.isAgentLink(rr) {
+                self = .rerental(rr); return
+            }
             if url.path.hasPrefix("/casa") || query.contains(where: { $0.name == "casa" }) {
                 let crime = frag == "crime-list" || query.contains { $0.name == "src" && $0.value == "casa_crime" }
                 parts = crime ? ["casa", "crime"] : ["casa"]
@@ -63,6 +76,19 @@ enum DeepLink: Equatable {
         }
     }
 
+    /// Only an http(s) link names a re-rental; anything else is refused.
+    static func isAgentLink(_ s: String) -> Bool {
+        guard let u = URL(string: s), let scheme = u.scheme?.lowercased(), u.host != nil else { return false }
+        return (scheme == "https" || scheme == "http") && s.count < 600
+    }
+    /// The link Share sends for a re-rental.
+    static func shareURL(for href: String) -> URL {
+        // Everything but letters, digits and -._~ is escaped, so the agent
+        // link's own ?, & and = stay inside rr.
+        let keep = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~")
+        return URL(string: "https://findacrib.com/?rr=" + (href.addingPercentEncoding(withAllowedCharacters: keep) ?? ""))!
+    }
+
     private static let webTools = ["repair": "repair", "rent-increase": "rent-increase", "rights": "rights", "renewal": "renewal"]
 
     var url: URL {
@@ -74,6 +100,8 @@ enum DeepLink: Equatable {
         case .brokerFee: URL(string: "findacrib://broker-fee")!
         case .building(let b): URL(string: "findacrib://building/\(b)")!
         case .tool(let t): URL(string: "findacrib://tool/\(t.rawValue)")!
+        case .rerental(let h):
+            URL(string: "findacrib://rerental?href=" + (h.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""))!
         }
     }
 
@@ -87,6 +115,7 @@ enum DeepLink: Equatable {
         case .brokerFee: URL(string: "https://findacrib.com/#broker-fee")!
         case .building(let b): URL(string: "https://findacrib.com/#d=\(b)")!
         case .tool(let t): URL(string: "https://findacrib.com/#\(t.rawValue)")!
+        case .rerental(let h): Self.shareURL(for: h)
         }
     }
 
@@ -108,7 +137,30 @@ enum DeepLink: Equatable {
             nav.tab = .profile; nav.openTool = t
         case .brokerFee:
             nav.tab = .profile; nav.openBrokerFee = true
+        case .rerental(let h):
+            // On the Lotteries tab (New York's re-rentals live there); the
+            // listing's page when it is on the list, else the list itself.
+            let tab: Tab = Tab.lotteries.available(in: store.city) ? .lotteries : .search
+            nav.tab = tab
+            if let f = Self.listing(href: h, in: store.featured.listings) {
+                if tab == .lotteries { nav.lotteriesPath = [.rerental(f)] } else { nav.searchPath = [.rerental(f)] }
+            }
         }
+    }
+}
+
+extension DeepLink {
+    /// The listing a shared link names: the same agent page, whatever its
+    /// scheme, www, trailing slash or tracking query.
+    static func listing(href: String, in all: [FeaturedListing]) -> FeaturedListing? {
+        if let exact = all.first(where: { $0.href == href }) { return exact }
+        func norm(_ s: String) -> String {
+            var u = s.lowercased().replacingOccurrences(of: "http://", with: "https://").replacingOccurrences(of: "://www.", with: "://")
+            if u.hasSuffix("/") && !u.contains("?") { while u.hasSuffix("/") { u.removeLast() } }
+            return u
+        }
+        let want = norm(href)
+        return all.first { norm($0.href) == want }
     }
 }
 

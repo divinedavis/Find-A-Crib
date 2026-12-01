@@ -168,6 +168,7 @@ JOURNEY_EVENTS = {
     'renter_tools':         ['tool_open', 'tool_result'],
     'qualify':              ['qualify_open', 'qualify_set', 'qualify_clear'],
     'rerentals_chip':       ['rerentals_open', 'signin_wall'],
+    'rerental_share_link':  ['rerental_share_open', 'rerentals_open'],
     # home_set / home_open / home_clear are pre-2026-09-06 history: the
     # my-apartment pin was retired from the UI that day (no sheet button, no
     # profile row, no pill) and the code left dormant. Nothing to cover.
@@ -2528,6 +2529,30 @@ class Runner:
         self.ok(not page.evaluate("!!document.querySelector('.qual-badge')"), 'Clear removes the badges', j)
         j.notes.append(f'{n} tiles badged')
 
+    def j_rerental_share_link(self, page, j, device):
+        """A shared re-rental (owner, 2026-12-01): findacrib.com/?rr=<agent link>
+        opens the iPhone app where it is installed (apple-app-site-association
+        claims only ?rr= links); here it opens the Re-rentals list with that
+        listing first, marked. A link to a listing that is gone says so."""
+        feat = page.request.get(LIVE + '/featured.json').json().get('listings') or []
+        f = next((x for x in feat if str(x.get('href', '')).startswith('http')), None)
+        if not f:
+            return
+        from urllib.parse import quote
+        self.boot(page, '/?rr=' + quote(f['href'], safe=''))
+        ok = self.wait_until(page, "!document.getElementById('rerentals-modal').hidden && !!document.querySelector('#rerentals-modal .rr-shared')", timeout=20000)
+        self.ok(ok, 'a shared re-rental link should open the list with that listing', j)
+        if ok:
+            got = page.evaluate("(() => { const c = document.querySelector('#rerentals-modal .rr-shared'); const g = c.parentElement;"
+                                " return {href: c.dataset.featHref, first: g.querySelector('.feat-card') === c, note: !!g.querySelector('.rr-shared-note')}; })()")
+            self.ok(got['href'] == f['href'] and got['first'] and got['note'], f'the shared listing should come first, marked: {got}', j)
+        self.boot(page, '/?rr=' + quote('https://example.invalid/gone', safe=''))
+        gone = self.wait_until(page, "!!document.querySelector('#rerentals-modal .rr-shared-note.gone')", timeout=20000)
+        self.ok(gone, 'a link to a listing no longer posted should say so', j)
+        aasa = page.request.get(LIVE + '/.well-known/apple-app-site-association') if '/localhost' not in LIVE else None
+        if aasa is not None and aasa.status == 200:
+            self.ok('json' in (aasa.headers.get('content-type') or ''), 'the association file must be served as JSON', j)
+
     def j_rerentals_chip(self, page, j, device):
         """Re-rentals chip (owner, 2026-11-03): second chip after Get Alerts on
         Lotteries, phones and desktop; opens every re-rental in the picked
@@ -2891,7 +2916,7 @@ class Runner:
     JOURNEYS = ['land', 'search_address', 'search_area', 'search_zip_and_miss', 'search_intents', 'ads_later_on_phones', 'pin_and_list',
                 'filters_and_save', 'deep_links_and_view', 'city_pages', 'city_records', 'no_signed_out_flash', 'no_chip_row_flash', 'memory', 'alerts_page', 'casa_page', 'signin_modal', 'app_chip', 'app_qr_menu', 'boot_is_usable', 'city_chip', 'crash_trace_throttled', 'rerental_deal',
                 'ad_tiles', 'list_follows_zoom', 'plus_no_ads', 'building_page_link', 'remove_ads_chip', 'overlays_clear_ad', 'portal_button', 'outbound_links', 'status_chips', 'referral_gate',
-                'retired_pages', 'platform', 'web_push', 'legal_pages', 'comments_gate', 'nearby_places', 'landlords_gate', 'consent_mode', 'account_delete', 'plus_billing', 'plus_gates', 'resume_search', 'ai_features', 'qualify', 'rerentals_chip', 'tools', 'renter_tools']
+                'retired_pages', 'platform', 'web_push', 'legal_pages', 'comments_gate', 'nearby_places', 'landlords_gate', 'consent_mode', 'account_delete', 'plus_billing', 'plus_gates', 'resume_search', 'ai_features', 'qualify', 'rerentals_chip', 'rerental_share_link', 'tools', 'renter_tools']
 
     # ---- run --------------------------------------------------------------
     def run(self):

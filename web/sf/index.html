@@ -782,6 +782,10 @@
   .viol-body .hpd-viol-note:first-child { border: none; }
   /* Record sheets, plain-words look (owner, 2026-11-29): Violations as a
      timeline by year, Pests / Bedbugs / Rats as an answer-first card. */
+  /* A shared re-rental, first in the list (2026-12-01). */
+  .rr-shared-note { grid-column: 1 / -1; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--blue); margin: 2px 0 -4px; }
+  .rr-shared-note.gone { text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--ink-2); font-size: 13.5px; }
+  .card.rr-shared { outline: 2px solid var(--blue); outline-offset: 2px; }
   .rs-card { background: var(--surface-2); border-radius: 16px; padding: 12px 14px; margin: 10px 0 0; }
   .rs-note, .rs-hero { display: flex; gap: 12px; align-items: center; font-size: 13px; color: var(--ink-2); line-height: 1.45; }
   .rs-note b { color: var(--ink); }
@@ -7393,7 +7397,27 @@ function favActive() {
       if (c.classList.contains('soft-chip')) c.innerHTML = '<span class="ic" aria-hidden="true">🔑</span> ' + label;
       else c.textContent = '🔑 ' + label;
     });
-    if (n != null) rrMaybeResume();
+    if (n != null) { rrMaybeResume(); rrMaybeShared(); }
+  }
+  // A shared re-rental (owner, 2026-12-01): findacrib.com/?rr=<agent link>.
+  // The iPhone app claims these links (apple-app-site-association) and opens
+  // the listing's page; here, for someone without the app, the Re-rentals
+  // list opens with that listing first, marked, whatever the filters say.
+  let rrSharedDone = false;
+  function rrMaybeShared() {
+    if (rrSharedDone || !FEATURED.length) return;
+    const want = new URLSearchParams(location.search).get('rr');
+    if (!want) return;
+    rrSharedDone = true;
+    const norm = u => String(u || '').toLowerCase().replace('http://', 'https://').replace('://www.', '://').replace(/\/+$/, '');
+    const f = FEATURED.find(x => x.href === want) || FEATURED.find(x => norm(x.href) === norm(want));
+    track('rerental_share_open', { found: !!f });
+    rrOpen('share');
+    const note = f
+      ? `<div class="rr-shared-note">Shared with you</div>${featuredCardHtml(f, -1).replace('class="card feat-card', 'class="card feat-card rr-shared')}`
+      : `<div class="rr-shared-note gone">That listing is no longer posted. Here is everything open right now.</div>`;
+    rrGrid.insertAdjacentHTML('afterbegin', note);
+    rrGrid.scrollTop = 0;
   }
   // ---- Re-rentals list + its filters ----
   // Borough and Beds drive the map's own controls (one source of truth, so the

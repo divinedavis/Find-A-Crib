@@ -17,10 +17,8 @@ import SwiftUI
 struct RerentalDetailView: View {
     let listing: FeaturedListing
     @Environment(AppNav.self) private var nav
-    @Environment(AuthService.self) private var auth
     @Environment(\.openURL) private var openURL
     @State private var photo = 0
-    @State private var showPacket = false
     @State private var showGallery = false
     private var qualify: Qualify { Qualify.shared }
     private var table: Qualify.Table? { qualify.units[listing.href] }
@@ -44,7 +42,6 @@ struct RerentalDetailView: View {
                     if !whoCanApply.isEmpty { whoCanApplySection.padding(.top, 22) }
                     if let deal = listing.deal { section("Move-in deal") { DealBox(listing: listing, deal: deal) }.padding(.top, 22) }
                     if let how = table?.how_to_apply, !how.isEmpty { howToApply(how).padding(.top, 22) }
-                    if auth.hasPlus { helpMeApply.padding(.top, 14) }
                     Text("From \(listing.agent)'s listing. Check the details with them before you apply.")
                         .font(.se(13)).foregroundStyle(SE.ink3).padding(.top, 18)
                 }
@@ -62,15 +59,17 @@ struct RerentalDetailView: View {
         // page did, switches that gesture off; see SwipeBack.swift.
         .swipeBackEnabled()
         .toolbar {
-            if let url = URL(string: listing.href) {
+            if DeepLink.isAgentLink(listing.href) {
                 ToolbarItem(placement: .topBarTrailing) {
-                    ShareLink(item: url) { barIcon("square.and.arrow.up") }
+                    // This listing on findacrib.com: it opens here in the app
+                    // when the app is installed (owner, 2026-12-01).
+                    ShareLink(item: DeepLink.shareURL(for: listing.href),
+                              message: Text([listing.address, listing.moneyLine?.text].compactMap { $0 }.joined(separator: " · "))) { barIcon("square.and.arrow.up") }
                         .accessibilityLabel(Text("Share"))
                         .accessibilityIdentifier("rerental-page-share")
                 }
             }
         }
-        .sheet(isPresented: $showPacket) { PacketView(listing: listing) }
         // The gallery fades itself in and out, so the cover's own slide is off.
         .fullScreenCover(isPresented: $showGallery) {
             PhotoGalleryView(urls: listing.imageURLs, sharp: listing.largeImageURLs, index: $photo) { setGallery(false) }
@@ -381,19 +380,6 @@ struct RerentalDetailView: View {
                 .textSelection(.enabled)
                 .accessibilityIdentifier("rerental-page-how")
         }
-    }
-
-    private var helpMeApply: some View {
-        Button {
-            Analytics.shared.track("rerental_card_action", ["action": "apply_help", "signed_in": auth.isSignedIn, "src": "page"])
-            showPacket = true
-        } label: {
-            Label("Help me apply", systemImage: "doc.badge.plus").font(.se(17, .bold)).foregroundStyle(SE.royalInk)
-                .frame(maxWidth: .infinity).frame(height: 50)
-                .background(SE.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("rerental-page-apply-help")
     }
 
     private func section<C: View>(_ title: LocalizedStringKey, @ViewBuilder _ content: () -> C) -> some View {

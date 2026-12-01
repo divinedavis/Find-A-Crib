@@ -141,6 +141,13 @@ targets:
         # "no valid aps-environment entitlement", 2026-09-18). Xcode swaps
         # development for production on an App Store / TestFlight export.
         aps-environment: development
+        # Universal links (owner, 2026-12-01: "the share button should take
+        # users to this listing in our app"): findacrib.com/?rr=<agent link>
+        # opens the re-rental here. ASSOCIATED_DOMAINS is enabled on the App
+        # ID by register_in_asc.py; the site serves the claim at
+        # /.well-known/apple-app-site-association (only ?rr= links).
+        com.apple.developer.associated-domains:
+          - applinks:findacrib.com
 
   # Home/Lock Screen widget (2026-10-13): lotteries closing soon. Reads the
   # public feed itself, so no App Group is needed between it and the app.

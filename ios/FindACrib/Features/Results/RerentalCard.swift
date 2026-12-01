@@ -30,36 +30,41 @@ struct RerentalCard: View {
     @State private var sheet: CardAction?
     private var feed: LotteryFeed { LotteryFeed.shared }
 
-    /// The one button under Share / Apply (owner, 2026-11-06): Plus gets
-    /// Help me apply; free gets alerts, or real-time alerts once they have
-    /// alerts. Was Broker fee check / Lease review for Plus (10/29).
+    /// The one button under Share / Apply: alerts, or real-time alerts once
+    /// they have alerts; nothing for Plus. Help me apply was removed from the
+    /// card (owner, 2026-12-01); the document packet stays in Profile.
     enum CardAction: String, Identifiable {
-        case alerts, realtime, applyHelp = "apply_help"
+        case alerts, realtime
         var id: String { rawValue }
         var icon: String {
             switch self {
             case .alerts: "bell.badge.fill"
             case .realtime: "bolt.fill"
-            case .applyHelp: "doc.badge.plus"
             }
         }
         var title: String {
             switch self {
             case .alerts: String(localized: "Get alerts on new re-rentals")
             case .realtime: String(localized: "Get real-time alerts")
-            case .applyHelp: String(localized: "Help me apply")
             }
         }
     }
 
-    private var cardAction: CardAction {
+    private var cardAction: CardAction? {
         // subscribed is false whenever signed out (LotteryFeed.refresh).
         Self.action(covered: feed.alertsCover(rerentalIn: listing.boroughCode), plus: auth.hasPlus)
     }
 
-    static func action(covered: Bool, plus: Bool) -> CardAction {
-        if plus { return .applyHelp }
+    static func action(covered: Bool, plus: Bool) -> CardAction? {
+        if plus { return nil }
         return covered ? .realtime : .alerts
+    }
+    /// What Share sends: this listing on findacrib.com, which opens its page
+    /// in the app when the app is installed (owner, 2026-12-01: "the share
+    /// button should take users to this listing in our app").
+    private var shareURL: URL { DeepLink.shareURL(for: listing.href) }
+    private var shareMessage: Text {
+        Text([listing.address, listing.moneyLine?.text].compactMap { $0 }.joined(separator: " · "))
     }
 
     var body: some View {
@@ -181,8 +186,8 @@ struct RerentalCard: View {
                 }
 
                 HStack(spacing: 14) {
-                    if let url = URL(string: f.href) {
-                        ShareLink(item: url) {
+                    if DeepLink.isAgentLink(f.href) {
+                        ShareLink(item: shareURL, message: shareMessage) {
                             HStack(spacing: 8) {
                                 Image(systemName: "square.and.arrow.up").font(.system(size: 15, weight: .semibold))
                                 Text("Share").font(.se(compact ? 15 : 18, .bold))
@@ -203,10 +208,9 @@ struct RerentalCard: View {
                     }
                 }
                 .frame(maxWidth: .infinity)
-                // Help me apply for Plus (owner, 2026-11-06); alerts for the
-                // next re-rental in this borough, signed in first; real-time
-                // alerts for someone who already gets them (10/29).
-                if case let action = cardAction {
+                // Alerts for the next re-rental in this borough, signed in
+                // first; real-time alerts for someone who already gets them.
+                if let action = cardAction {
                     actionSheets(Button { run(action) } label: {
                         HStack(spacing: 8) {
                             Image(systemName: action.icon).font(.system(size: 15, weight: .bold))
@@ -270,12 +274,12 @@ struct RerentalCard: View {
             }
             // Centred under Apply, where a lottery has Add deadline to Calendar.
             HStack(spacing: 24) {
-                if let url = URL(string: f.href) {
-                    ShareLink(item: url) {
+                if DeepLink.isAgentLink(f.href) {
+                    ShareLink(item: shareURL, message: shareMessage) {
                         Label("Share", systemImage: "square.and.arrow.up").font(.se(16, .semibold)).frame(minHeight: 44).contentShape(Rectangle())
                     }
                 }
-                if case let action = cardAction {
+                if let action = cardAction {
                     actionSheets(Button { run(action) } label: {
                         Label(action.title, systemImage: action.icon).font(.se(16, .semibold)).lineLimit(1).minimumScaleFactor(0.8)
                             .frame(minHeight: 44).contentShape(Rectangle())
@@ -322,15 +326,13 @@ struct RerentalCard: View {
         openURL(out)
     }
 
-    /// Help me apply for Plus (owner, 2026-11-06); alerts for the next
-    /// re-rental in this borough, signed in first; real-time alerts for
-    /// someone who already gets them (10/29).
+    /// Alerts for the next re-rental in this borough, signed in first;
+    /// real-time alerts for someone who already gets them (10/29).
     private func run(_ action: CardAction) {
         Analytics.shared.track("rerental_card_action", ["action": action.id, "signed_in": auth.isSignedIn])
         switch action {
         case .alerts: if auth.isSignedIn { showAlerts = true } else { showSignIn = true }
         case .realtime: sheet = .realtime
-        case .applyHelp: sheet = .applyHelp
         }
     }
 
@@ -345,7 +347,6 @@ struct RerentalCard: View {
             .sheet(item: $sheet) { which in
                 switch which {
                 case .realtime: PaywallView(source: "realtime")
-                case .applyHelp: PacketView(listing: listing)
                 case .alerts: EmptyView()   // its own sheets above
                 }
             }

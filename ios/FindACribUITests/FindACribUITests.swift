@@ -264,9 +264,9 @@ final class FindACribUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Sign in for re-rental alerts"].waitForExistence(timeout: 10), "signed out, alerts open the sign-in")
     }
 
-    /// A Plus member's card offers Help me apply (owner, 2026-11-06); someone
-    /// already getting re-rental alerts without Plus gets real-time alerts
-    /// (10/29: "i shouldnt see sign up for alerts if im already signed up").
+    /// A Plus member's card has no third button: Help me apply is off the
+    /// card (owner, 2026-12-01; the document packet stays in Profile), and
+    /// Plus has real-time alerts already.
     func testSubscribedRerentalCardOffersAnUnusedFeature() throws {
         app.terminate()
         app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--tab", "lotteries", "--lotteries-demo", "--plus-demo", "--reset-tool-usage"]
@@ -280,37 +280,31 @@ final class FindACribUITests: XCTestCase {
         // here (owner, 2026-11-07); the Search feed keeps them.
         XCTAssertFalse(app.descendants(matching: .any)["badge-rerental"].firstMatch.exists, "no Rerental label on the Lotteries tab")
         XCTAssertFalse(app.descendants(matching: .any)["deal-ribbon"].firstMatch.exists, "no Move-in deal label on the Lotteries tab")
-        // Help me apply for Plus (owner, 2026-11-06), where Check the fees was.
-        let help = app.buttons["rerental-apply_help"].firstMatch
-        bringClearOfTabBar(help)
-        XCTAssertTrue(help.isHittable, "a Plus member gets Help me apply on the card")
+        XCTAssertFalse(app.buttons["rerental-apply_help"].exists, "Help me apply is off the card")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Help me apply'")).firstMatch.exists, "no Help me apply anywhere on the list")
         XCTAssertFalse(app.buttons["rerental-broker_fee"].exists, "Check the fees is off the card")
         XCTAssertFalse(app.buttons["rerental-alerts"].exists, "no alerts sign-up for a Plus member")
+        XCTAssertTrue(card.buttons.matching(NSPredicate(format: "label CONTAINS 'Share'")).firstMatch.exists, "Share stays on the card")
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "rerental-card-plus"; shot.lifetime = .keepAlways; add(shot)
-        help.tap()
-        XCTAssertTrue(app.navigationBars["Help me apply"].waitForExistence(timeout: 10))
-        for k in ["id", "w2", "payStubs", "taxReturn", "bankStatements", "employmentLetter"] {
-            XCTAssertTrue(app.descendants(matching: .any)["packet-kind-\(k)"].exists, "Help me apply asks for \(k)")
-        }
-        XCTAssertTrue(app.buttons["packet-add-w2"].exists, "each document can be uploaded")
-        let email = app.buttons["packet-email"]
-        for _ in 0..<4 where !email.isHittable { app.swipeUp() }
-        XCTAssertTrue(email.label.contains("Email them to me"), email.label)
-        XCTAssertFalse(email.isEnabled, "nothing to email before documents are added")
-        XCTAssertTrue(app.buttons["packet-apply"].exists, "Apply on their site sits beside it")
-        let sheet = XCTAttachment(screenshot: app.screenshot()); sheet.name = "rerental-help-me-apply"; sheet.lifetime = .keepAlways; add(sheet)
-        app.buttons["Close"].tap()
+    }
 
+    /// A shared re-rental link opens the listing's page in the app (owner,
+    /// 2026-12-01: "the share button should take users to this listing in
+    /// our app"). The link is a live listing's, read from the public feed.
+    func testSharedRerentalLinkOpensItsPage() throws {
+        let data = try Data(contentsOf: URL(string: "https://findacrib.com/featured.json")!)
+        let blob = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        guard let first = (blob?["listings"] as? [[String: Any]])?.first(where: { ($0["href"] as? String)?.hasPrefix("http") == true }),
+              let href = first["href"] as? String else { throw XCTSkip("no re-rental on the live list") }
         app.terminate()
-        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--tab", "lotteries", "--lotteries-demo"]
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash"]
         app.launch()
-        XCTAssertTrue(pane.waitForExistence(timeout: 30))
-        pane.tap()
-        let realtime = app.buttons["rerental-realtime"].firstMatch
-        bringClearOfTabBar(realtime)
-        XCTAssertTrue(realtime.isHittable, "a subscriber without Plus gets real-time alerts on the card")
-        XCTAssertFalse(app.buttons["rerental-alerts"].exists)
-        let free = XCTAttachment(screenshot: app.screenshot()); free.name = "rerental-card-free"; free.lifetime = .keepAlways; add(free)
+        XCTAssertTrue(app.buttons["city-field"].waitForExistence(timeout: 30))
+        let enc = href.addingPercentEncoding(withAllowedCharacters: .alphanumerics)!
+        app.open(URL(string: "findacrib://rerental?href=\(enc)")!)
+        XCTAssertTrue(app.descendants(matching: .any)["rerental-page"].firstMatch.waitForExistence(timeout: 20),
+                      "a shared re-rental link should open its page: \(href)")
+        XCTAssertFalse(app.buttons["rerental-page-apply-help"].exists, "Help me apply is off the page")
     }
 
     /// On the Lotteries tab a re-rental card is set like the Housing Connect

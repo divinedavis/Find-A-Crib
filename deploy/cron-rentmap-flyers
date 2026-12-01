@@ -8,3 +8,11 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 SHELL=/bin/bash
 CRON_TZ=America/New_York
 40 7 * * * scraper cd /root/Find-A-Crib && fac-run anthropic,supabase -- /opt/findacrib/venv/bin/python pipeline/flyer_reader.py --docroot /var/www/rent-map --limit 40 >> /var/log/rentmap-flyers.log 2>&1
+
+# INTRADAY (owner, 2026-12-01: a Reside re-rental's page had "no details like
+# the others"): re-rentals reach the list every 2 hours now (rerental_daily.sh
+# --merge after the 09:00-21:00 sweeps), but their unit tables waited for
+# tomorrow's 07:40 read. Forty minutes after each sweep, read whatever is new
+# (the 30-day cache means an unchanged list reads nothing and costs nothing).
+# Same keys, same ledger cap; the browser lock keeps it off the sweeps' Chrome.
+40 9-21/2 * * * scraper cd /root/Find-A-Crib && flock -w 1200 /run/lock/fac-browser.lock fac-run anthropic,supabase -- /opt/findacrib/venv/bin/python pipeline/flyer_reader.py --docroot /var/www/rent-map --limit 15 >> /var/log/rentmap-flyers.log 2>&1

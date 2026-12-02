@@ -93,7 +93,7 @@ def _state(db, kind):
 def _save_state(db, kind, **kw):
     s = _state(db, kind); s.update(kw)
     db.execute("INSERT OR REPLACE INTO state VALUES (?,?,?,?,?)",
-               (kind, s["cursor"], int(s["full_done"]), s["updated_at"], datetime.datetime.utcnow().isoformat(timespec="seconds")))
+               (kind, s["cursor"], int(s["full_done"]), s["updated_at"], datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None).isoformat(timespec="seconds")))
     db.commit()
 
 
@@ -111,6 +111,9 @@ def store(db, kind, rows, bbls):
         db.execute("INSERT OR REPLACE INTO rows VALUES (?,?,?,?,?)",
                    (kind, rid, b, str(r.get(spec["date"]) or "")[:10], json.dumps(r, separators=(",", ":"))))
         kept += 1
+    # Saved page by page: an open write would lock the API's readers out
+    # for as long as the next download takes (2026-12-02).
+    db.commit()
     return kept
 
 
@@ -120,7 +123,7 @@ def full_copy(db, kind, bbls, deadline, fetch=get):
     st = _state(db, kind)
     if st["full_done"]:
         return 0
-    started = datetime.datetime.utcnow().isoformat(timespec="seconds")
+    started = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None).isoformat(timespec="seconds")
     kept = 0
     sel = ",".join(spec["cols"])
     if spec.get("by_year"):
@@ -171,7 +174,7 @@ def changes(db, kind, bbls, fetch=get):
     if not since:
         return 0
     t = (datetime.datetime.fromisoformat(since) - datetime.timedelta(days=1)).isoformat(timespec="seconds")
-    started = datetime.datetime.utcnow().isoformat(timespec="seconds")
+    started = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None).isoformat(timespec="seconds")
     where = " AND ".join(x for x in (spec["where"], f":updated_at > '{t}'") if x)
     kept, off = 0, 0
     while True:

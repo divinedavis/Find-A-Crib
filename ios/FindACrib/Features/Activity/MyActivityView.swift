@@ -10,7 +10,7 @@ struct MyActivityView: View {
     var body: some View {
         VStack(spacing: 0) {
             NavyHeader {
-                Text("My Activity").font(.system(size: 34, weight: .bold)).foregroundStyle(SE.ink)
+                Text("My Activity").font(.se(36, .bold)).foregroundStyle(SE.ink)
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.bottom, 12)
             }
             SEUnderlineTabs(options: [(Pane.saved, String(localized: "Saved")), (.searches, String(localized: "Searches")), (.recent, String(localized: "Recent"))], selection: $pane)

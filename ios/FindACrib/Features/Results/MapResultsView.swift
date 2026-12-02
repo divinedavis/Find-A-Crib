@@ -575,7 +575,7 @@ final class PriceBubbleView: MKAnnotationView {
         super.init(annotation: annotation, reuseIdentifier: reuseIdentifier)
         collisionMode = .rectangle
         layer.addSublayer(shape)
-        label.font = UIFont(name: "SourceSans3-Bold", size: 13) ?? .boldSystemFont(ofSize: 13)
+        label.font = .systemFont(ofSize: 12, weight: .bold)   // SF, as .se(13, .bold)
         label.textAlignment = .center
         addSubview(label)
         glyph.tintColor = .white
@@ -639,7 +639,7 @@ final class ClusterBubbleView: MKAnnotationView {
         layer.shadowOpacity = 0.25
         layer.shadowRadius = 3
         layer.shadowOffset = CGSize(width: 0, height: 1.5)
-        label.font = UIFont(name: "SourceSans3-Bold", size: 14) ?? .boldSystemFont(ofSize: 14)
+        label.font = .systemFont(ofSize: 13, weight: .bold)   // SF, as .se(14, .bold)
         label.textColor = .white; label.textAlignment = .center
         addSubview(label)
         displayPriority = .defaultHigh

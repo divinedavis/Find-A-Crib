@@ -14,7 +14,7 @@ W, H = 1200, 630
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "web", "og-image.png")
 RAW = os.path.join(ROOT, "ios", "marketing", "raw")
-FONTS = os.path.join(ROOT, "ios", "FindACrib", "Resources", "Fonts")
+FONTS = os.path.join(ROOT, "ios", "marketing", "fonts")
 
 
 def font(name, size, fallback="/System/Library/Fonts/Supplemental/Arial Bold.ttf"):

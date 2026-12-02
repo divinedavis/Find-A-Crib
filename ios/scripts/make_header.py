@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 ICON = os.path.join(ROOT, "FindACrib/Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png")
 HOME = os.path.join(ROOT, "marketing/raw/home.png")       # the simulator shot with the photo collage
-FONTS = os.path.join(ROOT, "FindACrib/Resources/Fonts")
+FONTS = os.path.join(ROOT, "marketing/fonts")
 OUT = os.path.join(ROOT, "marketing/asc-header")
 SIZES = [(1280, 720), (5244, 2950)]
 

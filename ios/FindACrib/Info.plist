@@ -63,13 +63,6 @@
 	<string>$(SUPABASE_ANON_KEY)</string>
 	<key>SUPABASE_HOST</key>
 	<string>$(SUPABASE_HOST)</string>
-	<key>UIAppFonts</key>
-	<array>
-		<string>SourceSans3-Regular.ttf</string>
-		<string>SourceSans3-Semibold.ttf</string>
-		<string>SourceSans3-Bold.ttf</string>
-		<string>SourceSans3-Black.ttf</string>
-	</array>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>

@@ -106,9 +106,11 @@ class PlusPage(unittest.TestCase):
         self.assertGreaterEqual(contrast(aqua, NIGHT), 4.5, "links on the dark page")
         ink = int(re.search(r"static let nightInk = Color\(hex: 0x([0-9A-Fa-f]{6})\)", self.src).group(1), 16)
         self.assertGreaterEqual(contrast(ink, WHITE), 4.5, "the white button's words")
-        self.assertGreaterEqual(contrast(0x163C47, aqua), 4.5, "PLUS on the Profile card's aqua tag")
-        self.assertIn("static let buttonFill = Color(hex: 0x30373C)", self.src)
-        self.assertGreaterEqual(contrast(WHITE, 0x30373C), 4.5, "Go Plus on its solid fill")
+        # Profile's Plus chip (glass Profile, 2026-12-02): white on both ends of its fill.
+        profile = read("FindACrib/Features/Profile/ProfileView.swift")
+        ends = re.search(r"let chip = LinearGradient\(colors: \[Color\(hex: 0x([0-9A-Fa-f]{6})\), Color\(hex: 0x([0-9A-Fa-f]{6})\)\]", profile)
+        for h in ends.groups():
+            self.assertGreaterEqual(contrast(WHITE, int(h, 16)), 4.5, f"the price on the Plus chip's {h}")
         self.assertNotIn("Self.night.shadow(", self.src, "no shadow over the last perk")
 
     def test_the_tile_picture_ships(self):
@@ -126,17 +128,20 @@ class ProfilePlusCard(unittest.TestCase):
         self.profile = read("FindACrib/Features/Profile/ProfileView.swift")
         self.src = read("FindACrib/Features/Profile/PaywallView.swift")
 
-    def test_only_an_account_without_plus_gets_the_card(self):
-        a = self.profile.index("if auth.hasPlus {\n                                Button { Task { await plus.manage() } }")
-        card = self.profile.index("PlusPromoCard(priceText: plus.priceText) { showPaywall = true }")
-        self.assertLess(a, card, "the card is the else of 'has Plus'")
-        self.assertEqual(self.profile.count("PlusPromoCard("), 2, "the real one and the UI tests' stand-in")
+    def test_only_an_account_without_plus_gets_the_price(self):
+        # The glass Profile (owner, 2026-12-02): a Plus row in the card, the
+        # ON chip for a member, the price (which opens the Plus page) for
+        # everyone else; the UI tests' --plus-card-demo shows it signed out.
+        a = self.profile.index("if auth.hasPlus {", self.profile.index("private var plusRow"))
+        price = self.profile.index('.accessibilityIdentifier("get-plus")')
+        self.assertLess(a, price, "the price is the else of 'has Plus'")
+        self.assertIn('Text("ON")', self.profile)
+        self.assertIn("await plus.manage()", self.profile)
         self.assertIn('CommandLine.arguments.contains("--plus-card-demo")', self.profile)
 
     def test_the_button_keeps_its_name_and_states_the_price(self):
-        card = self.src[self.src.index("struct PlusPromoCard"):]
-        self.assertIn('Text("Go Plus · \\(priceText)/mo")', card)
-        self.assertIn('.accessibilityIdentifier("get-plus")', card)
+        self.assertIn('.accessibilityLabel(Text("Go Plus · \\(plus.priceText)/mo"))', self.profile)
+        self.assertIn('Text("Real-time alerts, AI help and more…")', self.profile)
 
 
 class SignInPage(unittest.TestCase):

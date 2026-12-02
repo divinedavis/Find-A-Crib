@@ -23,10 +23,10 @@ struct RatingPreview: View {
                         .frame(width: 60, height: 60)
                         .overlay(BrandMark().frame(width: 36, height: 36))
                         .padding(.bottom, 6)
-                    Text("Enjoying Find A Crib?").font(.system(size: 17, weight: .semibold))
-                    Text("Tap a star to rate it on the App Store.").font(.system(size: 13))
+                    Text("Enjoying Find A Crib?").font(.se(18, .semibold))
+                    Text("Tap a star to rate it on the App Store.").font(.se(14))
                         .multilineTextAlignment(.center)
-                    Text("TestFlight preview").font(.system(size: 11)).foregroundStyle(.secondary).padding(.top, 2)
+                    Text("TestFlight preview").font(.se(12)).foregroundStyle(.secondary).padding(.top, 2)
                 }
                 .padding(.horizontal, 16).padding(.top, 20).padding(.bottom, 14)
                 Divider()

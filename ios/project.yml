@@ -66,13 +66,6 @@ targets:
           - arm64
         ITSAppUsesNonExemptEncryption: false
         CFBundleIconName: AppIcon
-        # Source Sans 3 (SIL OFL 1.1) — the humanist sans StreetEasy's app is
-        # set in. Registered here so Font.custom() resolves the PostScript names.
-        UIAppFonts:
-          - SourceSans3-Regular.ttf
-          - SourceSans3-Semibold.ttf
-          - SourceSans3-Bold.ttf
-          - SourceSans3-Black.ttf
         NSLocationWhenInUseUsageDescription: Find A Crib uses your location to show rent-stabilized buildings near you on the map.
         NSCameraUsageDescription: Find A Crib uses the camera to scan documents for your application packet, which stays on this phone.
         SUPABASE_HOST: $(SUPABASE_HOST)

@@ -120,7 +120,7 @@ class ProfileAppearanceSetting(unittest.TestCase):
 
     def test_profile_has_the_row(self):
         profile = self.texts["Features/Profile/ProfileView.swift"]
-        self.assertIn('settingRow(String(localized: "Appearance"))', profile)
+        self.assertIn('pickerRow(String(localized: "Appearance"))', profile)
         self.assertIn('.accessibilityIdentifier("profile-appearance")', profile)
         self.assertIn("Appearance.shared.choose($0)", profile)
         # The row is read out as "Appearance, Dark", not a bare "Dark": bare,

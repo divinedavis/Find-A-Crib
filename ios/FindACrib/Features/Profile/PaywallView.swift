@@ -312,36 +312,3 @@ struct PlusBackdrop: View {
         }
     }
 }
-
-/// Profile's way into the Plus page for an account without Plus (owner,
-/// 2026-11-28): a dark card in the page's own style, with one button.
-struct PlusPromoCard: View {
-    static let buttonFill = Color(hex: 0x30373C)
-    let priceText: String
-    let action: () -> Void
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            PlusWordmark(size: 20, tag: PaywallView.aqua)
-            HStack(alignment: .center, spacing: 8) {
-                Text("Real-time alerts, AI help and more…")
-                    .font(.se(22, .semibold)).foregroundStyle(.white)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                PlusTile(size: 58)
-            }
-            Button(action: action) {
-                Text("Go Plus · \(priceText)/mo").font(.se(19, .semibold)).foregroundStyle(.white)
-                    .lineLimit(1).minimumScaleFactor(0.65)
-                    .padding(.horizontal, 12).frame(maxWidth: .infinity).frame(height: 54)
-                    // Solid, not see-through: the audit cannot measure
-                    // white type on a translucent fill over a gradient.
-                    .background(Self.buttonFill)
-                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            }
-            .buttonStyle(.plain).accessibilityIdentifier("get-plus")
-        }
-        .padding(20)
-        .background(PlusBackdrop(fade: 0.62, glow: 64))
-        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-    }
-}

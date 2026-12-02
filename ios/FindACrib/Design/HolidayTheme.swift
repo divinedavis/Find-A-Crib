@@ -199,7 +199,7 @@ struct HolidayLine: View {
             HStack(spacing: size * 0.55) {
                 mark
                 Text(holiday.line)
-                    .font(.custom(SEWeight.black.postScript, fixedSize: size))
+                    .font(.system(size: size, weight: .black))   // SF, the app's one face
                     .kerning(size * 0.2)
                     .foregroundStyle(.white)
                     .lineLimit(1)

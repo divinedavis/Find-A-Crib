@@ -59,7 +59,7 @@ struct OpeningsView: View {
         VStack(spacing: 0) {
             NavyHeader {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Lotteries").font(.system(size: 34, weight: .bold)).foregroundStyle(SE.ink)
+                    Text("Lotteries").font(.se(36, .bold)).foregroundStyle(SE.ink)
                     Text(city.name).font(.se(16)).foregroundStyle(SE.ink2)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.bottom, 12)

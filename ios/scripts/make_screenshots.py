@@ -29,11 +29,11 @@ RAW = os.path.join(HERE, "marketing", "raw")
 OUT = os.path.join(HERE, "marketing", "asc-screenshots")
 S = 1.0                # type/margin scale, 1.0 on the phone canvas
 FONT = next((p for p in [
-    os.path.join(HERE, "FindACrib/Resources/Fonts/SourceSans3-Black.ttf"),
+    os.path.join(HERE, "marketing/fonts/SourceSans3-Black.ttf"),
     "/System/Library/Fonts/Supplemental/Arial Black.ttf",
     "/System/Library/Fonts/Helvetica.ttc"] if os.path.exists(p)), None)
 FONT_MED = next((p for p in [
-    os.path.join(HERE, "FindACrib/Resources/Fonts/SourceSans3-Semibold.ttf"),
+    os.path.join(HERE, "marketing/fonts/SourceSans3-Semibold.ttf"),
     "/System/Library/Fonts/Supplemental/Arial Bold.ttf"] if os.path.exists(p)), None)
 
 

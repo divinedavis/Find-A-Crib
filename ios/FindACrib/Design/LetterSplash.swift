@@ -37,7 +37,7 @@ struct LetterSplash: View {
     /// The word is drawn once at a fixed size, measured, and scaled so it
     /// always spans the same share of the screen — the proportion the owner
     /// approved from the preview (an iPhone Pro Max, 2026-09-20). On the
-    /// owner's own phone it then ran to the edges: `.custom(_:size:)` follows
+    /// owner's own phone it then ran to the edges: a custom font's size follows
     /// the Dynamic Type setting, so a larger text size made the letters
     /// larger. The font is fixed-size now and the fit is measured, so every
     /// iPhone and every text-size setting gets the same picture.
@@ -110,9 +110,9 @@ struct LetterSplash: View {
     }
 
     /// Fixed size: a splash must not follow the reader's text-size setting.
-    private static let font: Font = UIFont(name: SEWeight.black.postScript, size: baseSize) != nil
-        ? .custom(SEWeight.black.postScript, fixedSize: baseSize)
-        : .system(size: baseSize, weight: .black)
+    /// SF Pro Black, the app's one face (owner, 2026-12-02: "We need a
+    /// consistent font across the app"; was Source Sans 3 Black).
+    private static let font: Font = .system(size: baseSize, weight: .black)
 
     @ViewBuilder private func letter(_ ch: Character, index: Int) -> some View {
         let on = index < shown

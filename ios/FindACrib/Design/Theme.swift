@@ -101,14 +101,6 @@ extension Color {
 }
 
 enum SEWeight { case regular, semibold, bold, black
-    var postScript: String {
-        switch self {
-        case .regular:  return "SourceSans3-Regular"
-        case .semibold: return "SourceSans3-Semibold"
-        case .bold:     return "SourceSans3-Bold"
-        case .black:    return "SourceSans3-Black"
-        }
-    }
     var fallback: Font.Weight {
         switch self { case .regular: .regular; case .semibold: .semibold; case .bold: .bold; case .black: .black }
     }

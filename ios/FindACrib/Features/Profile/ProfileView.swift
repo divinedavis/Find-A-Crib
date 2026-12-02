@@ -121,7 +121,7 @@ struct ProfileView: View {
 
     private var header: some View {
         HStack {
-            Text("Profile").font(.system(size: 34, weight: .bold)).foregroundStyle(SE.ink)
+            Text("Profile").font(.se(36, .bold)).foregroundStyle(SE.ink)
             Spacer()
             ZStack {
                 Circle().fill(RadialGradient(colors: [Color(hex: 0x9AA0A8), Color(hex: 0x4A4E55)], center: UnitPoint(x: 0.35, y: 0.3), startRadius: 2, endRadius: 30))
@@ -203,10 +203,10 @@ struct ProfileView: View {
     /// Plus: an ON chip that manages the subscription, or the price, which
     /// opens the Plus page (the old Plus card's button, same id and words).
     @ViewBuilder private var plusRow: some View {
-        let chip = LinearGradient(colors: [Color(hex: 0x1F8F9A), Color(hex: 0x2F5FD0)], startPoint: .leading, endPoint: .trailing)
+        let chip = LinearGradient(colors: [Color(hex: 0x167A84), Color(hex: 0x2F5FD0)], startPoint: .leading, endPoint: .trailing)
         if auth.hasPlus {
             cardRow(icon: "sparkles", title: String(localized: "Find A Crib Plus"), bold: true) {
-                Text("ON").font(.system(size: 12.5, weight: .bold, design: .monospaced)).foregroundStyle(.white)
+                Text("ON").font(.se(13, .bold)).monospacedDigit().foregroundStyle(.white)
                     .padding(.horizontal, 8).frame(height: 24).background(chip, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             } action: { Task { await plus.manage() } }
             .accessibilityHint(Text("Manage subscription"))
@@ -219,7 +219,7 @@ struct ProfileView: View {
                 }
                 Spacer(minLength: 8)
                 Button { showPaywall = true } label: {
-                    Text(verbatim: "\(plus.priceText)/mo").font(.system(size: 13, weight: .bold, design: .monospaced)).foregroundStyle(.white)
+                    Text(verbatim: "\(plus.priceText)/mo").font(.se(14, .bold)).monospacedDigit().foregroundStyle(.white)
                         .padding(.horizontal, 10).frame(minHeight: 32).background(chip, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                         .frame(minHeight: 44).contentShape(Rectangle())
                 }
@@ -478,7 +478,7 @@ struct ProfileView: View {
         .buttonStyle(.plain)
     }
 
-    /// A folding section: round icon, bold title, a monospaced value, chevron.
+    /// A folding section: round icon, bold title, a value, chevron.
     private func fold<C: View>(_ id: String, icon: String, title: String, value: String?, @ViewBuilder content: () -> C) -> some View {
         let isOpen = open.contains(id)
         return VStack(spacing: 0) {
@@ -488,7 +488,7 @@ struct ProfileView: View {
                         .frame(width: 34, height: 34).background(SE.ink.opacity(0.09), in: Circle()).accessibilityHidden(true)
                     Text(verbatim: title).font(.se(17, .bold)).foregroundStyle(SE.ink)
                     Spacer(minLength: 8)
-                    if let value { Text(verbatim: value).font(.system(size: 13.5, weight: .medium, design: .monospaced)).foregroundStyle(SE.ink2) }
+                    if let value { Text(verbatim: value).font(.se(15, .semibold)).monospacedDigit().foregroundStyle(SE.ink2) }
                     Image(systemName: isOpen ? "chevron.up" : "chevron.down").font(.system(size: 12, weight: .bold)).foregroundStyle(SE.ink3)
                 }
                 .padding(.vertical, 12).padding(.horizontal, 6).frame(minHeight: 52).contentShape(Rectangle())
@@ -504,7 +504,7 @@ struct ProfileView: View {
     }
 
     /// A row inside a section: a small pie (boroughs) or symbol, the title,
-    /// a line under it, and a monospaced value or a chevron.
+    /// a line under it, and a value or a chevron.
     private func item(pie: Double? = nil, symbol: String? = nil, title: String, sub: String? = nil, value: String? = nil,
                       dim: Bool = false, link: Bool = false, ink: Color? = nil, action: @escaping () -> Void) -> some View {
         Button(action: action) {
@@ -521,7 +521,7 @@ struct ProfileView: View {
                     if let sub { Text(verbatim: sub).font(.se(13.5)).foregroundStyle(SE.ink2) }
                 }
                 Spacer(minLength: 8)
-                if let value { Text(verbatim: value).font(.system(size: 13, weight: .medium, design: .monospaced)).foregroundStyle(SE.ink2).lineLimit(1) }
+                if let value { Text(verbatim: value).font(.se(14, .semibold)).monospacedDigit().foregroundStyle(SE.ink2).lineLimit(1) }
                 else if ink == nil { Image(systemName: link ? "arrow.up.right" : "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(SE.ink3).accessibilityHidden(true) }
             }
             .padding(.vertical, 12).padding(.horizontal, 6).frame(minHeight: 50).contentShape(Rectangle())

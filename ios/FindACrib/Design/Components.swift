@@ -96,7 +96,7 @@ struct SEFieldLabel: View {
     let text: String
     /// Liquid Glass: a small section label over a white field on the grey,
     /// as iOS Settings. Was 20 pt bold.
-    var body: some View { Text(text).font(.system(size: 15, weight: .semibold)).foregroundStyle(SE.ink2) }
+    var body: some View { Text(text).font(.se(16, .semibold)).foregroundStyle(SE.ink2) }
 }
 
 struct SEFieldBox<Content: View>: View {
@@ -158,7 +158,7 @@ struct SEUnderlineTabs<T: Hashable>: View {
             ForEach(Array(options.enumerated()), id: \.offset) { _, opt in
                 let on = selection == opt.0
                 Button { withAnimation(.snappy(duration: 0.22)) { selection = opt.0 } } label: {
-                    Text(opt.1).font(.system(size: 15, weight: on ? .semibold : .medium))
+                    Text(opt.1).font(.se(16, on ? .bold : .semibold))
                         .foregroundStyle(on ? SE.ink : SE.ink2)
                         .lineLimit(1).minimumScaleFactor(0.7)
                         .frame(maxWidth: .infinity).frame(height: 34)

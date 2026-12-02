@@ -1073,6 +1073,22 @@ final class AlertPushTests: XCTestCase {
         XCTAssertFalse(AlertPushSheet.offersRealtime(plusKnown: false, hasPlus: false, storeEntitled: true), "StoreKit subscriber")
     }
 
+    /// Re-rentals and lotteries saved by pulling their page down (owner,
+    /// 2026-12-01): kept by their own key, newest first, once each, on the phone.
+    @MainActor func testSavedListingsKeepByKey() {
+        let d = UserDefaults(suiteName: "saved-listings-test")!
+        d.removePersistentDomain(forName: "saved-listings-test")
+        let s = SavedListings(defaults: d)
+        s.save(.rerental, key: "https://a.test/1", title: "240 Willoughby", subtitle: "K&G")
+        s.save(.lottery, key: "123", title: "217 9th Street", subtitle: "Brooklyn")
+        s.save(.rerental, key: "https://a.test/1", title: "again", subtitle: "")
+        XCTAssertEqual(s.items.map(\.title), ["217 9th Street", "240 Willoughby"], "newest first, once each")
+        XCTAssertTrue(s.isSaved(.lottery, "123")); XCTAssertFalse(s.isSaved(.rerental, "123"))
+        XCTAssertEqual(SavedListings(defaults: d).items.count, 2, "kept across launches")
+        s.remove(s.items[0])
+        XCTAssertFalse(s.isSaved(.lottery, "123"))
+    }
+
     /// Who can apply by household size (owner, 2026-12-01): 240 Willoughby's
     /// 19 rows become one line per apartment for the size picked.
     func testWhoCanApplyByHouseholdSize() {

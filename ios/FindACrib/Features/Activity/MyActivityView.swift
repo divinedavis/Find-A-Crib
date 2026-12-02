@@ -34,8 +34,60 @@ struct MyActivityView: View {
     private var savedBuildings: [Building] { activity.saved.compactMap { store.byBBL[$0] } }
     private var recentBuildings: [Building] { activity.recentlyViewed.compactMap { store.byBBL[$0] } }
 
+    /// Re-rentals and lotteries saved by pulling their page down (2026-12-01),
+    /// above the saved buildings.
+    @ViewBuilder private var savedListings: some View {
+        let items = SavedListings.shared.items
+        if !items.isEmpty {
+            Text(items.count == 1 ? String(localized: "1 saved listing") : String(localized: "\(items.count) saved listings"))
+                .font(.se(22, .bold)).padding(.horizontal, 16)
+            VStack(spacing: 0) {
+                ForEach(items) { it in
+                    if it.id != items.first?.id { Divider() }
+                    HStack(spacing: 12) {
+                        Button { open(it) } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: it.kind == .lottery ? "ticket.fill" : "key.fill").font(.system(size: 16, weight: .bold))
+                                    .foregroundStyle(SE.royalInk).frame(width: 40, height: 40).background(SE.paleBlue).clipShape(Circle())
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(it.title).font(.se(17, .bold)).foregroundStyle(SE.ink).lineLimit(1)
+                                    Text(isPosted(it) ? it.subtitle : String(localized: "No longer posted")).font(.se(14)).foregroundStyle(SE.ink2).lineLimit(1)
+                                }
+                                Spacer(minLength: 0)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("saved-listing")
+                        Button { SavedListings.shared.remove(it) } label: {
+                            Image(systemName: "heart.fill").font(.system(size: 18)).foregroundStyle(Color(hex: 0xE0457B)).frame(width: 44, height: 44)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text("Remove from saved"))
+                    }
+                    .padding(.vertical, 8)
+                }
+            }
+            .padding(.horizontal, 16)
+        }
+    }
+    private func rerental(_ it: SavedListings.Item) -> FeaturedListing? {
+        it.kind == .rerental ? store.featured.listings.first { $0.href == it.key } : nil
+    }
+    private func lottery(_ it: SavedListings.Item) -> LotteryFeed.Lottery? {
+        it.kind == .lottery ? LotteryFeed.shared.all.first { String($0.id) == it.key } : nil
+    }
+    private func isPosted(_ it: SavedListings.Item) -> Bool { rerental(it) != nil || lottery(it) != nil }
+    private func open(_ it: SavedListings.Item) {
+        if let f = rerental(it) { nav.activityPath.append(.rerental(f)) }
+        else if let l = lottery(it) { nav.activityPath.append(.lottery(l)) }
+    }
+
     @ViewBuilder private var savedList: some View {
-        if savedBuildings.isEmpty {
+        savedListings
+        if savedBuildings.isEmpty && !SavedListings.shared.items.isEmpty {
+            EmptyView()
+        } else if savedBuildings.isEmpty {
             empty(String(localized: "No saved buildings yet"), String(localized: "Tap the heart on any building to keep it here."), cta: String(localized: "Start searching"))
         } else {
             Text("\(savedBuildings.count) saved").font(.se(22, .bold)).padding(.horizontal, 16)

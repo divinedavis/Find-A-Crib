@@ -26,13 +26,22 @@ struct LotteryDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                hero
+                hero.readPull()
                 VStack(alignment: .leading, spacing: 0) {
                     heading
                     chips.padding(.top, 12)
                     tiles.padding(.top, 16)
                     if let v = verdict, v != .unknown { verdictCard(v).padding(.top, 10) }
-                    if !whoCanApply.isEmpty { whoCanApplySection.padding(.top, 22) }
+                    if let bands = lottery.bands, !bands.isEmpty {
+                        // The re-rental page's picker (owner, 2026-12-01: "Make
+                        // this the same as the rerental view").
+                        section("Who can apply") {
+                            WhoCanApplyCard(rows: bands.map { Qualify.Row(beds: nil, rent: nil, household_size_min: $0.household,
+                                                                         household_size_max: $0.household, income_min: $0.income_min, income_max: $0.income_max) },
+                                            income: qualify.income, qualifyHousehold: qualify.household, accessibilityID: "lottery-page-who")
+                        }
+                        .padding(.top, 22)
+                    } else if !whoCanApply.isEmpty { whoCanApplySection.padding(.top, 22) }
                     howItWorks.padding(.top, 22)
                     if let c = lottery.closes {
                         AddToCalendarButton(item: CalendarItem(title: String(localized: "Lottery deadline: \(lottery.name)"), day: c,
@@ -51,6 +60,11 @@ struct LotteryDetailView: View {
             }
         }
         .ignoresSafeArea(edges: .top)
+        // Pull the page down to save it (owner, 2026-12-01, option 6 of 10).
+        .pullToSave(isSaved: SavedListings.shared.isSaved(.lottery, String(lottery.id))) {
+            SavedListings.shared.save(.lottery, key: String(lottery.id), title: lottery.name,
+                                      subtitle: String(localized: "Housing Connect lottery · \(lottery.borough)"))
+        }
         .background(SE.canvas)
         .overlay(alignment: .bottom) { applyBar }
         // The system bar stays, see-through, so the thumb-drag back works

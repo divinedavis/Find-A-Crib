@@ -81,6 +81,8 @@ struct WhoCanApplyCard: View {
     let rows: [Qualify.Row]
     let income: Int?
     let qualifyHousehold: Int?
+    /// The page's own id for the section (rerental-page-who, lottery-page-who).
+    var accessibilityID = "rerental-page-who"
     @AppStorage(WhoCanApply.savedKey) private var saved = 0
     @State private var picked: Int?
 
@@ -137,7 +139,7 @@ struct WhoCanApplyCard: View {
             }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("rerental-page-who")
+        .accessibilityIdentifier(accessibilityID)
     }
 
     private func row(_ l: WhoCanApply.Line) -> some View {
@@ -151,8 +153,14 @@ struct WhoCanApplyCard: View {
         }
         return HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                if !title.isEmpty { Text(title).font(.se(16, .bold)).foregroundStyle(SE.ink) }
-                Text(band).font(.se(14)).foregroundStyle(SE.ink2).lineLimit(1).minimumScaleFactor(0.8)
+                if title.isEmpty {
+                    // A lottery's bands carry no bed or rent: the income is the line.
+                    Text(band).font(.se(16, .bold)).foregroundStyle(SE.ink).lineLimit(1).minimumScaleFactor(0.8)
+                    Text("Household income").font(.se(14)).foregroundStyle(SE.ink2)
+                } else {
+                    Text(title).font(.se(16, .bold)).foregroundStyle(SE.ink)
+                    Text(band).font(.se(14)).foregroundStyle(SE.ink2).lineLimit(1).minimumScaleFactor(0.8)
+                }
             }
             Spacer(minLength: 8)
             switch WhoCanApply.fit(l, income: income) {

@@ -24,12 +24,13 @@ struct RerentalDetailView: View {
     private var table: Qualify.Table? { qualify.units[listing.href] }
     private var rows: [Qualify.Row] { table?.units ?? [] }
 
+    private var saves: SavedListings { SavedListings.shared }
     static let heroHeight: CGFloat = 340
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                hero
+                hero.readPull()
                 VStack(alignment: .leading, spacing: 0) {
                     heading
                     chips.padding(.top, 12)
@@ -58,6 +59,11 @@ struct RerentalDetailView: View {
             }
         }
         .ignoresSafeArea(edges: .top)
+        // Pull the page down to save it (owner, 2026-12-01, option 6 of 10).
+        .pullToSave(isSaved: saves.isSaved(.rerental, listing.href)) {
+            saves.save(.rerental, key: listing.href, title: listing.address,
+                       subtitle: [listing.agent, listing.moneyLine?.text].compactMap { $0 }.joined(separator: " · "))
+        }
         .background(SE.canvas)
         .overlay(alignment: .bottom) { applyBar }
         // The system bar stays, see-through, so the thumb-drag back works

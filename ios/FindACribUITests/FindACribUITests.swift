@@ -2622,6 +2622,29 @@ final class ReviewPromptUITests: XCTestCase {
         }
     }
 
+    /// Pulling a re-rental's page down saves it (owner, 2026-12-01, "Pull to
+    /// save"), and it is in My Activity's Saved list.
+    func testPullingARerentalDownSavesIt() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--route", "rerental:240 willoughby", "--reset-saved-listings"]
+        app.launch()
+        let page = app.descendants(matching: .any)["rerental-page"].firstMatch
+        XCTAssertTrue(page.waitForExistence(timeout: 30))
+        sleep(1)
+        // From the text under the photo (the photo swipes sideways), well past
+        // the save point: a pull meets the scroll view's resistance.
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
+        from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 420)), withVelocity: .slow, thenHoldForDuration: 0.8)
+        sleep(1)
+        let mid = XCTAttachment(screenshot: app.screenshot()); mid.name = "after-pull"; mid.lifetime = .keepAlways; add(mid)
+        app.navigationBars.buttons.firstMatch.tap()
+        let tab = app.buttons["tab-My Activity"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 10))
+        tab.tap()
+        XCTAssertTrue(app.buttons["saved-listing"].firstMatch.waitForExistence(timeout: 10), "the pulled listing should be saved")
+        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "saved-listings"; shot.lifetime = .keepAlways; add(shot)
+    }
+
     func testProfileHasARateLink() throws {
         let app = XCUIApplication()
         app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--tab", "profile"]

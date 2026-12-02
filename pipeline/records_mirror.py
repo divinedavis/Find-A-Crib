@@ -53,11 +53,21 @@ KINDS = {
 MAX_PER_BBL = 60          # what the page lists
 
 
-def get(dataset, params, timeout=120):
+def get(dataset, params, timeout=120, tries=4):
     url = OD + dataset + ".json?" + urllib.parse.urlencode(params)
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        data = json.loads(r.read())
+    # The city answers 503 / times out now and then (2026-12-02: the first
+    # rat copy stopped on one 503): wait and ask again before giving up.
+    for i in range(tries):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                data = json.loads(r.read())
+            break
+        except Exception as e:
+            code = getattr(e, "code", None)
+            if i == tries - 1 or (code is not None and code not in (429, 500, 502, 503, 504)):
+                raise
+            time.sleep(10 * (i + 1))
     if isinstance(data, dict) and data.get("error"):
         raise RuntimeError(str(data.get("message"))[:80])
     return data

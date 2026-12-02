@@ -1073,6 +1073,34 @@ final class AlertPushTests: XCTestCase {
         XCTAssertFalse(AlertPushSheet.offersRealtime(plusKnown: false, hasPlus: false, storeEntitled: true), "StoreKit subscriber")
     }
 
+    /// Profile's alert switches (owner, 2026-12-02): one kind changes, the
+    /// rest of the subscription goes back as the server has it.
+    func testAlertSwitchKeepsTheRestOfTheSubscription() {
+        let prefs: [String: Any] = ["exists": true, "boroughs": ["Q", "Bk"], "kinds": ["lottery", "rerental"], "max_rent": 2500,
+                                    "income": 70000, "household_size": 2, "seniors": false, "beds": [1, 2], "email": "a@example.com"]
+        let off = LotteryFeed.resubscribe(prefs: prefs, kind: "lottery", on: false, localBeds: [])!
+        XCTAssertEqual(off["kinds"] as? [String], ["rerental"])
+        XCTAssertEqual(off["boroughs"] as? [String], ["Bk", "Q"])
+        XCTAssertEqual(off["max_rent"] as? Int, 2500); XCTAssertEqual(off["income"] as? Int, 70000)
+        XCTAssertEqual(off["household_size"] as? Int, 2); XCTAssertEqual(off["beds"] as? [Int], [1, 2])
+        XCTAssertEqual(off["seniors"] as? Bool, false)
+        let on = LotteryFeed.resubscribe(prefs: prefs, kind: "voucher", on: true, localBeds: [])!
+        XCTAssertEqual(on["kinds"] as? [String], ["lottery", "rerental", "voucher"])
+        XCTAssertNil(LotteryFeed.resubscribe(prefs: ["exists": true, "boroughs": ["Q"], "kinds": ["lottery"]], kind: "lottery", on: false, localBeds: []),
+                     "the last kind off is Turn off alerts, which asks first")
+        XCTAssertNil(LotteryFeed.resubscribe(prefs: ["exists": false], kind: "lottery", on: true, localBeds: []), "nothing to change")
+        let unknown = LotteryFeed.resubscribe(prefs: ["exists": true, "boroughs": ["M"], "kinds": []], kind: "voucher", on: false, localBeds: [3])!
+        XCTAssertEqual(unknown["kinds"] as? [String], ["lottery", "rerental"], "no kinds on file reads as all three")
+        XCTAssertEqual(unknown["beds"] as? [Int], [3], "sizes the server could not read come from the phone")
+        let l = { (b: String, c: String?) -> LotteryFeed.Lottery in
+            var d: [String: Any] = ["id": 1, "name": "x", "borough": b]
+            if let c { d["closes"] = c }
+            return try! JSONDecoder().decode(LotteryFeed.Lottery.self, from: try! JSONSerialization.data(withJSONObject: d))
+        }
+        XCTAssertEqual(ProfileView.openCounts([l("Brooklyn", "2026-12-20"), l("Brooklyn", "2026-11-01"), l("Queens", nil)], today: "2026-12-02"),
+                       ["Brooklyn": 1, "Queens": 1], "closed ones don't count")
+    }
+
     /// Re-rentals and lotteries saved by pulling their page down (owner,
     /// 2026-12-01): kept by their own key, newest first, once each, on the phone.
     @MainActor func testSavedListingsKeepByKey() {

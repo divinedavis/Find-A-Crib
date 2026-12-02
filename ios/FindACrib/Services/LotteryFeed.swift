@@ -216,6 +216,46 @@ final class LotteryFeed {
         Task { _ = await AlertBeds.save(beds, token: token) }
     }
 
+    /// Profile's Lottery / Re-rental switches (owner, 2026-12-02): the same
+    /// subscription with one kind added or taken away, everything else as the
+    /// server has it. False when there is no subscription to change or the
+    /// save failed; the caller says so.
+    func setKind(_ kind: String, on: Bool) async -> Bool {
+        guard let token = auth?.session?.accessToken, let p = await Self.prefs(token: token),
+              let body = Self.resubscribe(prefs: p, kind: kind, on: on, localBeds: AlertBeds.stored()),
+              let data = try? JSONSerialization.data(withJSONObject: body) else { return false }
+        var req = URLRequest(url: URL(string: "https://findacrib.com/api/alerts/subscribe")!, timeoutInterval: 20)
+        req.httpMethod = "POST"
+        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        req.httpBody = data
+        guard let (d, resp) = try? await URLSession.shared.data(for: req),
+              (resp as? HTTPURLResponse)?.statusCode == 200,
+              ((try? JSONSerialization.jsonObject(with: d)) as? [String: Any])?["ok"] as? Bool == true else { return false }
+        Analytics.shared.track("alerts_kind", ["kind": kind, "on": on])
+        await refresh()
+        return true
+    }
+
+    /// The subscribe body for `setKind`: the prefs' boroughs, filters and
+    /// sizes, with `kind` switched. nil when there is nothing subscribed or no
+    /// kind would be left (that is Turn off alerts, which asks first). Beds
+    /// always go along: the server reads a missing "beds" as any size.
+    nonisolated static func resubscribe(prefs p: [String: Any], kind: String, on: Bool, localBeds: [Int]) -> [String: Any]? {
+        guard (p["exists"] as? Bool) == true, (p["unsubscribed"] as? Bool) != true,
+              let b = p["boroughs"] as? [String], !b.isEmpty else { return nil }
+        let had = (p["kinds"] as? [String]).flatMap { $0.isEmpty ? nil : $0 } ?? ["lottery", "rerental", "voucher"]
+        var k = Set(had)
+        if on { k.insert(kind) } else { k.remove(kind) }
+        guard !k.isEmpty else { return nil }
+        var out: [String: Any] = ["boroughs": b.sorted(), "kinds": k.sorted(), "beds": (p["beds"] as? [Int]) ?? localBeds]
+        if let e = p["email"] as? String { out["email"] = e }
+        for f in ["max_rent", "income", "household_size"] { if let v = p[f] as? Int, v > 0 { out[f] = v } }
+        if let s = p["seniors"] as? Bool { out["seniors"] = s }
+        return out
+    }
+
     /// In-app "Turn off alerts" for the signed-in account (2026-10-12).
     func turnOff() async -> Bool {
         guard let token = auth?.session?.accessToken else { return false }

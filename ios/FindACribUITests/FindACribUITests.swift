@@ -193,6 +193,7 @@ final class FindACribUITests: XCTestCase {
         app.launch()
         let open = app.buttons["profile-packet"]
         let h = app.windows.firstMatch.frame.height
+        app.openProfileSection("tools", showing: open)
         for _ in 0..<6 where !open.isHittable || open.frame.maxY > h - 140 { app.swipeUp() }
         XCTAssertTrue(open.waitForExistence(timeout: 20), "Profile should offer My documents")
         open.tap()
@@ -897,6 +898,7 @@ final class FindACribUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.staticTexts["Profile"].waitForExistence(timeout: 20))
         var row = app.buttons["profile-language"]
+        app.openProfileSection("look", showing: row)
         for _ in 0..<8 where !row.isHittable { app.swipeUp() }
         XCTAssertTrue(row.isHittable, "Profile shows a Language row")
         XCTAssertTrue(row.label.contains("English"), "it names the app's language: \(row.label)")
@@ -910,6 +912,7 @@ final class FindACribUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.staticTexts["Perfil"].waitForExistence(timeout: 20), "Spanish sticks after a relaunch")
         row = app.buttons["profile-language"]
+        app.openProfileSection("look", showing: row)
         for _ in 0..<8 where !row.isHittable { app.swipeUp() }
         row.tap()
         XCTAssertTrue(app.buttons["Ajuste del iPhone"].waitForExistence(timeout: 5))
@@ -1366,6 +1369,7 @@ final class FindACribUITests: XCTestCase {
         app.launch()
         let broker = app.buttons["profile-broker-fee"]
         let h = app.windows.firstMatch.frame.height
+        app.openProfileSection("tools", showing: broker)
         // Clear of the floating tab bar before tapping (as the packet test does).
         for _ in 0..<6 where !broker.isHittable || broker.frame.maxY > h - 140 { app.swipeUp() }
         XCTAssertTrue(broker.waitForExistence(timeout: 20), "Profile lists Broker fee check")
@@ -1397,6 +1401,7 @@ final class FindACribUITests: XCTestCase {
         let h = app.windows.firstMatch.frame.height
         func open(_ id: String) {
             let b = app.buttons[id]
+            app.openProfileSection("home", showing: b)
             for _ in 0..<8 where !b.isHittable || b.frame.maxY > h - 140 { app.swipeUp() }
             XCTAssertTrue(b.waitForExistence(timeout: 20), "Profile lists \(id)")
             b.tap()
@@ -1516,6 +1521,28 @@ final class FindACribUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Your apartment hunt, with AI"].exists)
         app.buttons["paywall-close"].tap()
         XCTAssertTrue(go.waitForExistence(timeout: 5), "closing returns to Profile")
+    }
+
+    /// The glass Profile (owner, 2026-12-02, option C): the Boroughs section
+    /// starts open for a subscriber, the rest are folded and open on a tap.
+    func testGlassProfileFoldsItsSections() throws {
+        func shot(_ name: String) {
+            sleep(1)
+            let a = XCTAttachment(screenshot: app.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a)
+        }
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--tab", "profile", "--dark", "--lotteries-demo", "--plus-card-demo"]
+        app.launch()
+        XCTAssertTrue(app.buttons["get-plus"].waitForExistence(timeout: 20), "the Plus row in the glass card")
+        let boroughs = app.descendants(matching: .any)["profile-section-alerts"].firstMatch
+        XCTAssertTrue(boroughs.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Brooklyn"].waitForExistence(timeout: 10), "Boroughs starts open for a subscriber")
+        shot("profile-glass-dark")
+        XCTAssertFalse(app.buttons["profile-broker-fee"].exists, "Renter tools starts folded")
+        let broker = app.buttons["profile-broker-fee"]
+        app.openProfileSection("tools", showing: broker)
+        XCTAssertTrue(broker.exists, "and opens on a tap")
+        shot("profile-glass-tools-open")
     }
 
     /// Screenshots of the building page's sign-in banners and the pest page
@@ -2650,8 +2677,23 @@ final class ReviewPromptUITests: XCTestCase {
         app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--tab", "profile"]
         app.launch()
         let rate = app.descendants(matching: .any)["profile-rate"].firstMatch
+        app.openProfileSection("about", showing: rate)
         for _ in 0..<6 where !rate.exists { app.swipeUp() }
         XCTAssertTrue(rate.waitForExistence(timeout: 10), "Profile has no Rate Find A Crib row")
+    }
+}
+
+extension XCUIApplication {
+    /// Profile's folding sections (owner, 2026-12-02, the glass Profile): open
+    /// the one holding `row` unless the row is already there.
+    func openProfileSection(_ id: String, showing row: XCUIElement) {
+        if row.exists { return }
+        let head = descendants(matching: .any)["profile-section-\(id)"].firstMatch
+        _ = head.waitForExistence(timeout: 20)
+        let h = windows.firstMatch.frame.height
+        for _ in 0..<8 where !head.isHittable || head.frame.maxY > h - 140 { swipeUp() }
+        head.tap()
+        _ = row.waitForExistence(timeout: 5)
     }
 }
 

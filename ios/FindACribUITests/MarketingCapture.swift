@@ -93,6 +93,7 @@ final class MarketingCapture: XCTestCase {
         if want("packet") {
             launch(["--tab", "profile"])
             let packet = app.buttons["profile-packet"]
+            app.openProfileSection("tools", showing: packet)
             for _ in 0..<8 where !packet.isHittable { app.swipeUp() }
             if packet.isHittable { packet.tap(); shot("packet") }
         }

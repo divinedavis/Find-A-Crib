@@ -121,6 +121,7 @@ final class DarkModeTests: XCTestCase {
         /// Scrolls to the row, opens its menu and taps one of the three.
         func pick(_ name: String) {
             let row = app.buttons["profile-appearance"]
+            app.openProfileSection("look", showing: row)
             for _ in 0..<8 where !row.isHittable { app.swipeUp() }
             XCTAssertTrue(row.isHittable, "Profile shows an Appearance row")
             row.tap()
@@ -130,6 +131,7 @@ final class DarkModeTests: XCTestCase {
             sleep(2)
         }
         let row = app.buttons["profile-appearance"]
+        app.openProfileSection("look", showing: row)
         for _ in 0..<8 where !row.isHittable { app.swipeUp() }
         XCTAssertTrue(row.isHittable, "Profile shows an Appearance row")
         XCTAssertTrue(row.label.contains("iPhone setting"), "nothing picked yet, so it follows the phone: \(row.label)")

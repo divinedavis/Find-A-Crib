@@ -30,359 +30,573 @@ struct ProfileView: View {
     @State private var refreshing = false
     @State private var shareUsage = Analytics.shared.enabled
 
+    /// Which folding sections are open (owner, 2026-12-02: the "glass card +
+    /// switches" Profile, option C). Alerts starts open, as in the mock-up.
+    @State private var open: Set<String> = ["alerts"]
+    @State private var showAccount = false
+    @State private var kindBusy: String?
+    @State private var kindFailed = false
+    @Environment(\.colorScheme) private var scheme
+    private var feed: LotteryFeed { LotteryFeed.shared }
+    private var crib: CasaWatch { CasaWatch.shared }
+
     var body: some View {
-        VStack(spacing: 0) {
-            NavyHeader {
-                Text("Profile").font(.system(size: 34, weight: .bold)).foregroundStyle(SE.ink)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16).padding(.bottom, 12)
-            }
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("Every rent-stabilized building in New York City, in your pocket.")
-                        .font(.se(17)).foregroundStyle(SE.ink).frame(maxWidth: .infinity).padding(14).background(SE.paleBand)
-
-                    // identity
-                    VStack(alignment: .leading, spacing: 14) {
-                        HStack(alignment: .top, spacing: 16) {
-                            ZStack {
-                                Circle().fill(SE.badge).frame(width: 74, height: 74)
-                                Image(systemName: "person.fill").font(.system(size: 34)).foregroundStyle(SE.ink3).accessibilityHidden(true)
-                            }
-                            VStack(alignment: .leading, spacing: 4) {
-                                if auth.isSignedIn {
-                                    Text(auth.email?.components(separatedBy: "@").first?.capitalized ?? String(localized: "Signed in")).font(.se(30, .bold)).lineLimit(1).minimumScaleFactor(0.7)
-                                    Text(auth.email ?? "").font(.se(16)).foregroundStyle(SE.ink2).lineLimit(1)
-                                        // The audit calls a bare address "not human-readable" (2026-11-17).
-                                        .accessibilityLabel(Text("Signed in as \((auth.email ?? "").replacingOccurrences(of: "@", with: " at ").replacingOccurrences(of: ".", with: " dot "))"))
-                                    if auth.hasPlus {
-                                        SEBadge(text: String(localized: "Find A Crib Plus"), icon: "star.fill", fill: SE.paleBlue, ink: SE.royalInk)
-                                    }
-                                } else {
-                                    Text("Guest").font(.se(30, .bold))
-                                    Text("Sign in to sync your saves and see managing agents.").font(.se(16)).foregroundStyle(SE.ink2)
-                                }
-                            }
-                        }
-                        if auth.isSignedIn {
-                            HStack(spacing: 14) {
-                                Button { Task { await auth.signOut() } } label: {
-                                    Text("Sign out").font(.se(18, .bold)).foregroundStyle(SE.royalInk)
-                                }.buttonStyle(.plain).accessibilityIdentifier("sign-out")
-                                Spacer()
-                                Button(role: .destructive) { confirmDelete = true } label: {
-                                    Text("Delete account").font(.se(16, .semibold)).foregroundStyle(SE.badInk).frame(minHeight: 44).contentShape(Rectangle())
-                                }.buttonStyle(.plain).accessibilityIdentifier("delete-account")
-                            }
-                            if auth.hasPlus {
-                                Button { Task { await plus.manage() } } label: {
-                                    Text("Manage subscription").font(.se(17, .semibold)).foregroundStyle(SE.royalInk)
-                                }.buttonStyle(.plain)
-                            } else {   // Plus = the AI features (2026-10-03); a card in the Plus page's style (2026-11-28)
-                                PlusPromoCard(priceText: plus.priceText) { showPaywall = true }
-                            }
-                        } else if auth.configured {
-                            VStack(spacing: 10) {
-                                SocialSignInButtons()
-                                Button { emailSheet = .plain } label: {
-                                    HStack(spacing: 10) {
-                                        Image(systemName: "envelope.fill").font(.system(size: 16, weight: .bold)).foregroundStyle(SE.royalInk)
-                                        Text("Continue with email").font(.se(18, .semibold)).foregroundStyle(SE.ink)
-                                    }
-                                    .frame(maxWidth: .infinity).frame(height: 50)
-                                    .background(SE.surface).overlay(RoundedRectangle(cornerRadius: 6).stroke(SE.line))
-                                }
-                                .buttonStyle(.plain).accessibilityIdentifier("sign-in-email").disabled(auth.busy)
-                                if auth.busy { ProgressView().tint(SE.royalInk) }
-                                if let e = auth.error { Text(e).font(.se(14)).foregroundStyle(SE.badInk) }
-                            }
-                            Text("Your saves on this phone merge into the account.")
-                                .font(.se(14)).foregroundStyle(SE.ink3)
-                            // UI tests: the card an account without Plus sees
-                            // (the simulator is signed out).
-                            if CommandLine.arguments.contains("--plus-card-demo") {
-                                PlusPromoCard(priceText: plus.priceText) { showPaywall = true }
-                            }
-                        }
-                    }.padding(16)
-                    .sheet(isPresented: $showPaywall) { PaywallView(source: "profile") }
-                    .sheet(item: $emailSheet) { EmailSignInView(offersSocialSignIn: $0 == .alerts, forAlerts: $0 == .alerts) }
-                    .sheet(isPresented: $showAlerts) { AlertsSheet() }
-                    .alert(String(localized: "Turn off alerts?"), isPresented: $confirmTurnOff) {
-                        Button("Turn off alerts", role: .destructive) {
-                            Task { turnOffFailed = !(await LotteryFeed.shared.turnOff()) }
-                        }
-                        Button("Keep them", role: .cancel) {}
-                    } message: {
-                        Text("You'll stop getting notifications and emails about new lotteries and re-rentals.")
-                    }
-                    .sheet(isPresented: $showPacket) { PacketView() }
-                    .sheet(isPresented: $showBrokerFee) { BrokerFeeView() }
-                    .sheet(isPresented: $showLeaseReview) { LeaseReviewView() }
-                    .sheet(item: $homeTool) { t in
-                        switch t {
-                        case .repair: RepairView()
-                        case .rentIncrease: RentIncreaseView()
-                        case .rights: RightsView()
-                        case .renewal: RenewalView()
-                        }
-                    }
-                    .onChange(of: nav.showPaywall) { _, on in if on { showPaywall = true; nav.showPaywall = false } }
-                    .onChange(of: nav.openTool) { _, t in if let t { homeTool = t; nav.openTool = nil } }
-                    .onChange(of: nav.openBrokerFee) { _, on in if on { showBrokerFee = true; nav.openBrokerFee = false } }
-                    // The notifications card sends people here to set alerts up.
-                    // Signed out, the sign-in sheet comes first and the alerts
-                    // sheet follows once there is an account.
-                    .onChange(of: nav.showAlerts) { _, on in
-                        if on { if auth.isSignedIn { showAlerts = true; nav.showAlerts = false } else { emailSheet = .alerts } }
-                    }
-                    .onChange(of: auth.isSignedIn) { _, on in
-                        if on, nav.showAlerts { showAlerts = true; nav.showAlerts = false }
-                    }
-                    .onAppear {
-                        if nav.showPaywall { showPaywall = true; nav.showPaywall = false }
-                        if let t = nav.openTool { homeTool = t; nav.openTool = nil }
-                        if nav.openBrokerFee { showBrokerFee = true; nav.openBrokerFee = false }
-                        if nav.showAlerts { if auth.isSignedIn { showAlerts = true; nav.showAlerts = false } else { emailSheet = .alerts } }
-                    }
-                    .alert(String(localized: "Delete your account?"), isPresented: $confirmDelete) {
-                        Button("Delete", role: .destructive) { Task { await auth.deleteAccount() } }
-                        Button("Cancel", role: .cancel) {}
-                    } message: { Text("Removes your account and its saved buildings on findacrib.com. This can't be undone.") }
-
-                    Divider()
-                    settingRow(String(localized: "I'm here to")) {
-                        Picker("", selection: $hereTo) { ForEach(["Rent", "Research a building", "Organize tenants"], id: \.self) { Text($0) } }
-                            .pickerStyle(.menu).tint(SE.ink).font(.se(18))
-                    }
-                    settingRow(String(localized: "Home borough")) {
-                        Picker("", selection: $homeBorough) { ForEach(Borough.all.map(\.name), id: \.self) { Text($0) } }
-                            .pickerStyle(.menu).tint(SE.royalInk).font(.se(18))
-                    }
-                    settingRow(String(localized: "Saved buildings")) { Text("\(activity.saved.count)" + (auth.isSignedIn ? String(localized: " · synced") : "")).font(.se(18, .bold)) }
-                    settingRow(String(localized: "Saved searches")) { Text("\(activity.savedSearches.count)").font(.se(18, .bold)) }
-                    // The site's borough alerts — lotteries, re-rentals and
-                    // voucher listings by borough, rent cap and income — set
-                    // up or changed from here, not only from a results list.
-                    settingRow(String(localized: "Alerts")) {
-                        if auth.isSignedIn {
-                            Button { showAlerts = true } label: {
-                                HStack(spacing: 4) { Text("Set up or change").font(.se(18, .semibold)); Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)) }
-                                    .foregroundStyle(SE.royalInk)
-                            }.buttonStyle(.plain).accessibilityIdentifier("profile-alerts")
-                        } else {
-                            // A link like its neighbours, not grey text (owner, 2026-10-15:
-                            // "alerts sign in to set up is grey"): opens the alerts sign-in.
-                            Button { emailSheet = .alerts } label: {
-                                HStack(spacing: 4) { Text("Sign in to set up").font(.se(18, .semibold)); Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)) }
-                                    .foregroundStyle(SE.royalInk)
-                            }.buttonStyle(.plain).accessibilityIdentifier("profile-alerts-signin")
-                        }
-                    }
-                    // Turn off moved here from the Lotteries card, which is gone
-                    // once alerts are on (owner, 2026-10-13).
-                    if LotteryFeed.shared.subscribed {   // only ever true signed in (or --lotteries-demo)
-                        // Flexible text with layout priority: a fixed-size
-                        // "Turn off" at 18 pt was reported as clipped text by the
-                        // accessibility audit on iPhone and iPad.
-                        settingRow(String(localized: "Alerts are on")) {
-                            Button { confirmTurnOff = true } label: {
-                                HStack(spacing: 4) { Text(turnOffFailed ? String(localized: "Try again") : String(localized: "Turn off alerts")).font(.se(17, .semibold)).layoutPriority(1); Image(systemName: "bell.slash").font(.system(size: 13, weight: .bold)) }
-                                    .foregroundStyle(turnOffFailed ? SE.badInk : SE.royalInk)
-                                    .frame(minHeight: 44).contentShape(Rectangle())
-                            }.buttonStyle(.plain).accessibilityIdentifier("profile-alerts-off")
-                        }
-                    }
-                    // Renter tools (owner, 2026-10-12): the website's Broker fee
-                    // check and Lease review, here too. Plus; the sheets ask.
-                    settingRow(String(localized: "Broker fee check")) {
-                        Button { showBrokerFee = true } label: {
-                            HStack(spacing: 4) { Text("Check a fee").font(.se(18, .semibold)); Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)) }
-                                .foregroundStyle(SE.royalInk)
-                        }.buttonStyle(.plain).accessibilityIdentifier("profile-broker-fee")
-                    }
-                    settingRow(String(localized: "Lease review")) {
-                        Button { showLeaseReview = true } label: {
-                            HStack(spacing: 4) { Text("Review a lease").font(.se(18, .semibold)); Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)) }
-                                .foregroundStyle(SE.royalInk)
-                        }.buttonStyle(.plain).accessibilityIdentifier("profile-lease-review")
-                    }
-                    // Already have a place? (owner, 2026-10-13): repairs and rent
-                    // checks are free with an account, rights are public, the
-                    // Renewal coach and the ✨ drafts are Plus — the sheets ask.
-                    Text("Already have a place?").font(.se(13, .bold)).foregroundStyle(SE.ink3).textCase(.uppercase)
-                        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.top, 8)
-                    ForEach(HomeTool.allCases) { t in
-                        settingRow(t.title) {
-                            Button { homeTool = t } label: {
-                                HStack(spacing: 4) { Text(t.action).font(.se(18, .semibold)).layoutPriority(1); Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)) }
-                                    .foregroundStyle(SE.royalInk)
-                            }.buttonStyle(.plain).accessibilityIdentifier("profile-\(t.rawValue)")
-                        }
-                    }
-                    // My documents (was Application packet; renamed with Help me
-                    // apply, owner 2026-11-06): on this phone, open to all.
-                    settingRow(String(localized: "My documents")) {
-                        Button { showPacket = true } label: {
-                            HStack(spacing: 4) { Text(Packet.shared.docs.isEmpty ? String(localized: "Set up") : String(localized: "\(Packet.shared.readyCount) ready")).font(.se(18, .semibold)); Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)) }
-                                .foregroundStyle(SE.royalInk)
-                        }.buttonStyle(.plain).accessibilityIdentifier("profile-packet")
-                    }
-                    // Where alerts land besides email. Denied in Settings can only be
-                    // undone in Settings, so that is where the row sends people.
-                    settingRow(String(localized: "Push alerts")) {
-                        switch PushService.shared.status {
-                        case .authorized, .provisional, .ephemeral:
-                            let ok = PushService.stateLine(status: PushService.shared.status, registration: PushService.shared.registration).ok
-                            Text(ok ? String(localized: "On") : String(localized: "Allowed · not connected")).font(.se(18, .bold)).foregroundStyle(ok ? SE.goodInk : SE.warnInk)
-                        case .denied:
-                            Button { UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!) } label: {
-                                HStack(spacing: 4) { Text("Off · turn on in Settings").font(.se(16, .semibold)); Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .bold)) }
-                                    .foregroundStyle(SE.royalInk)
-                            }.buttonStyle(.plain)
-                        default:
-                            Text(auth.isSignedIn ? String(localized: "Asked when you turn on alerts") : String(localized: "Sign in and turn on alerts")).font(.se(16)).foregroundStyle(SE.ink3)
-                        }
-                    }
-                    .accessibilityIdentifier("profile-push")
-                    .task { await PushService.shared.refreshStatus() }
-                    // A link to the App Store's own review page. Apple's rule is
-                    // that the in-app rating SHEET may not hang off a button; a
-                    // link to the store page is fine, and is the only way to rate
-                    // on demand once the sheet has had its three asks a year.
-                    // Picked here, not in Settings: openSettingsURLString reopens
-                    // Settings wherever it was left, so it often missed Find A
-                    // Crib › Language (owner, 2026-10-17). See AppLanguage.
-                    settingRow(String(localized: "Language")) {
-                        Menu {
-                            Picker(String(localized: "Language"), selection: Binding(get: { AppLanguage.shared.chosen ?? "" }, set: { AppLanguage.shared.choose($0.isEmpty ? nil : $0) })) {
-                                Text("iPhone setting").tag("")
-                                ForEach(AppLanguage.supported, id: \.self) { Text(AppLanguage.name($0)).tag($0) }
-                            }
-                        } label: {
-                            HStack(spacing: 4) { Text(AppLanguage.name(AppLanguage.shared.current)).font(.se(18, .semibold)); Image(systemName: "chevron.up.chevron.down").font(.system(size: 13, weight: .bold)) }
-                                .foregroundStyle(SE.royalInk)
-                        }.accessibilityIdentifier("profile-language")
-                    }
-                    // Light, Dark, or follow the phone (owner, 2026-11-22). Built
-                    // like the Language row above it, and it switches in place.
-                    settingRow(String(localized: "Appearance")) {
-                        Menu {
-                            Picker(String(localized: "Appearance"), selection: Binding(get: { Appearance.shared.choice }, set: { Appearance.shared.choose($0) })) {
-                                ForEach(Appearance.Choice.allCases, id: \.self) { Text($0.title).tag($0) }
-                            }
-                        } label: {
-                            HStack(spacing: 4) { Text(Appearance.shared.choice.title).font(.se(18, .semibold)); Image(systemName: "chevron.up.chevron.down").font(.system(size: 13, weight: .bold)) }
-                                .foregroundStyle(SE.royalInk)
-                        }.accessibilityIdentifier("profile-appearance")
-                        // Read out with its setting's name. Without it the row is
-                        // just "iPhone setting", the same words as an item in the
-                        // Language menu, which VoiceOver (and the Language UI
-                        // test, in Spanish) could not tell apart.
-                        .accessibilityLabel(Text(verbatim: "\(String(localized: "Appearance")), \(Appearance.shared.choice.title)"))
-                    }
-                    settingRow(String(localized: "Rate Find A Crib")) {
-                        Button { ReviewPrompt.shared.openWriteReview() } label: {
-                            HStack(spacing: 4) { Text("On the App Store").font(.se(18, .semibold)); Image(systemName: "arrow.up.right").font(.system(size: 13, weight: .bold)) }
-                                .foregroundStyle(SE.royalInk)
-                        }.buttonStyle(.plain).accessibilityIdentifier("profile-rate")
-                    }
-
-                    // data
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("Data").font(.se(22, .bold))
-                        dataRow(String(localized: "Rent-stabilized buildings"), store.buildings.count.formatted())
-                        dataRow(String(localized: "Voucher-friendly buildings"), (store.s8.bldg.count + store.s8.avail.count).formatted())
-                        dataRow(String(localized: "HCR lotteries & waitlists"), store.hcr.listings.count.formatted())
-                        dataRow(String(localized: "Data as of"), store.dataAsOf.map(Formatters.long.string) ?? "–")
-                        Button {
-                            refreshing = true
-                            Task { await store.refresh(); refreshing = false }
-                        } label: {
-                            HStack(spacing: 8) {
-                                if refreshing { ProgressView().tint(SE.royalInk) }
-                                Text(refreshing ? String(localized: "Checking findacrib.com…") : String(localized: "Refresh data")).font(.se(18, .bold)).foregroundStyle(SE.royalInk)
-                            }
-                        }.buttonStyle(.plain).disabled(refreshing)
-                    }
-                    .padding(16).frame(maxWidth: .infinity, alignment: .leading).background(SE.canvas)
-
-                    // Privacy: one switch, in the menu where settings belong —
-                    // never a prompt on the way in.
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Privacy").font(.se(22, .bold))
-                        Toggle(isOn: $shareUsage) {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text("Share anonymous usage").font(.se(18)).foregroundStyle(SE.ink)
-                                Text("Which screens get used, so the app can be improved. Never what you type, never sold, no advertising.")
-                                    .font(.se(14)).foregroundStyle(SE.ink3)
-                            }
-                        }
-                        .tint(SE.royalInk)
-                        .accessibilityIdentifier("profile-share-usage")
-                        .onChange(of: shareUsage) { _, on in
-                            if !on { Analytics.shared.track("usage_optout") }
-                            Analytics.shared.enabled = on
-                            if on { Analytics.shared.track("usage_optin") }
-                        }
-                    }
-                    .padding(16).frame(maxWidth: .infinity, alignment: .leading).background(SE.canvas)
-
-                    // The Home Screen icon in the day's colours on holidays,
-                    // on by default as on Marracat (owner, 2026-10-23).
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("App icon").font(.se(22, .bold))
-                        Toggle(isOn: $holidayIcons) {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text("Holiday app icons").font(.se(18)).foregroundStyle(SE.ink)
-                                Text("The icon on your Home Screen wears each holiday's colours, then goes back. iOS tells you each time it changes.")
-                                    .font(.se(14)).foregroundStyle(SE.ink3)
-                            }
-                        }
-                        .tint(SE.royalInk)
-                        .accessibilityIdentifier("profile-holiday-icons")
-                        .onChange(of: holidayIcons) { _, _ in HolidayIcon.apply() }
-                    }
-                    .padding(16).frame(maxWidth: .infinity, alignment: .leading).background(SE.canvas)
-
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text("About").font(.se(22, .bold)).padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 6)
-                        linkRow("findacrib.com", "https://findacrib.com/")
-                        linkRow(String(localized: "What is rent stabilization?"), "https://findacrib.com/guide/what-is-rent-stabilization/")
-                        linkRow(String(localized: "Is my apartment rent stabilized?"), "https://findacrib.com/guide/is-my-apartment-rent-stabilized/")
-                        linkRow(String(localized: "Tenant rights"), "https://findacrib.com/guide/rent-stabilized-tenant-rights/")
-                        linkRow(String(localized: "Deed theft: warning signs and how to report it"), "https://findacrib.com/guide/deed-theft-nyc/")
-                        linkRow(String(localized: "Developer API"), "https://findacrib.com/developers")
-                    }
-                    Text("Find A Crib \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "")) · Not a broker. Building data from NYS HCR and NYC HPD open data.")
-                        .font(.se(13)).foregroundStyle(SE.ink3).padding(16)
-                    Color.clear.frame(height: 100)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                header
+                topCard.padding(.top, 14)
+                if let e = auth.error, !auth.isSignedIn { Text(e).font(.se(14)).foregroundStyle(SE.badInk).padding(.horizontal, 20).padding(.top, 8) }
+                if kindFailed {
+                    Text("Couldn't change your alerts just now. Try again in a minute.")
+                        .font(.se(14)).foregroundStyle(SE.badInk).padding(.horizontal, 20).padding(.top, 8)
                 }
-                .readableColumn()
+                VStack(spacing: 0) {
+                    alertsSection
+                    renterTools
+                    homeTools
+                    lookAndPrivacy
+                    dataSection
+                    aboutSection
+                }
+                .padding(.horizontal, 14).padding(.top, 18)
+                Text("Find A Crib \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "")) · Not a broker. Building data from NYS HCR and NYC HPD open data.")
+                    .font(.se(13)).foregroundStyle(SE.ink3).padding(20)
+                Color.clear.frame(height: 100)
             }
-            .background(SE.surface)
+            .readableColumn()
         }
-        .background(SE.surface)
+        .background(GlassBackdrop().ignoresSafeArea())
+        .sheet(isPresented: $showPaywall) { PaywallView(source: "profile") }
+        .sheet(item: $emailSheet) { EmailSignInView(offersSocialSignIn: $0 == .alerts, forAlerts: $0 == .alerts) }
+        .sheet(isPresented: $showAlerts) { AlertsSheet() }
+        .alert(String(localized: "Turn off alerts?"), isPresented: $confirmTurnOff) {
+            Button("Turn off alerts", role: .destructive) {
+                Task { turnOffFailed = !(await LotteryFeed.shared.turnOff()) }
+            }
+            Button("Keep them", role: .cancel) {}
+        } message: {
+            Text("You'll stop getting notifications and emails about new lotteries and re-rentals.")
+        }
+        .sheet(isPresented: $showPacket) { PacketView() }
+        .sheet(isPresented: $showBrokerFee) { BrokerFeeView() }
+        .sheet(isPresented: $showLeaseReview) { LeaseReviewView() }
+        .sheet(item: $homeTool) { t in
+            switch t {
+            case .repair: RepairView()
+            case .rentIncrease: RentIncreaseView()
+            case .rights: RightsView()
+            case .renewal: RenewalView()
+            }
+        }
+        .onChange(of: nav.showPaywall) { _, on in if on { showPaywall = true; nav.showPaywall = false } }
+        .onChange(of: nav.openTool) { _, t in if let t { homeTool = t; nav.openTool = nil } }
+        .onChange(of: nav.openBrokerFee) { _, on in if on { showBrokerFee = true; nav.openBrokerFee = false } }
+        // The notifications card sends people here to set alerts up.
+        // Signed out, the sign-in sheet comes first and the alerts
+        // sheet follows once there is an account.
+        .onChange(of: nav.showAlerts) { _, on in
+            if on { if auth.isSignedIn { showAlerts = true; nav.showAlerts = false } else { emailSheet = .alerts } }
+        }
+        .onChange(of: auth.isSignedIn) { _, on in
+            if on, nav.showAlerts { showAlerts = true; nav.showAlerts = false }
+        }
+        .onAppear {
+            if nav.showPaywall { showPaywall = true; nav.showPaywall = false }
+            if let t = nav.openTool { homeTool = t; nav.openTool = nil }
+            if nav.openBrokerFee { showBrokerFee = true; nav.openBrokerFee = false }
+            if nav.showAlerts { if auth.isSignedIn { showAlerts = true; nav.showAlerts = false } else { emailSheet = .alerts } }
+        }
+        .alert(String(localized: "Delete your account?"), isPresented: $confirmDelete) {
+            Button("Delete", role: .destructive) { Task { await auth.deleteAccount() } }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("Removes your account and its saved buildings on findacrib.com. This can't be undone.") }
+        .task { await PushService.shared.refreshStatus() }
     }
 
-    private func settingRow<C: View>(_ k: String, @ViewBuilder _ v: () -> C) -> some View {
+    // MARK: Header and the glass card
+
+    private var initial: String {
+        auth.isSignedIn ? String(auth.email?.first.map { String($0).uppercased() } ?? "•") : ""
+    }
+
+    private var header: some View {
+        HStack {
+            Text("Profile").font(.system(size: 34, weight: .bold)).foregroundStyle(SE.ink)
+            Spacer()
+            ZStack {
+                Circle().fill(RadialGradient(colors: [Color(hex: 0x9AA0A8), Color(hex: 0x4A4E55)], center: UnitPoint(x: 0.35, y: 0.3), startRadius: 2, endRadius: 30))
+                Circle().stroke(.white.opacity(0.25), lineWidth: 2)
+                if initial.isEmpty { Image(systemName: "person.fill").font(.system(size: 19)).foregroundStyle(.white) }
+                else { Text(verbatim: initial).font(.se(18, .bold)).foregroundStyle(.white) }
+            }
+            .frame(width: 44, height: 44)
+            .accessibilityHidden(true)
+        }
+        .padding(.horizontal, 20).padding(.top, 8)
+    }
+
+    private var topCard: some View {
         VStack(spacing: 0) {
-            HStack { Text(k).font(.se(19, .semibold)).foregroundStyle(SE.ink2); Spacer(); v() }
-                .padding(.horizontal, 16).frame(height: 54)
-            Divider().padding(.leading, 16)
+            if auth.isSignedIn || CommandLine.arguments.contains("--plus-card-demo") { plusRow }
+            if auth.isSignedIn {
+                cardRow(icon: "at", title: auth.email ?? "", bold: false) {
+                    Image(systemName: showAccount ? "chevron.up" : "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(SE.ink3)
+                } action: { withAnimation(.snappy) { showAccount.toggle() } }
+                // The audit calls a bare address "not human-readable" (2026-11-17).
+                .accessibilityLabel(Text("Signed in as \((auth.email ?? "").replacingOccurrences(of: "@", with: " at ").replacingOccurrences(of: ".", with: " dot "))"))
+                .accessibilityIdentifier("profile-account")
+                if showAccount {
+                    HStack(spacing: 14) {
+                        Button { Task { await auth.signOut() } } label: {
+                            Text("Sign out").font(.se(17, .bold)).foregroundStyle(SE.royalInk).frame(minHeight: 44)
+                        }.buttonStyle(.plain).accessibilityIdentifier("sign-out")
+                        Spacer()
+                        Button(role: .destructive) { confirmDelete = true } label: {
+                            Text("Delete account").font(.se(16, .semibold)).foregroundStyle(SE.badInk).frame(minHeight: 44).contentShape(Rectangle())
+                        }.buttonStyle(.plain).accessibilityIdentifier("delete-account")
+                    }
+                    .padding(.horizontal, 18)
+                }
+                cardDivider
+                alertSwitch(icon: "ticket.fill", title: String(localized: "Lottery alerts"), kind: "lottery")
+                alertSwitch(icon: "key.fill", title: String(localized: "Re-rental alerts"), kind: "rerental")
+                cribSwitch
+            } else {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Guest").font(.se(22, .bold)).foregroundStyle(SE.ink)
+                    Text("Sign in to sync your saves and see managing agents.").font(.se(15)).foregroundStyle(SE.ink2)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 18).padding(.top, 12)
+                if auth.configured {
+                    VStack(spacing: 10) {
+                        SocialSignInButtons()
+                        Button { emailSheet = .plain } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "envelope.fill").font(.system(size: 16, weight: .bold)).foregroundStyle(SE.royalInk)
+                                Text("Continue with email").font(.se(18, .semibold)).foregroundStyle(SE.ink)
+                            }
+                            .frame(maxWidth: .infinity).frame(height: 50)
+                            .background(SE.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(SE.line))
+                        }
+                        .buttonStyle(.plain).accessibilityIdentifier("sign-in-email").disabled(auth.busy)
+                        if auth.busy { ProgressView().tint(SE.royalInk) }
+                        Text("Your saves on this phone merge into the account.").font(.se(14)).foregroundStyle(SE.ink3)
+                    }
+                    .padding(.horizontal, 18).padding(.vertical, 12)
+                }
+                cardDivider
+                // A link like its neighbours, not grey text (owner, 2026-10-15).
+                cardRow(icon: "bell.fill", title: String(localized: "Alerts"), bold: false) {
+                    HStack(spacing: 4) { Text("Sign in to set up").font(.se(16, .semibold)); Image(systemName: "chevron.right").font(.system(size: 12, weight: .bold)) }
+                        .foregroundStyle(SE.royalInk)
+                } action: { emailSheet = .alerts }
+                .accessibilityIdentifier("profile-alerts-signin")
+            }
+        }
+        .padding(.vertical, 6)
+        .glassCard()
+        .padding(.horizontal, 14)
+    }
+
+    /// Plus: an ON chip that manages the subscription, or the price, which
+    /// opens the Plus page (the old Plus card's button, same id and words).
+    @ViewBuilder private var plusRow: some View {
+        let chip = LinearGradient(colors: [Color(hex: 0x1F8F9A), Color(hex: 0x2F5FD0)], startPoint: .leading, endPoint: .trailing)
+        if auth.hasPlus {
+            cardRow(icon: "sparkles", title: String(localized: "Find A Crib Plus"), bold: true) {
+                Text("ON").font(.system(size: 12.5, weight: .bold, design: .monospaced)).foregroundStyle(.white)
+                    .padding(.horizontal, 8).frame(height: 24).background(chip, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            } action: { Task { await plus.manage() } }
+            .accessibilityHint(Text("Manage subscription"))
+        } else {
+            HStack(spacing: 14) {
+                Image(systemName: "sparkles").font(.system(size: 16, weight: .semibold)).foregroundStyle(SE.ink2).frame(width: 24).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Find A Crib Plus").font(.se(17, .semibold)).foregroundStyle(SE.ink)
+                    Text("Real-time alerts, AI help and more…").font(.se(13.5)).foregroundStyle(SE.ink2)
+                }
+                Spacer(minLength: 8)
+                Button { showPaywall = true } label: {
+                    Text(verbatim: "\(plus.priceText)/mo").font(.system(size: 13, weight: .bold, design: .monospaced)).foregroundStyle(.white)
+                        .padding(.horizontal, 10).frame(minHeight: 32).background(chip, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                        .frame(minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Go Plus · \(plus.priceText)/mo"))
+                .accessibilityIdentifier("get-plus")
+            }
+            .padding(.horizontal, 18).padding(.vertical, 10)
         }
     }
-    private func dataRow(_ k: String, _ v: String) -> some View {
-        HStack { Text(k).font(.se(17)).foregroundStyle(SE.ink2); Spacer(); Text(v).font(.se(17, .bold)) }
+
+    // MARK: Alert switches
+
+    private func kindOn(_ kind: String) -> Bool {
+        feed.subscribed && (feed.kinds.isEmpty || feed.kinds.contains(kind))
+    }
+
+    /// Lottery and re-rental alerts, switched in place (owner, 2026-12-02).
+    /// Off → on with no alerts yet opens the alerts sheet (boroughs, rent);
+    /// turning off the last kind asks first, like Turn off alerts.
+    private func alertSwitch(icon: String, title: String, kind: String) -> some View {
+        let on = Binding(get: { kindOn(kind) }, set: { want in
+            kindFailed = false
+            guard feed.subscribed else { if want { showAlerts = true }; return }
+            let now = Set(feed.kinds.isEmpty ? ["lottery", "rerental", "voucher"] : feed.kinds)
+            if !want, now.subtracting([kind]).isEmpty { confirmTurnOff = true; return }
+            kindBusy = kind
+            Task { kindFailed = !(await feed.setKind(kind, on: want)); kindBusy = nil }
+        })
+        return switchRow(icon: icon, title: title, isOn: on, busy: kindBusy == kind, id: "profile-switch-\(kind)")
+    }
+
+    /// Your Crib alerts: off stops the building watch here; on opens Your
+    /// Crib, where the building and crime kinds are picked.
+    private var cribSwitch: some View {
+        let on = Binding(get: { crib.watch != nil }, set: { want in
+            if want { nav.tab = .casa }
+            else if let token = auth.session?.accessToken { Task { await crib.stop(token: token) } }
+        })
+        return switchRow(icon: "house.fill", title: String(localized: "Your Crib alerts"), isOn: on, busy: crib.busy, id: "profile-switch-casa")
+    }
+
+    private func switchRow(icon: String, title: String, isOn: Binding<Bool>, busy: Bool, id: String) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(SE.ink2).frame(width: 24).accessibilityHidden(true)
+            Toggle(isOn: isOn) {
+                HStack(spacing: 8) {
+                    Text(verbatim: title).font(.se(17)).foregroundStyle(SE.ink)
+                    if busy { ProgressView().controlSize(.small) }
+                }
+            }
+            .tint(Color(hex: 0x34C759))
+            .disabled(busy)
+            .accessibilityIdentifier(id)
+        }
+        .padding(.horizontal, 18).frame(minHeight: 52)
+    }
+
+    // MARK: Folding sections
+
+    private var alertsValue: String {
+        guard feed.subscribed else { return String(localized: "off") }
+        let n = feed.boroughs.isEmpty ? 5 : feed.boroughs.count
+        return String(localized: "\(n) of 5")
+    }
+
+    private var alertsSection: some View {
+        fold("alerts", icon: "mappin.and.ellipse", title: feed.subscribed ? String(localized: "Boroughs") : String(localized: "Alerts"), value: alertsValue) {
+            if feed.subscribed {
+                let open = Self.openCounts(feed.all)
+                let total = max(1, open.values.reduce(0, +))
+                ForEach(Borough.all, id: \.code) { b in
+                    let on = feed.boroughs.isEmpty || feed.boroughs.contains(b.code)
+                    let n = open[b.name] ?? 0
+                    item(pie: on ? Double(n) / Double(total) : 0, title: b.name, value: on ? String(localized: "\(n) open") : String(localized: "off"), dim: !on) {
+                        if auth.isSignedIn { showAlerts = true }
+                    }
+                }
+            }
+            if auth.isSignedIn {
+                item(symbol: "slider.horizontal.3", title: String(localized: "Alert settings"), sub: String(localized: "Boroughs, rent cap, income")) { showAlerts = true }
+                    .accessibilityIdentifier("profile-alerts")
+            }
+            // Where alerts land besides email. Denied in Settings can only be
+            // undone in Settings, so that is where the row sends people.
+            HStack(spacing: 13) {
+                Image(systemName: "bell.badge").font(.system(size: 14, weight: .semibold)).foregroundStyle(SE.ink2).frame(width: 22).accessibilityHidden(true)
+                Text("Push alerts").font(.se(16.5)).foregroundStyle(SE.ink)
+                Spacer(minLength: 8)
+                switch PushService.shared.status {
+                case .authorized, .provisional, .ephemeral:
+                    let ok = PushService.stateLine(status: PushService.shared.status, registration: PushService.shared.registration).ok
+                    Text(ok ? String(localized: "On") : String(localized: "Allowed · not connected")).font(.se(15, .semibold)).foregroundStyle(ok ? SE.goodInk : SE.warnInk)
+                case .denied:
+                    Button { UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!) } label: {
+                        HStack(spacing: 4) { Text("Off · turn on in Settings").font(.se(15, .semibold)); Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .bold)) }
+                            .foregroundStyle(SE.royalInk)
+                    }.buttonStyle(.plain)
+                default:
+                    Text(auth.isSignedIn ? String(localized: "Asked when you turn on alerts") : String(localized: "Sign in and turn on alerts"))
+                        .font(.se(14)).foregroundStyle(SE.ink3).multilineTextAlignment(.trailing)
+                }
+            }
+            .padding(.vertical, 12).padding(.horizontal, 6)
+            .overlay(alignment: .top) { rule }
+            .accessibilityIdentifier("profile-push")
+            // Turn off moved here from the Lotteries card (owner, 2026-10-13).
+            if feed.subscribed {   // only ever true signed in (or --lotteries-demo)
+                Button { confirmTurnOff = true } label: {
+                    HStack(spacing: 13) {
+                        Image(systemName: "bell.slash").font(.system(size: 14, weight: .semibold)).frame(width: 22).accessibilityHidden(true)
+                        Text(turnOffFailed ? String(localized: "Try again") : String(localized: "Turn off alerts")).font(.se(16.5, .semibold)).layoutPriority(1)
+                        Spacer()
+                    }
+                    .foregroundStyle(turnOffFailed ? SE.badInk : SE.royalInk)
+                    .padding(.vertical, 12).padding(.horizontal, 6).frame(minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .overlay(alignment: .top) { rule }
+                .accessibilityIdentifier("profile-alerts-off")
+            }
+        }
+    }
+
+    /// Open lotteries per borough name, for the borough rows' pies.
+    nonisolated static func openCounts(_ l: [LotteryFeed.Lottery], today: String = LotteryFeed.todayKey()) -> [String: Int] {
+        var out: [String: Int] = [:]
+        for x in l where (x.closes ?? "9999") >= today { out[x.borough, default: 0] += 1 }
+        return out
+    }
+
+    private var renterTools: some View {
+        fold("tools", icon: "hammer.fill", title: String(localized: "Renter tools"), value: "3") {
+            // The website's Broker fee check and Lease review (owner, 2026-10-12). Plus; the sheets ask.
+            item(symbol: "dollarsign.circle", title: String(localized: "Broker fee check"), sub: String(localized: "Check a fee")) { showBrokerFee = true }
+                .accessibilityIdentifier("profile-broker-fee")
+            item(symbol: "doc.text.magnifyingglass", title: String(localized: "Lease review"), sub: String(localized: "Review a lease")) { showLeaseReview = true }
+                .accessibilityIdentifier("profile-lease-review")
+            // My documents: on this phone, open to all.
+            item(symbol: "folder", title: String(localized: "My documents"),
+                 value: Packet.shared.docs.isEmpty ? String(localized: "Set up") : String(localized: "\(Packet.shared.readyCount) ready")) { showPacket = true }
+                .accessibilityIdentifier("profile-packet")
+        }
+    }
+
+    /// Already have a place? (owner, 2026-10-13): repairs and rent checks
+    /// with an account, rights are public, the Renewal coach is Plus.
+    private var homeTools: some View {
+        fold("home", icon: "house", title: String(localized: "Already have a place?"), value: "\(HomeTool.allCases.count)") {
+            ForEach(HomeTool.allCases) { t in
+                item(symbol: t.symbol, title: t.title, sub: t.action) { homeTool = t }
+                    .accessibilityIdentifier("profile-\(t.rawValue)")
+            }
+        }
+    }
+
+    private var lookAndPrivacy: some View {
+        fold("look", icon: "circle.lefthalf.filled", title: String(localized: "Look & privacy"), value: nil) {
+            pickerRow(String(localized: "I'm here to")) {
+                Picker("", selection: $hereTo) { ForEach(["Rent", "Research a building", "Organize tenants"], id: \.self) { Text($0) } }
+                    .pickerStyle(.menu).tint(SE.ink2)
+            }
+            pickerRow(String(localized: "Home borough")) {
+                Picker("", selection: $homeBorough) { ForEach(Borough.all.map(\.name), id: \.self) { Text($0) } }
+                    .pickerStyle(.menu).tint(SE.ink2)
+            }
+            // Picked here, not in Settings: openSettingsURLString reopens
+            // Settings wherever it was left (owner, 2026-10-17). See AppLanguage.
+            pickerRow(String(localized: "Language")) {
+                Menu {
+                    Picker(String(localized: "Language"), selection: Binding(get: { AppLanguage.shared.chosen ?? "" }, set: { AppLanguage.shared.choose($0.isEmpty ? nil : $0) })) {
+                        Text("iPhone setting").tag("")
+                        ForEach(AppLanguage.supported, id: \.self) { Text(AppLanguage.name($0)).tag($0) }
+                    }
+                } label: {
+                    HStack(spacing: 4) { Text(AppLanguage.name(AppLanguage.shared.current)).font(.se(15, .semibold)); Image(systemName: "chevron.up.chevron.down").font(.system(size: 11, weight: .bold)) }
+                        .foregroundStyle(SE.ink2).frame(minHeight: 44)
+                }.accessibilityIdentifier("profile-language")
+            }
+            // Light, Dark, or follow the phone (owner, 2026-11-22).
+            pickerRow(String(localized: "Appearance")) {
+                Menu {
+                    Picker(String(localized: "Appearance"), selection: Binding(get: { Appearance.shared.choice }, set: { Appearance.shared.choose($0) })) {
+                        ForEach(Appearance.Choice.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }
+                } label: {
+                    HStack(spacing: 4) { Text(Appearance.shared.choice.title).font(.se(15, .semibold)); Image(systemName: "chevron.up.chevron.down").font(.system(size: 11, weight: .bold)) }
+                        .foregroundStyle(SE.ink2).frame(minHeight: 44)
+                }
+                .accessibilityIdentifier("profile-appearance")
+                // Read out with its setting's name, so VoiceOver (and the
+                // Language UI test, in Spanish) can tell it from the Language menu.
+                .accessibilityLabel(Text(verbatim: "\(String(localized: "Appearance")), \(Appearance.shared.choice.title)"))
+            }
+            // The Home Screen icon in the day's colours on holidays (owner, 2026-10-23).
+            toggleRow(String(localized: "Holiday app icons"), String(localized: "The icon on your Home Screen wears each holiday's colours, then goes back. iOS tells you each time it changes."), $holidayIcons)
+                .accessibilityIdentifier("profile-holiday-icons")
+                .onChange(of: holidayIcons) { _, _ in HolidayIcon.apply() }
+            // Privacy: one switch, in the menu where settings belong — never a prompt on the way in.
+            toggleRow(String(localized: "Share anonymous usage"), String(localized: "Which screens get used, so the app can be improved. Never what you type, never sold, no advertising."), $shareUsage)
+                .accessibilityIdentifier("profile-share-usage")
+                .onChange(of: shareUsage) { _, on in
+                    if !on { Analytics.shared.track("usage_optout") }
+                    Analytics.shared.enabled = on
+                    if on { Analytics.shared.track("usage_optin") }
+                }
+        }
+    }
+
+    private var dataSection: some View {
+        fold("data", icon: "chart.bar.fill", title: String(localized: "Data"), value: nil) {
+            item(symbol: "heart", title: String(localized: "Saved buildings"), value: "\(activity.saved.count)" + (auth.isSignedIn ? String(localized: " · synced") : "")) {}
+            item(symbol: "magnifyingglass", title: String(localized: "Saved searches"), value: "\(activity.savedSearches.count)") {}
+            item(symbol: "building.2", title: String(localized: "Rent-stabilized buildings"), value: store.buildings.count.formatted()) {}
+            item(symbol: "creditcard", title: String(localized: "Voucher-friendly buildings"), value: (store.s8.bldg.count + store.s8.avail.count).formatted()) {}
+            item(symbol: "ticket", title: String(localized: "HCR lotteries & waitlists"), value: store.hcr.listings.count.formatted()) {}
+            item(symbol: "calendar", title: String(localized: "Data as of"), value: store.dataAsOf.map(Formatters.long.string) ?? "–") {}
+            item(symbol: refreshing ? "hourglass" : "arrow.clockwise", title: refreshing ? String(localized: "Checking findacrib.com…") : String(localized: "Refresh data"), value: nil, ink: SE.royalInk) {
+                guard !refreshing else { return }
+                refreshing = true
+                Task { await store.refresh(); refreshing = false }
+            }
+        }
+    }
+
+    private var aboutSection: some View {
+        fold("about", icon: "info", title: String(localized: "About"), value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) {
+            // A link to the App Store's own review page (Apple's rule: the
+            // rating SHEET may not hang off a button; a store link is fine).
+            item(symbol: "star", title: String(localized: "Rate Find A Crib"), sub: String(localized: "On the App Store"), link: true) { ReviewPrompt.shared.openWriteReview() }
+                .accessibilityIdentifier("profile-rate")
+            linkRow("findacrib.com", "https://findacrib.com/")
+            linkRow(String(localized: "What is rent stabilization?"), "https://findacrib.com/guide/what-is-rent-stabilization/")
+            linkRow(String(localized: "Is my apartment rent stabilized?"), "https://findacrib.com/guide/is-my-apartment-rent-stabilized/")
+            linkRow(String(localized: "Tenant rights"), "https://findacrib.com/guide/rent-stabilized-tenant-rights/")
+            linkRow(String(localized: "Deed theft: warning signs and how to report it"), "https://findacrib.com/guide/deed-theft-nyc/")
+            linkRow(String(localized: "Developer API"), "https://findacrib.com/developers")
+        }
+    }
+
+    // MARK: Pieces
+
+    private var rule: some View { Rectangle().fill(SE.ink.opacity(0.07)).frame(height: 1) }
+    private var cardDivider: some View { rule.padding(.horizontal, 18).padding(.vertical, 6) }
+
+    private func cardRow<T: View>(icon: String, title: String, bold: Bool, @ViewBuilder trailing: () -> T, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Image(systemName: icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(SE.ink2).frame(width: 24).accessibilityHidden(true)
+                Text(verbatim: title).font(.se(17, bold ? .semibold : .regular)).foregroundStyle(bold ? SE.ink : SE.ink2).lineLimit(1).minimumScaleFactor(0.8)
+                Spacer(minLength: 8)
+                trailing()
+            }
+            .padding(.horizontal, 18).frame(minHeight: 52).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// A folding section: round icon, bold title, a monospaced value, chevron.
+    private func fold<C: View>(_ id: String, icon: String, title: String, value: String?, @ViewBuilder content: () -> C) -> some View {
+        let isOpen = open.contains(id)
+        return VStack(spacing: 0) {
+            Button { withAnimation(.snappy) { if isOpen { open.remove(id) } else { open.insert(id) } } } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: icon).font(.system(size: 14, weight: .bold)).foregroundStyle(SE.ink)
+                        .frame(width: 34, height: 34).background(SE.ink.opacity(0.09), in: Circle()).accessibilityHidden(true)
+                    Text(verbatim: title).font(.se(17, .bold)).foregroundStyle(SE.ink)
+                    Spacer(minLength: 8)
+                    if let value { Text(verbatim: value).font(.system(size: 13.5, weight: .medium, design: .monospaced)).foregroundStyle(SE.ink2) }
+                    Image(systemName: isOpen ? "chevron.up" : "chevron.down").font(.system(size: 12, weight: .bold)).foregroundStyle(SE.ink3)
+                }
+                .padding(.vertical, 12).padding(.horizontal, 6).frame(minHeight: 52).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityValue(Text(isOpen ? String(localized: "Expanded") : String(localized: "Collapsed")))
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("profile-section-\(id)")
+            if isOpen { content() }
+        }
+        .overlay(alignment: .top) { rule }
+    }
+
+    /// A row inside a section: a small pie (boroughs) or symbol, the title,
+    /// a line under it, and a monospaced value or a chevron.
+    private func item(pie: Double? = nil, symbol: String? = nil, title: String, sub: String? = nil, value: String? = nil,
+                      dim: Bool = false, link: Bool = false, ink: Color? = nil, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 13) {
+                if let pie {
+                    Circle().stroke(SE.ink3, lineWidth: 1.5).frame(width: 20, height: 20)
+                        .overlay(PieSlice(fraction: pie).fill(SE.ink).padding(2.5))
+                        .frame(width: 22).opacity(dim ? 0.5 : 1).accessibilityHidden(true)
+                } else if let symbol {
+                    Image(systemName: symbol).font(.system(size: 14, weight: .semibold)).foregroundStyle(ink ?? SE.ink2).frame(width: 22).accessibilityHidden(true)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: title).font(.se(16.5)).foregroundStyle(ink ?? (dim ? SE.ink3 : SE.ink)).layoutPriority(1)
+                    if let sub { Text(verbatim: sub).font(.se(13.5)).foregroundStyle(SE.ink2) }
+                }
+                Spacer(minLength: 8)
+                if let value { Text(verbatim: value).font(.system(size: 13, weight: .medium, design: .monospaced)).foregroundStyle(SE.ink2).lineLimit(1) }
+                else if ink == nil { Image(systemName: link ? "arrow.up.right" : "chevron.right").font(.system(size: 12, weight: .bold)).foregroundStyle(SE.ink3).accessibilityHidden(true) }
+            }
+            .padding(.vertical, 12).padding(.horizontal, 6).frame(minHeight: 50).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .overlay(alignment: .top) { rule }
+    }
+
+    private func pickerRow<C: View>(_ k: String, @ViewBuilder _ v: () -> C) -> some View {
+        HStack { Text(k).font(.se(16.5)).foregroundStyle(SE.ink); Spacer(); v() }
+            .padding(.horizontal, 6).frame(minHeight: 52)
+            .overlay(alignment: .top) { rule }
+    }
+    private func toggleRow(_ title: String, _ sub: String, _ on: Binding<Bool>) -> some View {
+        Toggle(isOn: on) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.se(16.5)).foregroundStyle(SE.ink)
+                Text(sub).font(.se(13.5)).foregroundStyle(SE.ink2)
+            }
+        }
+        .tint(Color(hex: 0x34C759))
+        .padding(.vertical, 12).padding(.horizontal, 6)
+        .overlay(alignment: .top) { rule }
     }
     private func linkRow(_ t: String, _ url: String) -> some View {
-        Button { openURL(URL(string: url)!) } label: {
-            HStack { Text(t).font(.se(18)).foregroundStyle(SE.ink); Spacer(); Image(systemName: "arrow.up.right").font(.system(size: 13, weight: .bold)).foregroundStyle(SE.ink3) }
-                .padding(.horizontal, 16).frame(height: 50)
-        }.buttonStyle(.plain)
+        item(title: t, link: true) { openURL(URL(string: url)!) }
     }
 }
 
+/// The Profile page's backdrop (owner, 2026-12-02, from a wallet app):
+/// graphite fading to black in Dark, its pale twin in Light.
+struct GlassBackdrop: View {
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        LinearGradient(stops: scheme == .dark
+                       ? [.init(color: Color(hex: 0x3A3C40), location: 0), .init(color: Color(hex: 0x232427), location: 0.3),
+                          .init(color: Color(hex: 0x151618), location: 0.65), .init(color: Color(hex: 0x111213), location: 1)]
+                       : [.init(color: Color(hex: 0xF7F8FA), location: 0), .init(color: Color(hex: 0xECEDF1), location: 1)],
+                       startPoint: .top, endPoint: .bottom)
+    }
+}
+
+/// The frosted card: a faint white wash and hairline on graphite; white
+/// with a soft shadow in Light.
+private struct GlassCard: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
+        content
+            .background {
+                if scheme == .dark {
+                    shape.fill(LinearGradient(colors: [.white.opacity(0.075), .white.opacity(0.03)], startPoint: .top, endPoint: .bottom))
+                } else {
+                    shape.fill(Color.white.opacity(0.95))
+                }
+            }
+            .overlay(shape.stroke(scheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.05), lineWidth: 1))
+            .shadow(color: .black.opacity(scheme == .dark ? 0.35 : 0.06), radius: 20, y: 12)
+    }
+}
+extension View { fileprivate func glassCard() -> some View { modifier(GlassCard()) } }
+
+/// A pie wedge from 12 o'clock, for the borough rows.
+struct PieSlice: Shape {
+    var fraction: Double
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        guard fraction > 0 else { return p }
+        let c = CGPoint(x: r.midX, y: r.midY)
+        p.move(to: c)
+        p.addArc(center: c, radius: min(r.width, r.height) / 2, startAngle: .degrees(-90), endAngle: .degrees(-90 + 360 * min(fraction, 1)), clockwise: false)
+        p.closeSubpath()
+        return p
+    }
+}
 
 /// Google's four-colour "G", drawn so the button needs no image asset.
 struct GoogleG: View {
@@ -404,6 +618,9 @@ enum HomeTool: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self { case .repair: String(localized: "Repairs"); case .rentIncrease: String(localized: "Rent increase"); case .rights: String(localized: "Your rights"); case .renewal: String(localized: "Renewal coach") }
+    }
+    var symbol: String {
+        switch self { case .repair: "wrench.and.screwdriver"; case .rentIncrease: "chart.line.uptrend.xyaxis"; case .rights: "building.columns"; case .renewal: "arrow.triangle.2.circlepath" }
     }
     var action: String {
         switch self { case .repair: String(localized: "Get one made"); case .rentIncrease: String(localized: "Is it legal?"); case .rights: String(localized: "Know them"); case .renewal: String(localized: "Plan it") }

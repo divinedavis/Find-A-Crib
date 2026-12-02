@@ -2601,6 +2601,8 @@ final class ReviewPromptUITests: XCTestCase {
         guard three.exists else { throw XCTSkip("this listing's table names no 3-person household today") }
         three.tap()
         XCTAssertTrue(three.isSelected, "the size tapped is the one shown")
+        XCTAssertTrue(app.staticTexts["How many people will live there?"].exists, "the buttons say they are household sizes")
+        XCTAssertEqual(three.label, "3 people")
         XCTAssertGreaterThan(app.descendants(matching: .any).matching(identifier: "who-line").count, 0)
         app.terminate()
         app.launch()

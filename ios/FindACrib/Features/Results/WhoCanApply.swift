@@ -90,15 +90,23 @@ struct WhoCanApplyCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if sizes.count > 1 {
+                // Say what the numbers are (owner, 2026-12-01: "This should
+                // note this is 1, 2, or 3 people").
+                Text("How many people will live there?").font(.se(15, .semibold)).foregroundStyle(SE.ink2)
+                    .accessibilityAddTraits(.isHeader)
                 HStack(spacing: 8) {
                     ForEach(sizes.prefix(8), id: \.self) { s in
                         Button {
                             picked = s; saved = s
                             Analytics.shared.track("who_can_apply_size", ["n": s])
                         } label: {
-                            Text("\(s)").font(.se(17, .bold))
-                                .foregroundStyle(s == n ? SE.canvas : SE.ink)
-                                .frame(maxWidth: .infinity, minHeight: 44)
+                            VStack(spacing: 0) {
+                                Text("\(s)").font(.se(18, .bold))
+                                Text(s == 1 ? String(localized: "person") : String(localized: "people")).font(.se(11, .semibold))
+                                    .lineLimit(1).minimumScaleFactor(0.8)
+                            }
+                            .foregroundStyle(s == n ? SE.canvas : SE.ink)
+                            .frame(maxWidth: .infinity, minHeight: 52)
                                 .background(s == n ? SE.ink : SE.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         }
                         .buttonStyle(.plain)

@@ -34,7 +34,11 @@ final class Qualify {
         /// The listing's own "how to apply" sentence (mail-in address etc.),
         /// shown on the re-rental page (2026-11-19).
         var how_to_apply: String? = nil
+        /// The agent's application form / checklist links (apply_links.py,
+        /// 2026-12-01: "Download application doesn't work").
+        var links: [Link]? = nil
     }
+    struct Link: Decodable, Hashable { let label: String; let url: String }
 
     enum Verdict: String { case yes, high, low, unknown }
 

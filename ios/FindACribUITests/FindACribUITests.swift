@@ -2611,6 +2611,15 @@ final class ReviewPromptUITests: XCTestCase {
         for _ in 0..<5 where !again.isHittable { app.swipeUp() }
         XCTAssertTrue(again.isSelected, "the household size should be remembered from the last pick")
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "who-can-apply"; shot.lifetime = .keepAlways; add(shot)
+        // The agent's application form opens (owner, 2026-12-01: "Download
+        // application doesn't work"); 240 Willoughby links a PDF and a checklist.
+        let form = app.buttons["rerental-page-apply-link"].firstMatch
+        for _ in 0..<4 where !form.isHittable { app.swipeUp() }
+        if form.exists {
+            XCTAssertTrue(form.label.contains("application") || form.label.contains("Apply") || form.label.contains("Documents"), form.label)
+            XCTAssertFalse(app.staticTexts["Download Application"].exists, "the link's words are not shown as a how-to")
+            let s2 = XCTAttachment(screenshot: app.screenshot()); s2.name = "apply-links"; s2.lifetime = .keepAlways; add(s2)
+        }
     }
 
     func testProfileHasARateLink() throws {

@@ -48,6 +48,7 @@ struct RerentalDetailView: View {
                     }
                     if let deal = listing.deal { section("Move-in deal") { DealBox(listing: listing, deal: deal) }.padding(.top, 22) }
                     if let how = table?.how_to_apply, !how.isEmpty { howToApply(how).padding(.top, 22) }
+                    else if !applyLinks.isEmpty { howToApply(nil).padding(.top, 22) }
                     Text("From \(listing.agent)'s listing. Check the details with them before you apply.")
                         .font(.se(13)).foregroundStyle(SE.ink3).padding(.top, 18)
                 }
@@ -354,14 +355,50 @@ struct RerentalDetailView: View {
         return out
     }
 
-    private func howToApply(_ text: String) -> some View {
+    /// The agent's form and checklist, https only (someone else's links).
+    private var applyLinks: [(label: String, url: URL)] {
+        (table?.links ?? []).compactMap { l in
+            guard let u = URL(string: l.url), u.scheme == "https" else { return nil }
+            return (label: l.label, url: u)
+        }
+    }
+
+    private func howToApply(_ text: String?) -> some View {
         section("How to apply") {
-            Text(text).font(.se(16)).foregroundStyle(SE.ink).fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(16)
-                .background(SE.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                .textSelection(.enabled)
-                .accessibilityIdentifier("rerental-page-how")
+            VStack(alignment: .leading, spacing: 12) {
+                if let text {
+                    Text(text).font(.se(16)).foregroundStyle(SE.ink).fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .textSelection(.enabled)
+                }
+                // The application form and checklist the agent links (owner,
+                // 2026-12-01: "Download application doesn't work": it was the
+                // link's words with no link).
+                ForEach(applyLinks, id: \.url) { l in
+                    Link(destination: l.url) {
+                        Label(Self.linkTitle(l.label), systemImage: l.label == "Document checklist" ? "checklist" : (l.label == "Apply online" ? "arrow.up.right" : "doc.text"))
+                            .font(.se(16, .bold)).foregroundStyle(SE.royalInk)
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .background(SE.canvas, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    }
+                    .simultaneousGesture(TapGesture().onEnded {
+                        Analytics.shared.track("rerental_apply_link", ["label": l.label, "agent": listing.agent])
+                    })
+                    .accessibilityIdentifier("rerental-page-apply-link")
+                }
+            }
+            .padding(16)
+            .background(SE.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("rerental-page-how")
+        }
+    }
+    static func linkTitle(_ label: String) -> String {
+        switch label {
+        case "Application form": String(localized: "Download the application")
+        case "Document checklist": String(localized: "Documents you'll need")
+        case "Apply online": String(localized: "Apply online")
+        default: label
         }
     }
 

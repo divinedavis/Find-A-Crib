@@ -187,7 +187,9 @@ MONEY = ("rent", "income_min", "income_max")
 READER = f"{cf.HAIKU}/cents+filldown"
 
 
-EMPTY_HOW = re.compile(r"\s*(please\s+)?(click|tap)\s+(here|the link|below)\s+to\s+apply[.!]?\s*", re.I)
+EMPTY_HOW = re.compile(r"\s*((please\s+)?(click|tap)\s+(here|the link|below)\s+to\s+apply|download(\s+the)?\s+application(\s+form)?|apply\s+(here|now|online))[.!]?\s*", re.I)
+LINKS_CACHE = os.path.expanduser("~/.cache/findacrib/apply_links.json")
+LINKS_DAYS = 7
 
 
 def drop_empty_how(out):
@@ -196,6 +198,50 @@ def drop_empty_how(out):
     if EMPTY_HOW.fullmatch(out.get("how_to_apply") or ""):
         out["how_to_apply"] = None
     return out
+
+
+def attach_links(table, listings, fetch=None, now=None):
+    """entry["links"]: the listing's application form / checklist links
+    (apply_links.py, owner 2026-12-01: "Download application doesn't work").
+    Each page is read at most once a run and each listing once a week."""
+    import apply_links as al
+    from collections import Counter, defaultdict
+    now = now or datetime.datetime.now(datetime.timezone.utc).timestamp()
+    try:
+        cache = json.load(open(LINKS_CACHE))
+    except (OSError, ValueError):
+        cache = {}
+    marks, count, pages = defaultdict(list), Counter(), {}
+    for l in listings:
+        base = (l.get("href") or "").split("#")[0]
+        marks[base].append(al.fragment(l.get("href"))); count[base] += 1
+    def fetch_once(u):
+        if u not in pages:
+            pages[u] = (fetch or al.fetch_html)(u)
+        return pages[u]
+    found = 0
+    for l in listings:
+        href = l.get("href")
+        if not href or href not in table:
+            continue
+        hit = cache.get(href)
+        if not hit or now - hit.get("at", 0) > LINKS_DAYS * 86400:
+            base = href.split("#")[0]
+            got = al.links_for(l, marks[base], fetch=fetch_once, shared=count[base] > 1)
+            if got is None:
+                continue                         # the page did not answer: next run
+            hit = {"at": now, "links": got}
+            cache[href] = hit
+        if hit["links"]:
+            table[href]["links"] = hit["links"]
+            found += 1
+    cache = {h: v for h, v in cache.items() if h in table}
+    try:
+        os.makedirs(os.path.dirname(LINKS_CACHE), exist_ok=True)
+        json.dump(cache, open(LINKS_CACHE, "w"))
+    except OSError:
+        pass
+    return found
 
 
 def whole_dollars(out):
@@ -350,6 +396,8 @@ def main():
     print(f"flyer_reader: {ami_limits.split_table(table)} listings split by household size (HPD {ami_limits.YEAR} limits)")
     for entry in table.values():            # cached readings too
         drop_empty_how(entry)
+    if not a.dry_run:
+        print(f"flyer_reader: application links for {attach_links(table, listings)} listing(s)")
     if not a.dry_run:
         path = os.path.join(a.docroot, "featured_units.json")
         with open(path + ".tmp", "w") as f:

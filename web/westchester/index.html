@@ -8509,10 +8509,28 @@ function favActive() {
   // The sheets and the tiles read the same rows: one request per record per
   // building, shared (the tiles used to send six count queries of their own).
   const OD_ROWS = new Map();
+  // Pests, bedbugs and rats from our own copy first (owner, 2026-12-02:
+  // "This data takes too long to load"): /api/records/<bbl> answers all three
+  // in one request in milliseconds (pipeline/records_mirror.py). A kind our
+  // copy doesn't hold yet, or our API failing, goes to the city as before.
+  const OUR_RECORDS = new Map();
+  const OUR_KINDS = new Set(['pests', 'bedbugs', 'rodents']);
+  function ourRecords(bbl) {
+    if (!OUR_RECORDS.has(bbl)) {
+      const ctl = window.AbortController ? new AbortController() : null;
+      const t = ctl ? setTimeout(() => ctl.abort(), 4000) : null;
+      const p = fetch('/api/records/' + encodeURIComponent(bbl), ctl ? { signal: ctl.signal } : {})
+        .then(r => r.ok ? r.json() : null).then(j => (j && j.records) || {}).catch(() => ({}))
+        .finally(() => t && clearTimeout(t));
+      OUR_RECORDS.set(bbl, p);
+    }
+    return OUR_RECORDS.get(bbl);
+  }
   function odRows(kind, bbl) {
     const k = kind + '|' + bbl;
     if (!OD_ROWS.has(k)) {
-      const p = odFetch(kind, bbl, true).then(r => Array.isArray(r) ? r : []);
+      const city = () => odFetch(kind, bbl, true).then(r => Array.isArray(r) ? r : []);
+      const p = (OUR_KINDS.has(kind) ? ourRecords(bbl).then(rec => Array.isArray(rec[kind]) ? rec[kind] : city()) : city());
       p.catch(() => OD_ROWS.delete(k));
       OD_ROWS.set(k, p);
     }

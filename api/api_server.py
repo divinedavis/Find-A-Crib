@@ -241,6 +241,7 @@ def gate():
        or request.path.startswith("/ai/") \
        or request.path == "/geo" \
        or request.path.startswith("/reports/") \
+       or request.path.startswith("/records/") \
        or request.path == "/email/unsubscribe" \
        or request.path.startswith("/embed/") \
        or request.path in DASHBOARD_READ_PATHS \
@@ -1470,6 +1471,42 @@ def _nearest_boro(lat, lng):
         _GEO_CACHE.clear()
     _GEO_CACHE[key] = best
     return best
+
+
+# ---- /records/<bbl>: pests, bedbugs and rats from our own copy -------------
+# (owner, 2026-12-02: "This data takes too long to load"). The building page
+# asked data.cityofnewyork.us for these as it opened (0.3-14 s a query);
+# pipeline/records_mirror.py keeps the rows for the buildings on our map in
+# SQLite, refreshed every few hours. `ready` says which kinds are a complete
+# copy; the page asks the city itself for any that is not.
+RECORDS_DB = os.environ.get("RECORDS_DB", "/var/lib/findacrib-records/records.sqlite")
+RECORD_KINDS = ("pests", "bedbugs", "rodents")
+
+
+@app.route("/records/<bbl>")
+def building_records_cached(bbl):
+    if not re.fullmatch(r"\d{10}", bbl or ""):
+        return jsonify(error="bad bbl"), 400
+    if rate_limited("records", 240, 600):
+        return jsonify(error="rate_limited"), 429
+    import sqlite3
+    try:
+        db = sqlite3.connect(f"file:{RECORDS_DB}?mode=ro", uri=True, timeout=2)
+        try:
+            ready = {k: bool(f) for k, f in db.execute("SELECT kind, full_done FROM state")}
+            out = {}
+            for kind in RECORD_KINDS:
+                if not ready.get(kind):
+                    continue
+                rows = db.execute("SELECT json FROM rows WHERE bbl=? AND kind=? ORDER BY d DESC LIMIT 60", (bbl, kind)).fetchall()
+                out[kind] = [json.loads(r[0]) for r in rows]
+        finally:
+            db.close()
+    except Exception:
+        return jsonify(error="unavailable"), 503
+    resp = jsonify(bbl=bbl, records=out)
+    resp.headers["Cache-Control"] = "public, max-age=1800"
+    return resp
 
 
 @app.route("/geo")

@@ -1,0 +1,9 @@
+# /etc/cron.d/rentmap-records (scp this file; never hand-edit on the box).
+# Our copy of the city's pest violations, bedbug filings and rat inspections
+# for the buildings on the map (pipeline/records_mirror.py, owner 2026-12-02:
+# "This data takes too long to load"), read by api_server.py /records/<bbl>.
+# Every 3 hours: only the rows the city changed since. No secrets needed.
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+SHELL=/bin/bash
+CRON_TZ=America/New_York
+15 */3 * * * scraper cd /root/Find-A-Crib && flock -n /run/lock/fac-records.lock fac-run none -- /opt/findacrib/venv/bin/python pipeline/records_mirror.py --db /var/lib/findacrib-records/records.sqlite --buildings /var/www/rent-map/buildings.min.json.gz --minutes 150 >> /var/log/rentmap-records.log 2>&1

@@ -106,12 +106,12 @@ Plus smaller fixes."""
 
 REVIEW_NOTES = """VERSION 1.3.10 (build __BUILD__)
 New since 1.3.9:
-- Profile redesigned: lottery and re-rental alert switches update the signed-in user's existing alert subscription; the Your Crib switch turns off its building alerts. Plus, Restore Purchases, Sign out and Delete account are unchanged and still in Profile.
-- Pull a re-rental or lottery page down to save it on the device; saved listings appear in My Activity.
+- Profile redesigned: alert switches edit the signed-in user's existing alert subscription. Plus, Restore Purchases, Sign out and Delete account are still in Profile.
+- Pull a listing page down to save it on the device (shown in My Activity).
 - Lottery pages: "Who can apply" by household size.
 - Listing pages: a "..." menu with Directions (opens Apple Maps via maps.apple.com) and Share.
 - Your Crib: filter chips on the crime reports and 311 calls.
-- Alerts open the listing in the app; application download links on listing pages.
+- Alerts open the listing in the app; application download links.
 No new SDKs, permissions or data collected.
 
 BUILDING CHAT (user-generated content, guideline 1.2; approved in 1.3.3)

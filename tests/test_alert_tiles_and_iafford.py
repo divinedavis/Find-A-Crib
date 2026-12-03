@@ -55,6 +55,17 @@ class HoldForTiles(unittest.TestCase):
         self.assertLess(loop, sh.index("pipeline/featured_rerentals.py --apply --out"), "before the full pass")
 
 
+class DetailsRightAfter(unittest.TestCase):
+    def test_new_listings_get_their_details_in_the_same_run(self):
+        sh = open(os.path.join(ROOT, "pipeline", "rerental_daily.sh")).read()
+        tiles = sh.index("done < rerental_new_agents.txt")
+        details = sh.index('pipeline/flyer_reader.py --docroot "$GROWTH_DOCROOT" --limit 10')
+        self.assertLess(tiles, details, "after the new agents' tiles")
+        self.assertLess(details, sh.index('if [ "${RERENTAL_FEATURED:-1}" = 0 ]; then'), "every run, intraday too")
+        cron = open(os.path.join(ROOT, "deploy", "cron-rentmap-rerentals")).read()
+        self.assertEqual(cron.count("fac-run typesafe,supabase,anthropic --"), 2, "both cron lines carry the reader's key")
+
+
 class IaffordFeed(unittest.TestCase):
     rows = [{"id": "2156930", "address": "2337 BEDFORD AVENUE, BROOKLYN, NY 11226", "borough_title": "Brooklyn",
              "rent_min": "2125.64", "rent_max": "2125.64", "bedrooms_min": 1, "bedrooms_max": 1, "units": 1,

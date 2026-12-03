@@ -52,6 +52,15 @@ if [ -s rerental_new_agents.txt ]; then
       | grep -E "listings from|ERR|wrote .*featured.json" \
       || echo "rerental_daily: tiles for $agent FAILED"
   done < rerental_new_agents.txt
+  # Then their details (unit table, who can apply, application links), so
+  # the alert's page isn't bare: 115 Clifton Place opened with only a rent on
+  # 2026-12-03 because the details reader runs every two hours. Cached pages
+  # cost nothing; only the new ones are read. Needs the anthropic env set in
+  # the cron line (deploy/cron-rentmap-rerentals).
+  if [ -n "${ANTHROPIC_API_KEY:-}" ]; then
+    "$PY" pipeline/flyer_reader.py --docroot "$GROWTH_DOCROOT" --limit 10 2>&1 \
+      | grep -E "^flyer_reader: [0-9]+ read|^  !" || echo "rerental_daily: details FAILED"
+  fi
 fi
 if [ "${RERENTAL_FEATURED:-1}" = 0 ]; then
   # Everyone else's tiles stay as this morning's pass left them (--merge).

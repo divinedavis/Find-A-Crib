@@ -94,7 +94,7 @@
    "units_seen": true,
    "note": "First-come, first-served. Separate domain from their HPD-listed site.",
    "last_ok": "2026-12-02",
-   "unit_count": 22
+   "unit_count": 21
   },
   "Taxace NY LLC": {
    "url": "https://www.taxaceny.com/projects-8",
@@ -122,7 +122,7 @@
    "title": "Affordable Re-Rental Units",
    "units_seen": true,
    "last_ok": "2026-12-02",
-   "unit_count": 2,
+   "unit_count": 1,
    "note": "First-come re-rentals (Stella Heights HDFC SROs; 1921 Cortelyou Road and 700 Manida Street in its submenu, each with a rent table on its own page). HPD links this page; the old /avaliable-properties is lotteries + contact emails (moved 2026-09-29).",
    "also": [
     "https://www.mutualhousingny.org/avaliable-properties"
@@ -151,7 +151,7 @@
    "units_seen": true,
    "last_ok": "2026-12-02",
    "pager": "li.pagination-page",
-   "unit_count": 18
+   "unit_count": 19
   },
   "Spring Leasing and Management, LLC": {
    "url": "https://springmanagement.net/apartments-for-rent",
@@ -193,7 +193,7 @@
    "title": "Affordable Units",
    "note": "Filterable availability table with unit-level rents across their affordable buildings.",
    "units_seen": true,
-   "unit_count": 3,
+   "unit_count": 2,
    "last_ok": "2026-12-02"
   },
   "Reside New York LLC": {

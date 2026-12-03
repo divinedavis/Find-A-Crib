@@ -39,19 +39,22 @@ rc=$?
 # one render per board and is all the borough alerts need. The featured pass
 # below clicks into up to ten listings per board for photos and rents — fine
 # once a day, not eight times.
+# The agents this run found something new on get their tiles refreshed now,
+# one board each (owner, 2026-11-30), so the alert's address opens the
+# listing in the app. Every run, the 6:45 one too: it used to go straight to
+# the full pass below, ~20 minutes, and the alert sender (every 10 minutes)
+# pushed 237 Ralph Ave long before its tile existed (2026-12-03). The sender
+# also holds a re-rental until its tile is there (lottery_alerts.hold_for_tiles).
+if [ -s rerental_new_agents.txt ]; then
+  while IFS= read -r agent; do
+    [ -n "$agent" ] || continue
+    "$PY" pipeline/featured_rerentals.py --apply --merge --only "$agent" --out "$GROWTH_DOCROOT" \
+      | grep -E "listings from|ERR|wrote .*featured.json" \
+      || echo "rerental_daily: tiles for $agent FAILED"
+  done < rerental_new_agents.txt
+fi
 if [ "${RERENTAL_FEATURED:-1}" = 0 ]; then
-  # ...except for the agents this run found something new on (owner,
-  # 2026-11-30): their tiles are refreshed now, one board each, so the
-  # alert's address opens the listing in the app. Everyone else's tiles stay
-  # as this morning's pass left them (--merge).
-  if [ -s rerental_new_agents.txt ]; then
-    while IFS= read -r agent; do
-      [ -n "$agent" ] || continue
-      "$PY" pipeline/featured_rerentals.py --apply --merge --only "$agent" --out "$GROWTH_DOCROOT" \
-        | grep -E "listings from|ERR|wrote .*featured.json" \
-        || echo "rerental_daily: tiles for $agent FAILED"
-    done < rerental_new_agents.txt
-  fi
+  # Everyone else's tiles stay as this morning's pass left them (--merge).
   exit $rc
 fi
 

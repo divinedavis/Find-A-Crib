@@ -582,17 +582,94 @@ def _wp_date(v):
     return m.group(1) if m else None
 
 
+# ------------------------------------------------------------------ iAfford
+# iaffordny.com's board is an Angular grid fed by one JSON call. The DOM pass
+# found 10 of its 13 cards on 2026-12-03 and missed 2337 Bedford Ave 5F, which
+# the alert check (page text) had just announced: tapping the alert could not
+# open it in the app. The feed has every listing with its own id, so the tile
+# links /re-rentals/<id> straight away instead of clicking each card.
+# Tiles only ("tiles_feed" in rerental_pages.json): the alert check keeps
+# reading the page text, so no listing is re-keyed or announced again.
+IAFFORD_API = "https://api.iafford.webaryco.com/v2/projects/mini_lotteries/?page_size=50&page=0"
+IAFFORD_LISTING = "https://iaffordny.com/re-rentals/{id}"
+
+
+def iafford_fetch(fetch=None):
+    fetch = fetch or fetch_json
+    d = fetch(IAFFORD_API)
+    rows = ((d or {}).get("data") or {}).get("records") if isinstance(d, dict) else None
+    if not isinstance(rows, list):
+        raise FeedError("iAfford: no records in the feed")
+    return rows
+
+
+def _iafford_beds(lo, hi):
+    def one(n):
+        return "studio" if n == 0 else str(n)
+    if not isinstance(lo, int):
+        return None
+    return one(lo) if hi in (None, lo) else f"{one(lo)}-{one(hi)}"
+
+
+def iafford_records(rows, agent, page_url):
+    import featured_rerentals as fr
+    out = []
+    for row in rows:
+        rid = str(row.get("id") or "").strip()
+        raw = re.sub(r"\s+,", ",", text(row.get("address"), 120) or "")
+        # "1420 stebbins avenue bronx ny 10459": no commas at all.
+        raw = re.sub(r"(?i)^(.*?)\s+(bronx|brooklyn|queens|manhattan|new york|staten island)\s+ny\s+(\d{5})$",
+                     lambda m: f"{m.group(1)}, {m.group(2)}, NY {m.group(3)}", raw.strip())
+        if not re.search(r"[A-Z]", raw.replace(", NY ", ", ")):   # all lower case: tidy_case leaves it
+            raw = re.sub(r"\bNy\b", "NY", " ".join(w.capitalize() for w in raw.split(" ")))
+        address = tidy_case(raw)
+        if not rid.isdigit() or not address:
+            continue
+        title = text(row.get("title"), 90)
+        lo, hi = row.get("rent_min"), row.get("rent_max")
+        rent_copy = " - ".join(f"${float(x):,.2f}" for x in dict.fromkeys(v for v in (lo, hi) if v))
+        amounts = fr.amounts_in(rent_copy)
+        kind, low, high = fr.classify_money(amounts, "Rent: " + rent_copy)
+        zm = fr.ZIP.search(address)
+        boro = borough(row.get("borough_title")) or fr.borough_of(address, "", zm.group(1) if zm else None)
+        units = row.get("units") if isinstance(row.get("units"), int) and row.get("units") > 0 else None
+        beds = _iafford_beds(row.get("bedrooms_min"), row.get("bedrooms_max"))
+        out.append({
+            "agent": agent,
+            "agent_page": page_url,
+            "title": "",
+            "address": address,
+            "borough": boro,
+            "zip": zm.group(1) if zm else None,
+            "money_kind": kind,
+            "money_low": low,
+            "money_high": high,
+            "income_1p_max": None,
+            "units": units,
+            "beds": beds,
+            "href": IAFFORD_LISTING.format(id=rid),
+            "href_kind": "listing",
+            "image_src": row.get("image") if str(row.get("image") or "").startswith("https://") else None,
+            "_card": [x for x in (title, address, rent_copy and f"Rent: {rent_copy}",
+                                  beds and f"{beds} bedroom") if x],
+            "_amounts": amounts,
+            "_key": f"iafford {rid}",
+        })
+    return out
+
+
 FEEDS = {
     "hdc": {"fetch": hdc_fetch, "records": hdc_records},
+    "iafford": {"fetch": iafford_fetch, "records": iafford_records},
     "progressive": {"fetch": progressive_fetch, "records": progressive_records},
 }
 
 
 def feed_records(name, meta):
     """(records, error) for one page entry with a "feed" key."""
-    spec = FEEDS.get(meta.get("feed"))
+    spec = FEEDS.get(meta.get("feed") or meta.get("tiles_feed"))
     if not spec:
-        return [], f"unknown feed {meta.get('feed')!r}"
+        return [], f"unknown feed {meta.get('feed') or meta.get('tiles_feed')!r}"
     try:
         rows = spec["fetch"]()
         return spec["records"](rows, name, meta["url"]), None

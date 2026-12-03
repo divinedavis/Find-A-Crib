@@ -375,10 +375,50 @@ def gather():
     rr_items = rerental_items(rr) if rr is not None else None
     if rr_items:
         enrich_rerentals(rr_items, (load_json("featured_units.json") or {}).get("listings") or {})
+        rr_items = hold_for_tiles(rr_items, (rr or {}).get("items") or [],
+                                  ((load_json("featured.json") or {}).get("listings") or []))
     return {"hc": hc_items(hc) if hc is not None else None,
             "hcr": hcr_items(hcr) if hcr is not None else None,
             "rr": rr_items,
             "s8": voucher_items(s8) if s8 is not None else None}
+
+
+# A re-rental alert waits for its listing to be on the app's re-rentals list
+# (featured.json), so tapping its address opens the listing in the app (owner,
+# 2026-12-03: "When I touch on a listing it doesn't open the exact listing in
+# the app"). The 1:45 AM sweep queued 237 Ralph Ave; this sender pushed it ten
+# minutes later; the tiles pass that adds it was still running 20 minutes after
+# that. Matched the way the app matches (AlertPushSheet.listing): the same
+# link, else the same street. After RR_TILE_WAIT it goes out anyway, so a
+# listing the tiles pass cannot read never loses its alert.
+RR_TILE_WAIT = 2 * 3600
+
+
+def _norm_url(u):
+    u = (u or "").lower().split("?")[0].rstrip("/")
+    return u.replace("http://", "https://").replace("://www.", "://")
+
+
+def hold_for_tiles(items, feed, featured, now=None):
+    import rerental_address
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    urls = {_norm_url(f.get("href")) for f in featured if f.get("href")}
+    streets = {rerental_address.street_key(f.get("address") or "") for f in featured}
+    seen_at = {f"rr:{e.get('agent')}|{e.get('key')}": e.get("seen_at") for e in feed}
+    out = []
+    for i in items:
+        if _norm_url(i.get("url")) in urls or rerental_address.street_key(i.get("text") or "") in streets:
+            out.append(i)
+            continue
+        try:
+            t = datetime.datetime.fromisoformat(str(seen_at.get(i["id"])))
+            if t.tzinfo is None:
+                t = t.replace(tzinfo=datetime.timezone.utc)
+        except ValueError:
+            t = None
+        if t is None or (now - t).total_seconds() >= RR_TILE_WAIT:
+            out.append(i)                 # waited long enough (or can't tell): send it
+    return out
 
 
 def enrich_rerentals(items, units_by_href):

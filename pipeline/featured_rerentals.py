@@ -726,7 +726,7 @@ def sweep(pages, only=None):
                 continue
             if meta.get("waitlist") or meta.get("sale_only"):
                 continue          # a wait list (or a co-op sale) has no apartment to rent
-            if meta.get("feed") or name in WP_BOARDS:
+            if meta.get("feed") or meta.get("tiles_feed") or name in WP_BOARDS:
                 continue          # JSON sources: rerental_feeds, see feed_sweep()
             page = ctx.new_page()
             try:
@@ -843,7 +843,7 @@ def feed_sweep(pages, only=None):
             except Exception as e:  # noqa: BLE001 — one source must not cost the others
                 errors[name] = f"{type(e).__name__}: {str(e)[:70]}"
             continue
-        if not meta.get("feed") or meta.get("waitlist"):
+        if not (meta.get("feed") or meta.get("tiles_feed")) or meta.get("waitlist"):
             continue
         recs, err = rerental_feeds.feed_records(name, meta)
         if err:
@@ -1460,7 +1460,7 @@ def main():
 
     pages = json.load(open(RERENTALS))["pages"]
     fed, feed_errors = feed_sweep(pages, args.only)
-    if any(not m.get("feed") and n not in WP_BOARDS and not m.get("waitlist") and
+    if any(not m.get("feed") and not m.get("tiles_feed") and n not in WP_BOARDS and not m.get("waitlist") and
            (not args.only or args.only.lower() in n.lower()) for n, m in pages.items()):
         records, errors = sweep(pages, args.only)
     else:

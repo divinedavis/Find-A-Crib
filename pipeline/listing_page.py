@@ -29,14 +29,41 @@ with sync_playwright() as p:
 """
 
 
+LOCK = "/run/lock/fac-browser.lock"
+
+
+def _lock_held_above(pid=None, depth=8):
+    """True when a process this one runs under already holds the browser lock
+    (a cron line `flock ... fac-browser.lock fac-run ... flyer_reader.py`).
+    Asking for it again from here waits on ourselves: flock locks belong to
+    the open file, so a child's second flock blocks behind its own parent.
+    On 2026-12-03 the 13:40 details run sat 600 s on each of three new iAfford
+    pages and 115 Clifton Place's details waited behind it."""
+    pid = os.getppid() if pid is None else pid
+    for _ in range(depth):
+        if pid <= 1:
+            return False
+        try:
+            with open(f"/proc/{pid}/cmdline", "rb") as f:
+                args = f.read().split(b"\0")
+            with open(f"/proc/{pid}/stat") as f:
+                ppid = int(f.read().rsplit(")", 1)[1].split()[1])
+        except (OSError, ValueError, IndexError):
+            return False
+        if args and os.path.basename(args[0].decode("utf-8", "replace")) == "flock" and LOCK.encode() in args:
+            return True
+        pid = ppid
+    return False
+
+
 def rendered_text(url, timeout=90):
     """The page's text after its JavaScript runs, or "" (no browser, timeout)."""
     try:
         cmd = [BROWSER_PY, "-c", _RENDER, url]
         # One browser at a time on the droplet (the re-rental sweep holds the
         # same lock); skipped where there's no lock dir (a laptop).
-        if os.path.isdir("/run/lock"):
-            cmd = ["flock", "-w", "600", "/run/lock/fac-browser.lock"] + cmd
+        if os.path.isdir("/run/lock") and not _lock_held_above():
+            cmd = ["flock", "-w", "600", LOCK] + cmd
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout + 600)
     except Exception:
         return ""

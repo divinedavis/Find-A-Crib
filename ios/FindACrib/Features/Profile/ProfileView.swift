@@ -38,6 +38,9 @@ struct ProfileView: View {
     @State private var kindFailed = false
     @Environment(\.colorScheme) private var scheme
     private var feed: LotteryFeed { LotteryFeed.shared }
+    /// The frosted card lightens the graphite, so its red is a step lighter
+    /// in Dark (SE.badInk is 3.8:1 there, 0xFCA5A5 is over 7:1).
+    private var cardRed: Color { scheme == .dark ? Color(hex: 0xFCA5A5) : SE.badInk }
     private var crib: CasaWatch { CasaWatch.shared }
 
     var body: some View {
@@ -152,7 +155,7 @@ struct ProfileView: View {
                         }.buttonStyle(.plain).accessibilityIdentifier("sign-out")
                         Spacer()
                         Button(role: .destructive) { confirmDelete = true } label: {
-                            Text("Delete account").font(.se(16, .semibold)).foregroundStyle(SE.badInk).frame(minHeight: 44).contentShape(Rectangle())
+                            Text("Delete account").font(.se(16, .semibold)).foregroundStyle(cardRed).frame(minHeight: 44).contentShape(Rectangle())
                         }.buttonStyle(.plain).accessibilityIdentifier("delete-account")
                     }
                     .padding(.horizontal, 18)
@@ -182,7 +185,7 @@ struct ProfileView: View {
                         }
                         .buttonStyle(.plain).accessibilityIdentifier("sign-in-email").disabled(auth.busy)
                         if auth.busy { ProgressView().tint(SE.royalInk) }
-                        Text("Your saves on this phone merge into the account.").font(.se(14)).foregroundStyle(SE.ink3)
+                        Text("Your saves on this phone merge into the account.").font(.se(14)).foregroundStyle(SE.ink2)
                     }
                     .padding(.horizontal, 18).padding(.vertical, 12)
                 }
@@ -320,7 +323,7 @@ struct ProfileView: View {
                     }.buttonStyle(.plain)
                 default:
                     Text(auth.isSignedIn ? String(localized: "Asked when you turn on alerts") : String(localized: "Sign in and turn on alerts"))
-                        .font(.se(14)).foregroundStyle(SE.ink3).multilineTextAlignment(.trailing)
+                        .font(.se(14)).foregroundStyle(SE.ink2).multilineTextAlignment(.trailing)
                 }
             }
             .padding(.vertical, 12).padding(.horizontal, 6)
@@ -328,18 +331,24 @@ struct ProfileView: View {
             .accessibilityIdentifier("profile-push")
             // Turn off moved here from the Lotteries card (owner, 2026-10-13).
             if feed.subscribed {   // only ever true signed in (or --lotteries-demo)
-                Button { confirmTurnOff = true } label: {
-                    HStack(spacing: 13) {
-                        Image(systemName: "bell.slash").font(.system(size: 14, weight: .semibold)).frame(width: 22).accessibilityHidden(true)
-                        Text(turnOffFailed ? String(localized: "Try again") : String(localized: "Turn off alerts")).font(.se(16.5, .semibold)).layoutPriority(1)
-                        Spacer()
+                // The button hugs its words, the row's space is outside it: a
+                // full-width button is mostly empty glass, and the contrast
+                // audit judged it 1.1:1 on the 177 ship (2026-12-02).
+                HStack(spacing: 0) {
+                    Button { confirmTurnOff = true } label: {
+                        HStack(spacing: 13) {
+                            Image(systemName: "bell.slash").font(.system(size: 14, weight: .semibold)).frame(width: 22).accessibilityHidden(true)
+                            Text(turnOffFailed ? String(localized: "Try again") : String(localized: "Turn off alerts")).font(.se(16.5, .semibold)).layoutPriority(1)
+                        }
+                        .foregroundStyle(turnOffFailed ? SE.badInk : SE.royalInk)
+                        .frame(minHeight: 44).contentShape(Rectangle())
                     }
-                    .foregroundStyle(turnOffFailed ? SE.badInk : SE.royalInk)
-                    .padding(.vertical, 12).padding(.horizontal, 6).frame(minHeight: 44).contentShape(Rectangle())
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("profile-alerts-off")
+                    Spacer(minLength: 0)
                 }
-                .buttonStyle(.plain)
+                .padding(.vertical, 2).padding(.horizontal, 6)
                 .overlay(alignment: .top) { rule }
-                .accessibilityIdentifier("profile-alerts-off")
             }
         }
     }
@@ -557,9 +566,9 @@ struct GlassBackdrop: View {
     @Environment(\.colorScheme) private var scheme
     var body: some View {
         LinearGradient(stops: scheme == .dark
-                       ? [.init(color: Color(hex: 0x3A3C40), location: 0), .init(color: Color(hex: 0x232427), location: 0.3),
+                       ? [.init(color: Color(hex: 0x2E3033), location: 0), .init(color: Color(hex: 0x232427), location: 0.3),
                           .init(color: Color(hex: 0x151618), location: 0.65), .init(color: Color(hex: 0x111213), location: 1)]
-                       : [.init(color: Color(hex: 0xF7F8FA), location: 0), .init(color: Color(hex: 0xECEDF1), location: 1)],
+                       : [.init(color: Color(hex: 0xF7F8FA), location: 0), .init(color: Color(hex: 0xF3F4F7), location: 1)],
                        startPoint: .top, endPoint: .bottom)
     }
 }

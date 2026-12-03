@@ -308,17 +308,28 @@ enum Casa {
         var req = URLRequest(url: c.url!, timeoutInterval: 30)
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         // NYC Open Data answers a stray 503 about one request in fifteen
-        // (measured 2026-10-15), so a busy moment gets two more tries.
-        for attempt in 0..<3 {
-            if attempt > 0 { try await Task.sleep(nanoseconds: UInt64(attempt) * 700_000_000) }
+        // (measured 2026-10-15), so a busy moment gets more tries. The waits
+        // grow (1, 2, 4 s): on 2026-12-03 all three of the old 0.7/1.4 s
+        // tries landed inside one short outage (the only casa-311 failure
+        // in 30 days).
+        var last = 0
+        for attempt in 0..<4 {
+            if attempt > 0 { try await Task.sleep(nanoseconds: UInt64(1 << (attempt - 1)) * 1_000_000_000) }
             let data: Data, resp: URLResponse
             do { (data, resp) = try await URLSession.shared.data(for: req) }
-            catch let e as URLError where e.code != .cancelled && attempt < 2 { continue }
+            catch let e as URLError where e.code != .cancelled && attempt < 3 { continue }
             let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
+            last = status
             if status == 200 { return try JSONDecoder().decode(T.self, from: data) }
-            if !retryable(status) || attempt == 2 { break }
+            if !retryable(status) || attempt == 3 { break }
         }
-        throw URLError(.badServerResponse)
+        throw badResponse(status: last)
+    }
+
+    /// "Bad server response" that says which: the error report used to read
+    /// only `Code=-1011 "(null)"`, with no way to tell a 503 from a 400.
+    static func badResponse(status: Int) -> URLError {
+        URLError(.badServerResponse, userInfo: ["status": status])
     }
 
     /// Why a lookup failed. Every failure used to read "Offline", including a

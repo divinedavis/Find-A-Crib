@@ -62,7 +62,8 @@ class CasaRetries(unittest.TestCase):
     def test_app_and_web_retry_a_busy_data_service(self):
         # NYC Open Data answers a stray 503 about 1 in 15 (owner screenshot, 10/15).
         swift = read("ios", "FindACrib", "Services", "CasaService.swift")
-        self.assertIn("for attempt in 0..<3", swift)
+        self.assertIn("for attempt in 0..<4", swift)            # 4 tries, 1-2-4 s apart (2026-12-03)
+        self.assertIn("throw badResponse(status: last)", swift)
         self.assertIn("status == 429 || (500...599).contains(status)", swift)
         web = read("web", "casa", "index.html")
         self.assertIn("r.status === 429 || r.status >= 500 ? again(e)", web)

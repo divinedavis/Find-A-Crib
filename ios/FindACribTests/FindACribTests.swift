@@ -1073,6 +1073,15 @@ final class AlertPushTests: XCTestCase {
         XCTAssertFalse(AlertPushSheet.offersRealtime(plusKnown: false, hasPlus: false, storeEntitled: true), "StoreKit subscriber")
     }
 
+    /// A failed 311 lookup's report names the server's status (2026-12-03:
+    /// "Code=-1011 (null)" said nothing), and is still a server failure.
+    func testOpenDataFailureCarriesItsStatus() {
+        let e = Casa.badResponse(status: 503)
+        XCTAssertEqual(e.code, .badServerResponse)
+        XCTAssertTrue(String(describing: e).contains("status=503"), String(describing: e))
+        XCTAssertEqual(Casa.failure(e), .server)
+    }
+
     /// Profile's alert switches (owner, 2026-12-02): one kind changes, the
     /// rest of the subscription goes back as the server has it.
     func testAlertSwitchKeepsTheRestOfTheSubscription() {

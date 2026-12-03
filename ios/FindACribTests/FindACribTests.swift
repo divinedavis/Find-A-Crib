@@ -1082,6 +1082,27 @@ final class AlertPushTests: XCTestCase {
         XCTAssertEqual(Casa.failure(e), .server)
     }
 
+    /// The alerts banner's place (owner, 2026-12-03): alerts signed out,
+    /// Plus signed in without Plus, hidden a week after its ✕.
+    func testPlusBannerPick() {
+        let now = Date(timeIntervalSince1970: 2_000_000_000)
+        func pick(_ signedIn: Bool, known: Bool = true, plus: Bool = false, offers: Bool = true, dismissed: Double = 0) -> PlusBanner.Pick {
+            PlusBanner.pick(signedIn: signedIn, plusKnown: known, hasPlus: plus, offersAlerts: offers, dismissedAt: dismissed, now: now)
+        }
+        XCTAssertEqual(pick(false), .alerts)
+        XCTAssertEqual(pick(false, offers: false), .none, "signed out, before alerts status is known: nothing")
+        XCTAssertEqual(pick(true), .plus)
+        XCTAssertEqual(pick(true, offers: false), .plus, "a subscriber without Plus sees Plus too")
+        XCTAssertEqual(pick(true, plus: true), .none, "a member never")
+        XCTAssertEqual(pick(true, known: false), .none, "not before Plus status is known")
+        XCTAssertEqual(pick(true, dismissed: now.timeIntervalSince1970 - 6 * 86400), .none, "hidden a week")
+        XCTAssertEqual(pick(true, dismissed: now.timeIntervalSince1970 - 8 * 86400), .plus, "back after a week")
+        XCTAssertEqual(PlusBanner.pick(signedIn: false, plusKnown: true, hasPlus: false, offersAlerts: true, dismissedAt: 0,
+                                       alertsDismissedAt: now.timeIntervalSince1970 - 86400, now: now), .none, "the alerts banner's ✕ hides it a week")
+        XCTAssertEqual(PlusBanner.pick(signedIn: false, plusKnown: true, hasPlus: false, offersAlerts: true, dismissedAt: 0,
+                                       alertsDismissedAt: now.timeIntervalSince1970 - 8 * 86400, now: now), .alerts)
+    }
+
     /// Directions in Apple Maps from the listing page's ⋯ menu (2026-12-03).
     func testDirectionsLinkNamesTheBorough() {
         let u = Directions.url(address: "2337 Bedford Avenue", borough: "Brooklyn")!

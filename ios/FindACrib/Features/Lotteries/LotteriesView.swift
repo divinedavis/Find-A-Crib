@@ -27,6 +27,9 @@ struct LotteriesView: View {
     @State private var lastSheet: Sheet?
     /// The real-time-alerts offer, hidden for good once dismissed (2026-10-06).
     @AppStorage("fac.rtDismissed") private var rtDismissed = false
+    @AppStorage(PlusBanner.dismissedKey) private var plusBannerDismissedAt: Double = 0
+    @AppStorage(AlertsBanner.dismissedKey) private var alertsBannerDismissedAt: Double = 0
+    @State private var showBannerPlus = false
     init() {
         // UI tests start from a clean slate for the real-time offer.
         if CommandLine.arguments.contains("--reset-rt-dismissed") { UserDefaults.standard.removeObject(forKey: "fac.rtDismissed") }
@@ -137,12 +140,24 @@ struct LotteriesView: View {
             RealtimeUpsell(source: "lotteries", onDismiss: { rtDismissed = true }) { showRealtimePlus = true }
                 .padding(.horizontal, 16)
                 .sheet(isPresented: $showRealtimePlus) { PaywallView(source: "realtime") }
-        } else if feed.offersAlertsSignup {
-            // The slim banner (owner, 2026-11-29), also under Search. Only
-            // once we know alerts are off (2026-12-01: no cold-start flash).
-            AlertsBanner(buttonID: "lotteries-signup") { promptSignup() }
-                .padding(.horizontal, 16)
-                .accessibilityElement(children: .contain).accessibilityIdentifier("lotteries-alerts-banner")
+        } else {
+            // Signed out: the alerts banner (owner, 2026-11-29), only once we
+            // know alerts are off (2026-12-01: no cold-start flash). Signed in
+            // without Plus: Plus in its place, hidden a week by its ✕
+            // (2026-12-03). Subscribers without Plus keep the offer above.
+            switch PlusBanner.pick(signedIn: auth.isSignedIn, plusKnown: auth.plusKnown, hasPlus: auth.hasPlus,
+                                   offersAlerts: feed.offersAlertsSignup, dismissedAt: plusBannerDismissedAt, alertsDismissedAt: alertsBannerDismissedAt) {
+            case .alerts:
+                AlertsBanner(buttonID: "lotteries-signup") { promptSignup() }
+                    .padding(.horizontal, 16)
+                    .accessibilityElement(children: .contain).accessibilityIdentifier("lotteries-alerts-banner")
+            case .plus:
+                PlusBanner(buttonID: "lotteries-plus") { showBannerPlus = true }
+                    .padding(.horizontal, 16)
+                    .sheet(isPresented: $showBannerPlus) { PaywallView(source: "plus_banner") }
+            case .none:
+                EmptyView()
+            }
         }
     }
 

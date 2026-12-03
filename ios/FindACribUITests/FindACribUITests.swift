@@ -487,6 +487,52 @@ final class FindACribUITests: XCTestCase {
         XCTAssertFalse(page.exists)
     }
 
+    /// Signed in without Plus, the alerts banner's place shows Plus: it opens
+    /// the Plus page, and its ✕ hides it (owner, 2026-12-03).
+    func testPlusBannerOpensPlusAndHidesForAWeek() throws {
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--plus-banner-demo", "--reset-plus-banner"]
+        app.launch()
+        let banner = app.buttons["search-plus"]
+        XCTAssertTrue(banner.waitForExistence(timeout: 30), "Search shows Get Plus")
+        XCTAssertFalse(app.buttons["search-lottery-alerts"].exists, "instead of the alerts banner")
+        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "plus-banner"; shot.lifetime = .keepAlways; add(shot)
+        banner.tap()
+        XCTAssertTrue(app.buttons["paywall-close"].waitForExistence(timeout: 10), "the Plus page opens")
+        app.buttons["paywall-close"].tap()
+        let x = app.buttons["search-plus-dismiss"]
+        XCTAssertTrue(x.waitForExistence(timeout: 5))
+        x.tap()
+        XCTAssertTrue(banner.waitForNonExistence(timeout: 5), "the ✕ hides it")
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--plus-banner-demo"]
+        app.launch()
+        XCTAssertTrue(app.buttons["search-button"].waitForExistence(timeout: 30))
+        XCTAssertFalse(banner.exists, "still hidden after a relaunch")
+    }
+
+    /// Signed out, the alerts banner's ✕ hides it too (owner, 2026-12-03).
+    func testAlertsBannerHidesForAWeek() throws {
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--reset-plus-banner"]
+        app.launch()
+        let banner = app.buttons["search-lottery-alerts"]
+        XCTAssertTrue(banner.waitForExistence(timeout: 30), "signed out, the alerts banner shows")
+        let x = app.buttons["search-lottery-alerts-dismiss"]
+        XCTAssertTrue(x.waitForExistence(timeout: 5), "with a ✕")
+        x.tap()
+        XCTAssertTrue(banner.waitForNonExistence(timeout: 5), "the ✕ hides it")
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash"]
+        app.launch()
+        XCTAssertTrue(app.buttons["search-button"].waitForExistence(timeout: 30))
+        XCTAssertFalse(banner.exists, "still hidden after a relaunch")
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--reset-plus-banner"]
+        app.launch()
+        XCTAssertTrue(banner.waitForExistence(timeout: 30), "back once reset (other tests expect it)")
+    }
+
     /// "⋯" › Directions opens Apple Maps (owner, 2026-12-03).
     func testRerentalDirectionsOpenAppleMaps() throws {
         app.terminate()

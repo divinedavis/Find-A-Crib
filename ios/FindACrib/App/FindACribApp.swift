@@ -12,6 +12,7 @@ struct FindACribApp: App {
     @State private var language = AppLanguage.shared
     @State private var appearance = Appearance.shared
     init() {
+        PlusBanner.resetIfAsked()
         AppLanguage.install()
         FastAnimations.installIfTesting()
     }

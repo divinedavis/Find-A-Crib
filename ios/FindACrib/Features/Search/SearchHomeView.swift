@@ -11,6 +11,9 @@ struct SearchHomeView: View {
     @State private var showLocation = false
     @State private var showAlerts = false
     @State private var showAlertsSignIn = false
+    @State private var showPlus = false
+    @AppStorage(PlusBanner.dismissedKey) private var plusBannerDismissedAt: Double = 0
+    @AppStorage(AlertsBanner.dismissedKey) private var alertsBannerDismissedAt: Double = 0
     @State private var showCity = false
     @State private var count = 0
     /// While the banner is behind the status bar the clock and battery draw
@@ -48,10 +51,19 @@ struct SearchHomeView: View {
                         // "Sign up for lottery alerts" link under Search since
                         // 2026-10-14. New York only (every alert feed is NY), and
                         // gone once alerts are on — same rule as the Results pill.
-                        if store.city.isNYC && LotteryFeed.shared.offersAlertsSignup {
-                            AlertsBanner(buttonID: "search-lottery-alerts") {
-                                Analytics.shared.track("alerts_open", ["signed_in": auth.isSignedIn, "src": "search"])
-                                if auth.isSignedIn { showAlerts = true } else { showAlertsSignIn = true }
+                        if store.city.isNYC {
+                            switch PlusBanner.pick(signedIn: auth.isSignedIn, plusKnown: auth.plusKnown, hasPlus: auth.hasPlus,
+                                                   offersAlerts: LotteryFeed.shared.offersAlertsSignup, dismissedAt: plusBannerDismissedAt, alertsDismissedAt: alertsBannerDismissedAt) {
+                            case .alerts:
+                                AlertsBanner(buttonID: "search-lottery-alerts") {
+                                    Analytics.shared.track("alerts_open", ["signed_in": auth.isSignedIn, "src": "search"])
+                                    if auth.isSignedIn { showAlerts = true } else { showAlertsSignIn = true }
+                                }
+                            case .plus:
+                                PlusBanner(buttonID: "search-plus") { showPlus = true }
+                                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                            case .none:
+                                EmptyView()
                             }
                         }
                         // City first: it decides what the Location field can offer.
@@ -199,6 +211,7 @@ struct SearchHomeView: View {
         .scrollDismissesKeyboard(.interactively)
         .onChange(of: lightStatusBar, initial: true) { _, light in StatusBarStyle.set(light: light) }
         .sheet(isPresented: $showAlerts) { AlertsSheet() }
+        .sheet(isPresented: $showPlus) { PaywallView(source: "plus_banner") }
         .sheet(isPresented: $showAlertsSignIn, onDismiss: {
             if auth.isSignedIn { showAlerts = true }
         }) { EmailSignInView(offersSocialSignIn: true, forAlerts: true) }

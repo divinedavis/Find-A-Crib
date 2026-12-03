@@ -90,6 +90,7 @@
   "Tax Solute Consulting": {
    "url": "https://sites.google.com/affordablelivingnyc.com/hpd/home",
    "title": "Affordable Living NYC",
+   "text_blocks": true,
    "units_seen": true,
    "note": "First-come, first-served. Separate domain from their HPD-listed site.",
    "last_ok": "2026-12-02",

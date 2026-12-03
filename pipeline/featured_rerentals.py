@@ -643,6 +643,78 @@ def resolve_by_click(page, records, page_url, limit=30):
     return fixed
 
 
+# ---------------------------------------------------------- text-block boards
+# Tax Solute's Google Site (affordablelivingnyc.com) lays a card out as a photo
+# and two or three separate text boxes, and the DOM pass ties only the first
+# (name + "Brooklyn, NY") to the card. Six of its buildings, both new
+# lease-ups among them, then had no rent or size and were dropped as "a link,
+# not an apartment" (owner, 2026-12-03: "Why don't we see all the apartments
+# available or lease up ones in our app?"); 3128 Bailey Ave was never a card
+# at all. The page's own text is in order, one building after another:
+#   <name>  /  <place>, NY  /  Unit Size: …  /  Household size: …
+#   Rent: $… — or, on a lease-up, "INCOME GUIDELINES - 2 BED, $4,244", where
+#   the amount is that size's rent  /  income per household  /  Download application
+# Pages marked "text_blocks" in rerental_pages.json have their cards filled in
+# from those blocks, and a block no card matched becomes a card of its own.
+TB_PLACE = re.compile(r"^[A-Za-z][A-Za-z .']*\s*,\s*NY\b")
+TB_SIZE = re.compile(r"^Unit Size\s*:", re.I)
+TB_END = re.compile(r"^Download application\b", re.I)
+TB_LEASEUP = re.compile(r"INCOME GUIDELINES\s*[-\u2013\u2014]\s*([^,$]+?)\s*,\s*(\$[\d,]+(?:\.\d\d)?)", re.I)
+TB_KEY = re.compile(r"(\d[\d-]*)\s+([A-Za-z0-9]+)")
+
+
+def text_blocks(text):
+    """The page's text -> one list of lines per building, its name first."""
+    lines = [l for l in (re.sub(r"\s+", " ", x).strip() for x in (text or "").split("\n")) if l]
+    starts = [i for i in range(len(lines) - 2)
+              if TB_PLACE.match(lines[i + 1]) and TB_SIZE.match(lines[i + 2]) and not TB_PLACE.match(lines[i])]
+    out = []
+    for n, i in enumerate(starts):
+        body = lines[i:starts[n + 1] if n + 1 < len(starts) else len(lines)]
+        ends = [k for k, l in enumerate(body) if TB_END.match(l)]
+        if ends:
+            body = body[:ends[0]]          # the next card's status badge sits after this
+        body = [TB_LEASEUP.sub(lambda m: f"{m.group(1).strip()} rent: {m.group(2)}", l) for l in body]
+        out.append(body)
+    return out
+
+
+def _tb_key(s):
+    m = TB_KEY.search(s or "")
+    return f"{m.group(1)} {m.group(2).lower()}" if m else None
+
+
+def merge_text_blocks(cands, blocks, page_url):
+    """Cards with no money get the rest of their building's block; blocks no
+    card matched are added as cards (no photo: a guessed one is worse)."""
+    by = {}
+    for b in blocks:
+        k = _tb_key(b[0])
+        if k:
+            by[k] = by[k] + b[1:] if k in by else list(b)   # one building, two unit cards
+    used = set()
+    for c in cands:
+        c["lines"] = [TB_LEASEUP.sub(lambda m: f"{m.group(1).strip()} rent: {m.group(2)}", l) for l in c["lines"]]
+        k = _tb_key(c.get("addr")) or _tb_key(c.get("heading"))
+        if k not in by:
+            continue
+        used.add(k)
+        # A card with no rent line gets the rest of its block (532 Neptune's
+        # card had its lease-up rent heading but nothing that said "rent").
+        if not any(re.search(r"\brent\b", l, re.I) for l in c["lines"]):
+            have = set(c["lines"])
+            c["lines"] = list(c["lines"]) + [l for l in by[k][1:] if l not in have]
+    for k, b in by.items():
+        if k in used:
+            continue
+        head = b[0]
+        m = re.search(r"(\d[\d-]*\s+.+)$", head)
+        cands.append({"len": len(" ".join(b)), "addr": (m.group(1) if m else head).strip(),
+                      "heading": head, "lines": b, "href": page_url,
+                      "img": None, "imgW": 0, "imgH": 0, "probe": None})
+    return cands
+
+
 def sweep(pages, only=None):
     from playwright.sync_api import sync_playwright
     out, errors = [], {}
@@ -673,6 +745,9 @@ def sweep(pages, only=None):
                         page.wait_for_timeout(700)
                     page.wait_for_timeout(1200)
                     got = page.evaluate(EXTRACT_JS, opts)
+                    if meta.get("text_blocks"):
+                        got = merge_text_blocks(got, text_blocks(page.evaluate(
+                            "document.body ? document.body.innerText : ''")), url)
                     # "frames": listings drawn inside embedded frames (LARRIS's
                     # GoDaddy board puts each one in an about:srcdoc iframe).
                     if meta.get("frames"):

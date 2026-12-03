@@ -596,12 +596,16 @@ final class FindACribUITests: XCTestCase {
         app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--route", "mapall"]
         app.launch()
         XCTAssertTrue(app.staticTexts["map-count"].waitForExistence(timeout: 30))
-        let bubble = app.descendants(matching: .any)["cluster-bubble"].firstMatch
-        XCTAssertTrue(bubble.waitForExistence(timeout: 15), "no cluster bubbles on the zoomed-out map")
-        XCTAssertGreaterThan(app.descendants(matching: .any).matching(identifier: "cluster-bubble").count, 3)
+        let all = app.descendants(matching: .any).matching(identifier: "cluster-bubble")
+        XCTAssertTrue(all.firstMatch.waitForExistence(timeout: 15), "no cluster bubbles on the zoomed-out map")
+        XCTAssertGreaterThan(all.count, 3)
         // Price tags since 2026-12-01: wider than tall (a rectangle, not a
         // circle), and a tap on one still zooms in.
         sleep(1)
+        // One on the screen: the first in the tree can sit past the edge
+        // (x -79 in the 177 ship, 2026-12-02), where it can't be tapped.
+        let screen = app.windows.firstMatch.frame.insetBy(dx: 16, dy: 140)
+        let bubble = (0..<min(all.count, 40)).lazy.map { all.element(boundBy: $0) }.first { screen.contains($0.frame) } ?? all.firstMatch
         let f = bubble.frame
         XCTAssertGreaterThan(f.width, f.height - 6 - 0.5, "a cluster should be a tag, not a circle: \(f)")
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "map-price-tags"; shot.lifetime = .keepAlways; add(shot)

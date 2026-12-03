@@ -90,22 +90,28 @@ Privacy Policy: https://findacrib.com/privacy/
 Find A Crib is an independent, informational tool. It is not a broker, does not list apartments, and takes no fee. Data: NYS Homes and Community Renewal rent-stabilization register (2024), NYC HPD open data, HUD FY2026 Fair Market Rents, HousingSearch.ny.gov, LA County Assessor parcel data under LAHD's RSO criteria, the SF Rent Board Housing Inventory via DataSF, and the DC DHCD RentRegistry.
 """
 
-WHATS_NEW = """Dark mode: the app follows your iPhone's Light or Dark setting, or pick one yourself under Profile > Appearance.
+WHATS_NEW = """A new Profile: turn lottery and re-rental alerts on or off right there, in a cleaner look.
 
-A new look for Find A Crib Plus, and for every screen where you sign in or create an account.
+Pull a re-rental or lottery page down to save it. Your saved listings are in My Activity.
 
-Lottery and re-rental alerts are one tap away at the top of Search and on Lotteries, and the bedroom sizes you pick now apply to your alerts.
+Lotteries now show who can apply by household size, the same way re-rentals do, and remember your household size.
 
-Each re-rental opens its own page, with photos you can open full screen and zoom. On the map, a bubble with one building now opens that building.
+Listing pages have a new menu with Directions in Apple Maps.
+
+Your Crib: filter the crime reports near you and the 311 calls on your building, and see which calls are still open.
+
+Tapping an alert opens that listing in the app, and applications you can download are a tap away.
 
 Plus smaller fixes."""
 
-REVIEW_NOTES = """VERSION 1.3.9 (build __BUILD__)
-New since 1.3.8:
-- Dark mode: follows the device setting; Profile > Appearance offers Light, Dark or the device setting.
-- Restyled Plus page and sign-in / create-account screens. Same subscription, price, trial wording, Terms of Use and Privacy Policy links, and Restore Purchases. No purchase or sign-in flow change.
-- An alerts banner at the top of Search and on Lotteries; it opens the existing alert sign-up.
-- Re-rentals open their own page; bedroom sizes chosen in Lotteries apply to alerts; map fixes.
+REVIEW_NOTES = """VERSION 1.3.10 (build __BUILD__)
+New since 1.3.9:
+- Profile redesigned: lottery and re-rental alert switches update the signed-in user's existing alert subscription; the Your Crib switch turns off its building alerts. Plus, Restore Purchases, Sign out and Delete account are unchanged and still in Profile.
+- Pull a re-rental or lottery page down to save it on the device; saved listings appear in My Activity.
+- Lottery pages: "Who can apply" by household size.
+- Listing pages: a "..." menu with Directions (opens Apple Maps via maps.apple.com) and Share.
+- Your Crib: filter chips on the crime reports and 311 calls.
+- Alerts open the listing in the app; application download links on listing pages.
 No new SDKs, permissions or data collected.
 
 BUILDING CHAT (user-generated content, guideline 1.2; approved in 1.3.3)

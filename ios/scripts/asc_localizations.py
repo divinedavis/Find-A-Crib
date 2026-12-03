@@ -183,29 +183,69 @@ def apply():
 
 
 WHATS_NEW = {
-    "es-MX": """Un nuevo diseño al estilo del iPhone más reciente: títulos grandes, un fondo gris suave, tarjetas e interruptores redondeados, y selectores al estilo del iPhone para recámaras y pestañas. Los botones también son más fáciles de tocar.
+    "es-MX": """Un nuevo Perfil: activa o desactiva ahí mismo las alertas de loterías y re-rentas, con un diseño más limpio.
 
-Las tarjetas de loterías de NYC ahora muestran la foto del edificio de NYC Housing Connect cuando la ciudad ha publicado una.
+Desliza hacia abajo la página de una re-renta o lotería para guardarla. Tus anuncios guardados están en Mi actividad.
+
+Las loterías ahora muestran quién puede aplicar según el tamaño del hogar, igual que las re-rentas, y recuerdan el tamaño de tu hogar.
+
+Las páginas de anuncios tienen un nuevo menú con Indicaciones en Apple Maps.
+
+Tu Casa: filtra los reportes de delitos cerca de ti y las llamadas al 311 de tu edificio, y ve cuáles siguen abiertas.
+
+Al tocar una alerta se abre ese anuncio en la app, y las solicitudes que puedes descargar están a un toque.
 
 Además, otras mejoras.""",
-    "zh-Hans": """全新外观，契合最新的 iPhone 风格：大标题、柔和的灰色背景、圆角卡片和开关，以及 iPhone 风格的卧室和标签选择器。按钮也更容易点按。
+    "zh-Hans": """全新的“个人资料”页：可在此直接开启或关闭抽签和转租房源提醒，界面更简洁。
 
-纽约市抽签卡片现在会显示该楼宇在 NYC Housing Connect 上的照片（如果市政府已发布）。
+在转租或抽签页面向下拉即可收藏。收藏的房源在“我的动态”中。
+
+抽签页面现在会按家庭人数显示谁可以申请，与转租房源相同，并会记住你的家庭人数。
+
+房源页面新增菜单，可在 Apple 地图中查看路线。
+
+我的住所：可筛选附近的犯罪报告和你所在楼宇的 311 投诉，并查看哪些仍未处理。
+
+点按提醒会在 App 中打开该房源，可下载的申请表一点即达。
 
 另有其他改进。""",
-    "zh-Hant": """全新外觀，契合最新的 iPhone 風格：大標題、柔和的灰色背景、圓角卡片和開關，以及 iPhone 風格的臥室和標籤選擇器。按鈕也更容易點按。
+    "zh-Hant": """全新的「個人資料」頁：可在此直接開啟或關閉抽籤和轉租房源提醒，介面更簡潔。
 
-紐約市抽籤卡片現在會顯示該大樓在 NYC Housing Connect 上的照片（如果市政府已發布）。
+在轉租或抽籤頁面向下拉即可收藏。收藏的房源在「我的動態」中。
+
+抽籤頁面現在會依家庭人數顯示誰可以申請，與轉租房源相同，並會記住你的家庭人數。
+
+房源頁面新增選單，可在 Apple 地圖中查看路線。
+
+我的住所：可篩選附近的犯罪報告和你所在大樓的 311 投訴，並查看哪些仍未處理。
+
+點按提醒會在 App 中打開該房源，可下載的申請表一點即達。
 
 另有其他改進。""",
-    "ru": """Новый облик в стиле последних iPhone: крупные заголовки, мягкий серый фон, скруглённые карточки и переключатели, а также переключатели в стиле iPhone для числа спален и вкладок. Кнопки стало проще нажимать.
+    "ru": """Новый профиль: включайте и выключайте уведомления о лотереях и повторной аренде прямо там, в более чистом оформлении.
 
-Карточки лотерей Нью-Йорка теперь показывают фото здания из NYC Housing Connect, если город его опубликовал.
+Потяните страницу квартиры или лотереи вниз, чтобы сохранить её. Сохранённые объявления — в разделе «Мои действия».
+
+Лотереи теперь показывают, кто может подать заявку, по размеру семьи — так же, как повторная аренда, — и запоминают размер вашей семьи.
+
+На страницах объявлений появилось новое меню с маршрутом в Apple Maps.
+
+Ваш дом: фильтруйте сообщения о преступлениях рядом и обращения в 311 по вашему зданию и смотрите, какие из них ещё открыты.
+
+Нажатие на уведомление открывает объявление в приложении, а формы заявок для скачивания — в одно касание.
 
 А также другие улучшения.""",
-    "ko": """최신 iPhone 스타일에 맞춘 새로운 디자인: 큰 제목, 부드러운 회색 배경, 둥근 카드와 스위치, iPhone 스타일의 침실 수 및 탭 선택기. 버튼도 더 누르기 쉬워졌습니다.
+    "ko": """새로워진 프로필: 추첨 및 재임대 알림을 바로 그곳에서 켜고 끌 수 있으며, 더 깔끔해졌습니다.
 
-뉴욕시 추첨 카드에 시가 NYC Housing Connect에 게시한 건물 사진이 있으면 표시됩니다.
+재임대나 추첨 페이지를 아래로 당기면 저장됩니다. 저장한 매물은 내 활동에 있습니다.
+
+이제 추첨에서도 재임대와 같이 가구 인원별로 누가 신청할 수 있는지 보여 주며, 가구 인원을 기억합니다.
+
+매물 페이지에 Apple 지도 길찾기가 있는 새 메뉴가 생겼습니다.
+
+내 집: 근처 범죄 신고와 건물의 311 민원을 필터링하고, 아직 처리 중인 민원을 확인하세요.
+
+알림을 누르면 앱에서 해당 매물이 열리며, 다운로드할 수 있는 신청서도 한 번에 열 수 있습니다.
 
 그 밖의 개선 사항도 있습니다.""",
 }

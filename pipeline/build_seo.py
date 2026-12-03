@@ -1778,10 +1778,16 @@ TRACK_SNIPPET = """<script src="/config.js"></script>
     var s=JSON.parse(localStorage.getItem('sb-'+ref+'-auth-token'));
     if(s&&s.access_token&&(s.expires_at||0)*1000>Date.now()+60000){tok=s.access_token;uid=(s.user&&s.user.id)||null}
   }catch(e){}
+  // Counted once the reader scrolls, taps, clicks or types (2026-12-03):
+  // crawlers that load a page and never touch it were 1 in 4 of a day's
+  // visitors. See db/0083 for the server-side half.
+  var sent=false,evs=['pointerdown','keydown','wheel','touchstart','scroll'];
+  function go(){if(sent)return;sent=true;evs.forEach(function(t){removeEventListener(t,go,true)});
   fetch(window.SUPABASE_URL+'/rest/v1/visits',{method:'POST',keepalive:true,
     headers:{apikey:window.SUPABASE_ANON_KEY,'Authorization':'Bearer '+(tok||window.SUPABASE_ANON_KEY),
              'Content-Type':'application/json','Prefer':'return=minimal'},
-    body:JSON.stringify({visitor_id:vid,user_id:uid,path:location.pathname+location.search,referrer:document.referrer||null})});
+    body:JSON.stringify({visitor_id:vid,user_id:uid,path:location.pathname+location.search,referrer:document.referrer||null})});}
+  evs.forEach(function(t){addEventListener(t,go,{capture:true,passive:true})});
 }catch(e){}})();
 </script>"""
 

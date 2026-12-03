@@ -10690,14 +10690,30 @@ function favActive() {
     // anonymous returning-visitor analytics: a first-party id (cookie/localStorage)
     // lets us count true returning users without storing IPs. user_id is attached
     // when signed in. Bots (webdriver / crawler UAs) are not logged.
+    // Counted once the person scrolls, taps, clicks or types (2026-12-03):
+    // pages loaded by crawlers that never touch them were 1 in 4 of a day's
+    // visitors (the nginx log, minute by minute). The path and referrer are
+    // the arrival's, taken now; the database drops bot user agents and
+    // scanner networks too (db/0083).
     try {
       if (!isBot()) {
-        supaClient.from('visits').insert({
-          visitor_id: visitorId(),
-          user_id: authUser ? authUser.id : null,
-          path: location.pathname + location.search,
-          referrer: document.referrer || null,
-        }).then(() => {}, () => {}); // fire-and-forget; never block the app
+        const arrival = { path: location.pathname + location.search, referrer: document.referrer || null };
+        const evs = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'];
+        let sent = false;
+        const recordVisit = () => {
+          if (sent) return;
+          sent = true;
+          evs.forEach(t => removeEventListener(t, recordVisit, true));
+          try {
+            supaClient.from('visits').insert({
+              visitor_id: visitorId(),
+              user_id: authUser ? authUser.id : null,
+              path: arrival.path,
+              referrer: arrival.referrer,
+            }).then(() => {}, () => {}); // fire-and-forget; never block the app
+          } catch (e) { /* analytics is best-effort */ }
+        };
+        evs.forEach(t => addEventListener(t, recordVisit, { capture: true, passive: true }));
       }
     } catch (e) { /* analytics is best-effort */ }
     supaClient.auth.onAuthStateChange((_evt, sess) => {

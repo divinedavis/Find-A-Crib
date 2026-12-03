@@ -148,11 +148,11 @@ struct LotteriesView: View {
             switch PlusBanner.pick(signedIn: auth.isSignedIn, plusKnown: auth.plusKnown, hasPlus: auth.hasPlus,
                                    offersAlerts: feed.offersAlertsSignup, dismissedAt: plusBannerDismissedAt, alertsDismissedAt: alertsBannerDismissedAt) {
             case .alerts:
-                AlertsBanner(buttonID: "lotteries-signup") { promptSignup() }
+                AlertsBanner(buttonID: "lotteries-signup", dismissID: "lotteries-signup-dismiss") { promptSignup() }
                     .padding(.horizontal, 16)
                     .accessibilityElement(children: .contain).accessibilityIdentifier("lotteries-alerts-banner")
             case .plus:
-                PlusBanner(buttonID: "lotteries-plus") { showBannerPlus = true }
+                PlusBanner(buttonID: "lotteries-plus", dismissID: "lotteries-plus-dismiss") { showBannerPlus = true }
                     .padding(.horizontal, 16)
                     .sheet(isPresented: $showBannerPlus) { PaywallView(source: "plus_banner") }
             case .none:

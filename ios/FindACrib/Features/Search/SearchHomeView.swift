@@ -55,12 +55,12 @@ struct SearchHomeView: View {
                             switch PlusBanner.pick(signedIn: auth.isSignedIn, plusKnown: auth.plusKnown, hasPlus: auth.hasPlus,
                                                    offersAlerts: LotteryFeed.shared.offersAlertsSignup, dismissedAt: plusBannerDismissedAt, alertsDismissedAt: alertsBannerDismissedAt) {
                             case .alerts:
-                                AlertsBanner(buttonID: "search-lottery-alerts") {
+                                AlertsBanner(buttonID: "search-lottery-alerts", dismissID: "search-lottery-alerts-dismiss") {
                                     Analytics.shared.track("alerts_open", ["signed_in": auth.isSignedIn, "src": "search"])
                                     if auth.isSignedIn { showAlerts = true } else { showAlertsSignIn = true }
                                 }
                             case .plus:
-                                PlusBanner(buttonID: "search-plus") { showPlus = true }
+                                PlusBanner(buttonID: "search-plus", dismissID: "search-plus-dismiss") { showPlus = true }
                                     .transition(.opacity.combined(with: .scale(scale: 0.96)))
                             case .none:
                                 EmptyView()

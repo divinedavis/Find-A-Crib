@@ -22,21 +22,21 @@ class AlertsBanner(unittest.TestCase):
         self.src = read("Features/Lotteries/AlertsBanner.swift")
 
     def test_both_places_use_the_one_banner(self):
-        self.assertIn('AlertsBanner(buttonID: "lotteries-signup") { promptSignup() }', read("Features/Lotteries/LotteriesView.swift"))
+        self.assertIn('AlertsBanner(buttonID: "lotteries-signup", dismissID: "lotteries-signup-dismiss") { promptSignup() }', read("Features/Lotteries/LotteriesView.swift"))
         search = read("Features/Search/SearchHomeView.swift")
-        self.assertIn('AlertsBanner(buttonID: "search-lottery-alerts")', search)
+        self.assertIn('AlertsBanner(buttonID: "search-lottery-alerts", dismissID: "search-lottery-alerts-dismiss")', search)
         self.assertNotIn('Text("Sign up for lottery alerts")', search, "the old link is gone")
         # Only where alerts exist and are off: New York, not yet subscribed.
         # Only once alerts are KNOWN off (2026-12-01: no cold-start flash).
         self.assertIn("if store.city.isNYC {", search)
         self.assertIn("offersAlerts: LotteryFeed.shared.offersAlertsSignup", search)
         # Signed in without Plus, Get Plus takes its place (2026-12-03).
-        self.assertIn('PlusBanner(buttonID: "search-plus") { showPlus = true }', search)
-        self.assertIn('PlusBanner(buttonID: "lotteries-plus")', read("Features/Lotteries/LotteriesView.swift"))
+        self.assertIn('PlusBanner(buttonID: "search-plus", dismissID: "search-plus-dismiss") { showPlus = true }', search)
+        self.assertIn('PlusBanner(buttonID: "lotteries-plus", dismissID: "lotteries-plus-dismiss")', read("Features/Lotteries/LotteriesView.swift"))
         # Search: first thing under the header, above City (owner, 2026-11-29).
-        self.assertLess(search.index('AlertsBanner(buttonID: "search-lottery-alerts")'),
+        self.assertLess(search.index('AlertsBanner(buttonID: "search-lottery-alerts", dismissID:'),
                         search.index('SEFieldLabel(text: String(localized: "City"))'))
-        self.assertGreater(search.index('AlertsBanner(buttonID: "search-lottery-alerts")'), search.index("HeroBanner("))
+        self.assertGreater(search.index('AlertsBanner(buttonID: "search-lottery-alerts", dismissID:'), search.index("HeroBanner("))
 
     def test_the_words(self):
         self.assertIn('String(localized: "Lottery & re-rental alerts")', self.src)

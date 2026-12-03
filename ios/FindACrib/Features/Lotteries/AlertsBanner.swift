@@ -9,6 +9,9 @@ struct AlertsBanner: View {
     /// The button's accessibility identifier (lotteries-signup,
     /// search-lottery-alerts): UI tests and analytics name it by place.
     let buttonID: String
+    /// Its ✕, spelled out at the call site so the ship's coverage check can
+    /// find it (search-lottery-alerts-dismiss, lotteries-signup-dismiss).
+    let dismissID: String
     let action: () -> Void
     @Environment(AuthService.self) private var auth
 
@@ -29,7 +32,7 @@ struct AlertsBanner: View {
         // Hidden a week by its ✕, like the Plus banner (owner, 2026-12-03:
         // "We should also track users who dismiss the plus or sign up banner").
         .overlay(alignment: .topTrailing) {
-            BannerDismiss(id: buttonID + "-dismiss") {
+            BannerDismiss(id: dismissID) {
                 BannerEvents.dismiss("alerts", src: buttonID)
                 withAnimation(.snappy) { dismissedAt = Date().timeIntervalSince1970 }
             }
@@ -46,6 +49,8 @@ struct AlertsBanner: View {
 /// to a Plus member, nor before Plus status is known (no cold-start flash).
 struct PlusBanner: View {
     let buttonID: String
+    /// Its ✕ (search-plus-dismiss, lotteries-plus-dismiss).
+    let dismissID: String
     let action: () -> Void
     @AppStorage(PlusBanner.dismissedKey) private var dismissedAt: Double = 0
     /// UI tests share one installed app: --reset-plus-banner forgets a ✕.
@@ -82,7 +87,7 @@ struct PlusBanner: View {
             action()
         }
         .overlay(alignment: .topTrailing) {
-            BannerDismiss(id: buttonID + "-dismiss") {
+            BannerDismiss(id: dismissID) {
                 BannerEvents.dismiss("plus", src: buttonID)
                 withAnimation(.snappy) { dismissedAt = Date().timeIntervalSince1970 }
             }

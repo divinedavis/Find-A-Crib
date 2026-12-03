@@ -46,6 +46,10 @@ struct CasaView: View {
     enum SignInFor: Identifiable { case alerts, history; var id: Self { self } }
     @State private var olderLoading = false
     @State private var showAllCalls = false
+    /// The chip picked over each list (owner, 2026-12-03: option 2, "filter
+    /// chips + icon rows"); nil = everything.
+    @State private var callFilter: String?
+    @State private var reportFilter: Casa.Where?
     @State private var editAlerts = false
     @State private var chatFor: Casa.Place?
     @FocusState private var typing: Bool
@@ -346,15 +350,33 @@ struct CasaView: View {
             if calls.isEmpty {
                 Text("No 311 calls on this building in the past year.").font(.se(15)).foregroundStyle(SE.ink3)
             } else {
-                Text(Casa.tally(calls).prefix(4).map { "\($0.title) \($0.count)" }.joined(separator: " · "))
-                    .font(.se(15, .semibold)).foregroundStyle(SE.ink2)
+                let open = calls.filter(\.isOpen).count
+                let shown = Casa.filterCalls(calls, by: callFilter)
+                chipRow {
+                    chip(String(localized: "All \(calls.count)"), on: callFilter == nil, id: "casa-call-chip-all") { callFilter = nil }
+                    if open > 0 {
+                        chip(String(localized: "Open \(open)"), on: callFilter == Casa.openFilter, id: "casa-call-chip-open") { callFilter = Casa.openFilter }
+                    }
+                    ForEach(Casa.tally(calls).prefix(5), id: \.title) { t in
+                        chip("\(t.title) \(t.count)", icon: Casa.callIcon(t.title), on: callFilter == t.title, id: "casa-call-chip") { callFilter = t.title }
+                    }
+                }
+                VStack(spacing: 0) {
+                    let rows = Casa.groupCalls(shown)
+                    ForEach(Array(rows.prefix(showAllCalls ? rows.count : 5).enumerated()), id: \.element.id) { i, g in
+                        if i > 0 { Divider().overlay(SE.line) }
+                        callRow(g)
+                    }
+                }
+                .padding(.horizontal, 12)
+                .background(SE.canvas.opacity(0.6), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 // Five, then the rest on a tap (owner, 2026-10-17; was ten):
                 // a busy building has 50+ calls.
-                ForEach(calls.prefix(showAllCalls ? calls.count : 5)) { callRow($0) }
-                if calls.count > 5 && !showAllCalls {
-                    Button("Show all \(calls.count) calls") { showAllCalls = true }
+                let n = Casa.groupCalls(shown).count
+                if n > 5 && !showAllCalls {
+                    Button("Show all \(n) calls") { showAllCalls = true }
                         .font(.se(16, .semibold)).foregroundStyle(SE.royalInk).accessibilityIdentifier("casa-calls-more")
-                } else if calls.count > 5 {
+                } else if n > 5 {
                     // Expanded, it folds back (owner, 2026-10-16).
                     Button("Show fewer") { withAnimation { showAllCalls = false } }
                         .font(.se(16, .semibold)).foregroundStyle(SE.royalInk).accessibilityIdentifier("casa-calls-less")
@@ -362,18 +384,65 @@ struct CasaView: View {
             }
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading).background(SE.surface)
+        .onChange(of: callFilter) { _, _ in showAllCalls = false }
+        .onChange(of: place?.bbl) { _, _ in callFilter = nil; reportFilter = nil }
     }
 
-    private func callRow(_ c: Casa.Call) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Circle().fill(c.isPest ? SE.bad : SE.line).frame(width: 9, height: 9).padding(.top, 7)
+    private func callRow(_ g: Casa.CallGroup) -> some View {
+        let c = g.call
+        return HStack(spacing: 12) {
+            iconTile(Casa.callIcon(c.isPest ? String(localized: "Pests") : c.title), tint: c.isPest ? SE.badInk : SE.royalInk)
             VStack(alignment: .leading, spacing: 2) {
                 Text(c.detail.map { "\(c.title) — \($0)" } ?? c.title).font(.se(16, .semibold)).foregroundStyle(SE.ink)
-                Text("\(Self.dayText(c.day)) · \(c.isOpen ? "Open" : "Closed")").font(.se(14)).foregroundStyle(SE.ink3)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(g.count > 1 ? String(localized: "\(Self.dayText(c.day)) · \(g.count) calls") : Self.dayText(c.day))
+                    .font(.se(13.5)).foregroundStyle(SE.ink3)
             }
+            Spacer(minLength: 6)
+            statusPill(open: c.isOpen)
         }
+        .padding(.vertical, 10)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("casa-call")
+    }
+
+    private func statusPill(open: Bool) -> some View {
+        Text(open ? String(localized: "Open") : String(localized: "Closed"))
+            .font(.se(12.5, .semibold)).foregroundStyle(open ? SE.warnInk : SE.ink3)
+            .padding(.horizontal, 9).padding(.vertical, 3)
+            .background((open ? SE.warnInk : SE.ink3).opacity(0.14), in: Capsule())
+    }
+
+    private func iconTile(_ symbol: String, tint: Color) -> some View {
+        Image(systemName: symbol).font(.system(size: 15, weight: .semibold)).foregroundStyle(tint)
+            .frame(width: 36, height: 36)
+            .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+            .accessibilityHidden(true)
+    }
+
+    private func chipRow<C: View>(@ViewBuilder _ content: () -> C) -> some View {
+        // Edge to edge, starting in line with the text: a scrolled row slides
+        // under the screen's edge, not the card's padding.
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 7) { content() }.padding(.horizontal, 16)
+        }
+        .padding(.horizontal, -16)
+    }
+
+    private func chip(_ title: String, icon: String? = nil, on: Bool, id: String, action: @escaping () -> Void) -> some View {
+        Button { withAnimation(.snappy) { action() } } label: {
+            HStack(spacing: 5) {
+                if let icon { Image(systemName: icon).font(.system(size: 12, weight: .semibold)).accessibilityHidden(true) }
+                Text(verbatim: title).font(.se(14, .semibold)).lineLimit(1)
+            }
+            .foregroundStyle(on ? SE.canvas : SE.ink2)
+            .padding(.horizontal, 12).frame(height: 32)
+            .background(on ? SE.ink : SE.ink.opacity(0.08), in: Capsule())
+            .frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityIdentifier(id)
     }
 
     private var crimeCard: some View {
@@ -435,14 +504,32 @@ struct CasaView: View {
                 .id(Self.crimeListID)
             if let reports {
                 Text(reportSummary(reports)).font(.se(14)).foregroundStyle(SE.ink3)
-                ForEach(reports.prefix(showAllReports ? reports.count : 5)) { reportRow($0) }
-                if reports.count > 5 && !showAllReports {
-                    Button("Show all \(reports.count) reports") {
+                let groups = Casa.whereTally(reports)
+                if groups.count > 1 {
+                    chipRow {
+                        chip(String(localized: "All \(reports.count)"), on: reportFilter == nil, id: "casa-report-chip-all") { reportFilter = nil }
+                        ForEach(groups, id: \.place) { g in
+                            chip("\(g.place.title) \(g.count)", icon: g.place.icon, on: reportFilter == g.place, id: "casa-report-chip") { reportFilter = g.place }
+                        }
+                    }
+                }
+                let shown = reportFilter.map { w in reports.filter { Casa.whereOf($0.place) == w } } ?? reports
+                VStack(spacing: 0) {
+                    ForEach(Array(shown.prefix(showAllReports ? shown.count : 5).enumerated()), id: \.element.id) { i, r in
+                        if i > 0 { Divider().overlay(SE.line) }
+                        reportRow(r)
+                    }
+                }
+                .padding(.horizontal, 12)
+                .background(SE.canvas.opacity(0.6), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .onChange(of: reportFilter) { _, _ in showAllReports = false }
+                if shown.count > 5 && !showAllReports {
+                    Button("Show all \(shown.count) reports") {
                         showAllReports = true
-                        Analytics.shared.track("casa_crime_list_all", ["n": reports.count])
+                        Analytics.shared.track("casa_crime_list_all", ["n": shown.count])
                     }
                     .font(.se(16, .semibold)).foregroundStyle(SE.royalInk).accessibilityIdentifier("casa-reports-more")
-                } else if reports.count > 5 {
+                } else if shown.count > 5 {
                     Button("Show fewer") { withAnimation { showAllReports = false } }
                         .font(.se(16, .semibold)).foregroundStyle(SE.royalInk).accessibilityIdentifier("casa-reports-less")
                 }
@@ -466,14 +553,22 @@ struct CasaView: View {
     }
 
     private func reportRow(_ r: Casa.CrimeReport) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Circle().fill(SE.bad).frame(width: 9, height: 9).padding(.top, 7)
+        HStack(spacing: 12) {
+            iconTile(Casa.whereOf(r.place).icon, tint: SE.badInk)
             VStack(alignment: .leading, spacing: 2) {
-                Text(r.title).font(.se(16, .semibold)).foregroundStyle(SE.ink)
-                Text(r.sub).font(.se(14)).foregroundStyle(SE.ink3)
+                Text(r.title).font(.se(16, .semibold)).foregroundStyle(SE.ink).fixedSize(horizontal: false, vertical: true)
+                Text(r.whenAndWhere).font(.se(13.5)).foregroundStyle(SE.ink3)
             }
+            Spacer(minLength: 6)
+            VStack(alignment: .trailing, spacing: 1) {
+                Text(String(format: "%.1f\u{00a0}mi", r.metres / 1609.34)).font(.se(13.5, .semibold)).foregroundStyle(SE.ink2)
+                Text(verbatim: "\(r.dir) \(Casa.arrow(r.dir))").font(.se(13)).foregroundStyle(SE.ink3)
+            }
+            .fixedSize()
         }
+        .padding(.vertical, 10)
         .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text(verbatim: "\(r.title). \(r.sub)"))
         .accessibilityIdentifier("casa-report")
     }
 
@@ -512,7 +607,15 @@ struct CasaView: View {
                 } else {
                     Text(Casa.tally(older).prefix(4).map { "\($0.title) \($0.count)" }.joined(separator: " · "))
                         .font(.se(15, .semibold)).foregroundStyle(SE.ink2)
-                    ForEach(older.prefix(100)) { callRow($0) }
+                    VStack(spacing: 0) {
+                        let rows = Casa.groupCalls(Array(older.prefix(100)))
+                        ForEach(Array(rows.enumerated()), id: \.element.id) { i, g in
+                            if i > 0 { Divider().overlay(SE.line) }
+                            callRow(g)
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                    .background(SE.canvas.opacity(0.6), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                     if older.count >= Casa.listLimit { Text("Showing the newest \(Casa.listLimit).").font(.se(14)).foregroundStyle(SE.ink3) }
                 }
             } else if olderLoading {

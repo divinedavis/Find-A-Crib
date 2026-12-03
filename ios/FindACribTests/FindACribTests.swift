@@ -1082,6 +1082,38 @@ final class AlertPushTests: XCTestCase {
         XCTAssertEqual(Casa.failure(e), .server)
     }
 
+    /// Your Crib option 2 (owner, 2026-12-03): chips by where a report
+    /// happened and by 311 category, one row for repeated calls.
+    func testYourCribChipsAndRows() {
+        XCTAssertEqual(Casa.whereOf("residence - public housing"), .home)
+        XCTAssertEqual(Casa.whereOf("residential common area"), .other)
+        XCTAssertEqual(Casa.whereOf("homeless shelter"), .home)
+        XCTAssertEqual(Casa.whereOf("street"), .street)
+        XCTAssertEqual(Casa.whereOf("grocery/bodega"), .store)
+        XCTAssertEqual(Casa.whereOf("chain store"), .store)
+        XCTAssertEqual(Casa.arrow("SW"), "↙"); XCTAssertEqual(Casa.arrow("x"), "")
+        func r(_ id: String, _ pl: String) -> Casa.CrimeReport {
+            Casa.CrimeReport(id: id, kind: "robbery", detail: "", day: "2026-09-11", time: "05:25", place: pl, metres: 640, dir: "S", attempted: false)
+        }
+        let t = Casa.whereTally([r("1", "street"), r("2", "street"), r("3", "grocery/bodega"), r("4", "residence - apt. house")])
+        XCTAssertEqual(t.map(\.place), [.street, .home, .store], "biggest first, a fixed order on ties")
+        // iOS puts a narrow no-break space before "AM".
+        XCTAssertEqual(r("1", "residence - public housing").whenAndWhere.replacingOccurrences(of: "\u{202F}", with: " "),
+                       "Residence - public housing · Sep 11, 5:25 AM")
+        func c(_ k: String, _ type: String, _ d: String?, _ day: String, _ st: String) -> Casa.Call {
+            Casa.Call(unique_key: k, created_date: "\(day)T10:00:00.000", complaint_type: type, descriptor: d, status: st, agency: nil)
+        }
+        let calls = [c("1", "UNSANITARY CONDITION", "GARBAGE/RECYCLING STORAGE", "2026-11-09", "Open"),
+                     c("2", "UNSANITARY CONDITION", "GARBAGE/RECYCLING STORAGE", "2026-11-09", "Open"),
+                     c("3", "Rodent", "Condition Attracting Rodents", "2026-11-09", "Open"),
+                     c("4", "Snow or Ice", nil, "2026-02-01", "Closed")]
+        XCTAssertEqual(Casa.groupCalls(calls).map(\.count), [2, 1, 1], "the same call twice on a day is one row")
+        XCTAssertEqual(Casa.filterCalls(calls, by: Casa.openFilter).count, 3)
+        XCTAssertEqual(Casa.filterCalls(calls, by: "Pests").count, 1)
+        XCTAssertEqual(Casa.filterCalls(calls, by: nil).count, 4)
+        XCTAssertEqual(Casa.callIcon("Pests"), "ant.fill"); XCTAssertEqual(Casa.callIcon("Snow or Ice"), "snowflake")
+    }
+
     /// Profile's alert switches (owner, 2026-12-02): one kind changes, the
     /// rest of the subscription goes back as the server has it.
     func testAlertSwitchKeepsTheRestOfTheSubscription() {

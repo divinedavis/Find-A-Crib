@@ -113,6 +113,18 @@ enum Casa {
             return t
         }
         /// "Aug 14 · 8:00 PM · street · 0.4 mi S"
+        /// "Public housing · Sep 11, 5:25 AM": the row's line; distance and
+        /// direction sit on the right (Your Crib option 2, 2026-12-03).
+        var whenAndWhere: String {
+            var bits: [String] = []
+            if !place.isEmpty { bits.append(place.prefix(1).uppercased() + place.dropFirst()) }
+            let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"
+            var when = f.date(from: day).map { $0.formatted(.dateTime.month(.abbreviated).day()) } ?? day
+            let h = DateFormatter(); h.locale = Locale(identifier: "en_US_POSIX"); h.dateFormat = "HH:mm"
+            if let t = h.date(from: time) { when += ", " + t.formatted(date: .omitted, time: .shortened) }
+            bits.append(when)
+            return bits.joined(separator: " · ")
+        }
         var sub: String {
             var bits: [String] = []
             let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"
@@ -251,6 +263,73 @@ enum Casa {
     }
 
     /// Calls grouped by type, most first: "Pests 4 · Noise 3 · …".
+    // MARK: Your Crib's chips and icon rows (owner, 2026-12-03, option 2)
+
+    /// Where a report happened, from NYPD's premises text, for the chips.
+    enum Where: String, CaseIterable, Hashable {
+        case home, street, store, other
+        var title: String {
+            switch self {
+            case .home: String(localized: "Home")
+            case .street: String(localized: "Street")
+            case .store: String(localized: "Stores")
+            case .other: String(localized: "Other")
+            }
+        }
+        var icon: String {
+            switch self { case .home: "house.fill"; case .street: "figure.walk"; case .store: "storefront.fill"; case .other: "mappin.and.ellipse" }
+        }
+    }
+    static func whereOf(_ premises: String) -> Where {
+        let p = premises.lowercased()
+        if ["residence", "apt", "housing", "dwelling", "shelter", "hotel", "home"].contains(where: p.contains) { return .home }
+        if ["street", "park", "transit", "subway", "sidewalk", "bus", "highway", "bridge", "parking", "train"].contains(where: p.contains) { return .street }
+        if ["store", "bodega", "grocery", "restaurant", "bank", "shop", "salon", "pharmacy", "drug", "commercial", "diner",
+            "deli", "gas station", "bar/", "beauty", "check cash", "fast food", "liquor", "chain"].contains(where: p.contains) { return .store }
+        return .other
+    }
+    /// The groups that have reports, biggest first, in a fixed order on ties.
+    static func whereTally(_ reports: [CrimeReport]) -> [(place: Where, count: Int)] {
+        let counts = Dictionary(grouping: reports, by: { whereOf($0.place) }).mapValues(\.count)
+        return Where.allCases.compactMap { w in counts[w].map { (w, $0) } }
+            .sorted { $0.1 != $1.1 ? $0.1 > $1.1 : Where.allCases.firstIndex(of: $0.0)! < Where.allCases.firstIndex(of: $1.0)! }
+    }
+    static func arrow(_ dir: String) -> String {
+        ["N": "↑", "NE": "↗", "E": "→", "SE": "↘", "S": "↓", "SW": "↙", "W": "←", "NW": "↖"][dir.uppercased()] ?? ""
+    }
+
+    /// The "Open" chip's value; a category is its tally title.
+    static let openFilter = "\u{1}open"
+    static func filterCalls(_ calls: [Call], by f: String?) -> [Call] {
+        guard let f else { return calls }
+        if f == openFilter { return calls.filter(\.isOpen) }
+        return calls.filter { ($0.isPest ? String(localized: "Pests") : $0.title) == f }
+    }
+    /// Same complaint, same detail, same day, same status: one row ("2 calls").
+    struct CallGroup: Identifiable, Hashable { let call: Call; let count: Int; var id: String { call.id } }
+    static func groupCalls(_ calls: [Call]) -> [CallGroup] {
+        var out: [CallGroup] = []
+        for c in calls {
+            if let last = out.last, last.call.day == c.day, last.call.title == c.title,
+               last.call.detail == c.detail, last.call.isOpen == c.isOpen {
+                out[out.count - 1] = CallGroup(call: last.call, count: last.count + 1)
+            } else {
+                out.append(CallGroup(call: c, count: 1))
+            }
+        }
+        return out
+    }
+    static func callIcon(_ category: String) -> String {
+        let c = category.lowercased()
+        let map: [(String, String)] = [("pest", "ant.fill"), ("rodent", "ant.fill"), ("unsanitary", "trash.fill"), ("garbage", "trash.fill"),
+            ("dirty", "trash.fill"), ("snow", "snowflake"), ("ice", "snowflake"), ("water", "drop.fill"), ("leak", "drop.fill"),
+            ("plumbing", "drop.fill"), ("heat", "flame.fill"), ("noise", "speaker.wave.2.fill"), ("tree", "tree.fill"),
+            ("paint", "paintbrush.fill"), ("plaster", "paintbrush.fill"), ("door", "door.left.hand.closed"),
+            ("window", "window.vertical.closed"), ("elevator", "arrow.up.arrow.down.square.fill"), ("electric", "bolt.fill"),
+            ("gas", "flame.fill"), ("mold", "allergens.fill"), ("street", "road.lanes")]
+        return map.first { c.contains($0.0) }?.1 ?? "doc.text.fill"
+    }
+
     static func tally(_ calls: [Call]) -> [Tally] {
         var counts: [String: Int] = [:]
         for c in calls { counts[c.isPest ? String(localized: "Pests") : c.title, default: 0] += 1 }

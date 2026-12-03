@@ -1881,6 +1881,31 @@ final class FindACribUITests: XCTestCase {
         add(XCTAttachment(screenshot: app.screenshot()))
     }
 
+    /// Option 2 (owner, 2026-12-03): chips filter both lists.
+    func testYourCribChipsFilterReportsAndCalls() throws {
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--casa-demo", "--tab", "casa"]
+        app.launch()
+        let calls = app.descendants(matching: .any).matching(identifier: "casa-call")
+        XCTAssertTrue(calls.firstMatch.waitForExistence(timeout: 20))
+        XCTAssertEqual(calls.count, 4)
+        let open = app.buttons["casa-call-chip-open"]
+        XCTAssertTrue(open.waitForExistence(timeout: 5), "an Open chip")
+        open.tap()
+        XCTAssertEqual(calls.count, 1, "only the open call")
+        app.buttons["casa-call-chip-all"].tap()
+        XCTAssertEqual(calls.count, 4)
+        let title = app.staticTexts["casa-reports-title"]
+        for _ in 0..<6 where !title.exists { app.swipeUp() }
+        let chip = app.buttons.matching(identifier: "casa-report-chip").firstMatch
+        for _ in 0..<3 where !chip.isHittable { app.swipeUp() }
+        XCTAssertTrue(chip.label.hasPrefix("Street"), "the biggest group first: \(chip.label)")
+        chip.tap()
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "casa-report").count, 3, "the street reports")
+        sleep(1)   // past the filter's fade
+        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "your-crib-chips"; shot.lifetime = .keepAlways; add(shot)
+    }
+
     /// The crime alert's link opens Your Crib on the list of reports, not the
     /// top of the page (owner, 2026-11-06).
     func testCrimeAlertLinkLandsOnTheReports() throws {

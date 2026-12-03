@@ -155,13 +155,13 @@ def public_building(b):
 
 
 # ---- auth / metering --------------------------------------------------------
-def rpc(name, body):
+def rpc(name, body, timeout=15):
     req = urllib.request.Request(
         f"{SUPABASE_URL}/rest/v1/rpc/{name}",
         data=json.dumps(body).encode(),
         headers={"apikey": SERVICE_KEY, "Authorization": f"Bearer {SERVICE_KEY}",
                  "Content-Type": "application/json"}, method="POST")
-    with urllib.request.urlopen(req, timeout=15) as r:
+    with urllib.request.urlopen(req, timeout=timeout) as r:
         raw = r.read()
         return json.loads(raw) if raw else None   # void RPCs return an empty body (204)
 
@@ -1912,7 +1912,7 @@ _MEMO_KEYLOCKS = {}
 _MEMO_STALE = 1800
 
 
-def _memo(ttl):
+def _memo(ttl, stale=_MEMO_STALE):
     def wrap(fn):
         def compute(key, args, fresh_ok=False):
             with _MEMO_LOCK:
@@ -1937,11 +1937,11 @@ def _memo(ttl):
             now = time.time()
             with _MEMO_LOCK:
                 if len(_MEMO) > 128:
-                    for k in [k for k, v in _MEMO.items() if v[0] + _MEMO_STALE < now]:
+                    for k in [k for k, v in _MEMO.items() if v[0] + v[2] < now]:
                         del _MEMO[k]
                     if len(_MEMO) > 128:
                         _MEMO.clear()
-                _MEMO[key] = (now + ttl, val)
+                _MEMO[key] = (now + ttl, val, stale)
             return val
 
         def background(key, args):
@@ -1960,11 +1960,11 @@ def _memo(ttl):
                 hit = _MEMO.get(key)
                 if hit and hit[0] > now:
                     return hit[1]
-                stale = hit is not None and hit[0] + _MEMO_STALE > now
-                kick = stale and key not in _MEMO_REFRESHING
+                usable = hit is not None and hit[0] + hit[2] > now
+                kick = usable and key not in _MEMO_REFRESHING
                 if kick:
                     _MEMO_REFRESHING.add(key)
-            if stale:
+            if usable:
                 if kick:
                     threading.Thread(target=background, args=(key, args), daemon=True).start()
                 return hit[1]
@@ -2048,7 +2048,18 @@ def _fac_since(since):
 # The SQL function is 2.2 s for all-time (0.4 s today) and its answer does not
 # change inside a minute. The page asks for the same window from two tabs, a
 # reload and its 5-minute refresh; this is what keeps those from each paying.
-@_memo(60)
+#
+# By 2026-12-02 the function was 5-11 s for every window (events at 647k rows,
+# read whole twice) and PostgREST's 8 s cut 3m, 6m and all with 57014, so the
+# dashboard showed the last window's numbers under the new one (owner: "My
+# dashboard isn't updating on refresh"). db/0082 gives the function its own
+# 30 s limit; the call waits 35 s for it; and a computed answer is served for
+# six hours while a background thread brings it up to date, so a page load
+# pays the cold cost at most once in that time instead of on every visit.
+FAC_METRICS_STALE = 6 * 3600
+
+
+@_memo(60, stale=FAC_METRICS_STALE)
 def _fac_metrics_rpc(rng, builds):
     # `builds` is the tuple of iOS builds that ever reached the App Store, from
     # appstore.json. The SQL counts app launches as visits and drops every
@@ -2056,7 +2067,7 @@ def _fac_metrics_rpc(rng, builds):
     # the file is missing, and the SQL then applies no filter — a dashboard
     # without appstore.json should not silently lose every app user.
     return rpc("dashboard_metrics", {"p_range": rng,
-                                     "p_ios_builds": list(builds) if builds else None})
+                                     "p_ios_builds": list(builds) if builds else None}, timeout=35)
 
 
 def _fac_released_builds():

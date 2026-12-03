@@ -1082,6 +1082,18 @@ final class AlertPushTests: XCTestCase {
         XCTAssertEqual(Casa.failure(e), .server)
     }
 
+    /// Directions in Apple Maps from the listing page's ⋯ menu (2026-12-03).
+    func testDirectionsLinkNamesTheBorough() {
+        let u = Directions.url(address: "2337 Bedford Avenue", borough: "Brooklyn")!
+        XCTAssertEqual(u.host, "maps.apple.com")
+        let q = URLComponents(url: u, resolvingAgainstBaseURL: false)!.queryItems!
+        XCTAssertEqual(q.first { $0.name == "daddr" }?.value, "2337 Bedford Avenue, Brooklyn, NY")
+        XCTAssertEqual(Directions.place("2337 Bedford Avenue, Brooklyn, NY 11226", borough: "Brooklyn"), "2337 Bedford Avenue, Brooklyn, NY 11226")
+        XCTAssertEqual(Directions.place("1 Main St", borough: nil), "1 Main St, NY")
+        let c = Directions.url(address: "28-10 39th Avenue", lat: 40.75, lng: -73.92)!
+        XCTAssertEqual(URLComponents(url: c, resolvingAgainstBaseURL: false)!.queryItems!.first { $0.name == "daddr" }?.value, "40.750000,-73.920000")
+    }
+
     /// Your Crib option 2 (owner, 2026-12-03): chips by where a report
     /// happened and by 311 category, one row for repeated calls.
     func testYourCribChipsAndRows() {

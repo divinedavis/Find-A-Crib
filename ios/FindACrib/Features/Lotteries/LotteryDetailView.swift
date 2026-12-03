@@ -71,12 +71,23 @@ struct LotteryDetailView: View {
         // (same as the re-rental page; see SwipeBack.swift).
         .swipeBackEnabled()
         .toolbar {
-            if let href = lottery.href, let url = URL(string: href) {
-                ToolbarItem(placement: .topBarTrailing) {
-                    ShareLink(item: url) { barIcon("square.and.arrow.up") }
-                        .accessibilityLabel(Text("Share"))
-                        .accessibilityIdentifier("lottery-page-share")
-                }
+            // "⋯": Directions in Apple Maps, then Share (owner, 2026-12-03).
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    if let maps = Directions.url(address: lottery.address ?? lottery.name, borough: lottery.borough,
+                                                 lat: lottery.lat, lng: lottery.lng) {
+                        Button { openURL(maps); Analytics.shared.track("lottery_directions", ["id": lottery.id]) } label: {
+                            Label(String(localized: "Directions"), systemImage: "arrow.triangle.turn.up.right.diamond")
+                        }
+                        .accessibilityIdentifier("lottery-page-directions")
+                    }
+                    if let href = lottery.href, let url = URL(string: href) {
+                        ShareLink(item: url) { Label(String(localized: "Share"), systemImage: "square.and.arrow.up") }
+                            .accessibilityIdentifier("lottery-page-share")
+                    }
+                } label: { barIcon("ellipsis") }
+                .accessibilityLabel(Text("More"))
+                .accessibilityIdentifier("lottery-page-more")
             }
         }
         .fullScreenCover(isPresented: $showGallery) {

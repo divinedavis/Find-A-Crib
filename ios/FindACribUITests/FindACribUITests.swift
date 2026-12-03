@@ -473,11 +473,35 @@ final class FindACribUITests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 10), "the swipe did not return to the same results")
         address.tap()
         XCTAssertTrue(page.waitForExistence(timeout: 10))
+        // Share sits in the "⋯" menu with Directions (owner, 2026-12-03).
+        let more = app.descendants(matching: .any)["rerental-page-more"].firstMatch
+        XCTAssertTrue(more.waitForExistence(timeout: 5) && more.isHittable, "the ⋯ menu is missing from the page's bar")
+        more.tap()
         let share = app.descendants(matching: .any)["rerental-page-share"].firstMatch
-        XCTAssertTrue(share.waitForExistence(timeout: 5) && share.isHittable, "Share is missing from the page's bar")
+        XCTAssertTrue(share.waitForExistence(timeout: 5), "Share is in the menu")
+        XCTAssertTrue(app.descendants(matching: .any)["rerental-page-directions"].firstMatch.exists, "with Directions")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)).tap()   // close the menu
+        XCTAssertTrue(share.waitForNonExistence(timeout: 5))
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(card.waitForExistence(timeout: 10), "back did not return to the results")
         XCTAssertFalse(page.exists)
+    }
+
+    /// "⋯" › Directions opens Apple Maps (owner, 2026-12-03).
+    func testRerentalDirectionsOpenAppleMaps() throws {
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--route", "rerental"]
+        app.launch()
+        let more = app.descendants(matching: .any)["rerental-page-more"].firstMatch
+        XCTAssertTrue(more.waitForExistence(timeout: 60))
+        more.tap()
+        let directions = app.descendants(matching: .any)["rerental-page-directions"].firstMatch
+        XCTAssertTrue(directions.waitForExistence(timeout: 5))
+        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "listing-more-menu"; shot.lifetime = .keepAlways; add(shot)
+        directions.tap()
+        let maps = XCUIApplication(bundleIdentifier: "com.apple.Maps")
+        XCTAssertTrue(maps.wait(for: .runningForeground, timeout: 15), "Apple Maps opens")
+        maps.terminate()
     }
 
     /// Tapping the page's photo opens the photos full screen (owner,

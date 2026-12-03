@@ -72,15 +72,27 @@ struct RerentalDetailView: View {
         // page did, switches that gesture off; see SwipeBack.swift.
         .swipeBackEnabled()
         .toolbar {
-            if DeepLink.isAgentLink(listing.href) {
-                ToolbarItem(placement: .topBarTrailing) {
-                    // This listing on findacrib.com: it opens here in the app
-                    // when the app is installed (owner, 2026-12-01).
-                    ShareLink(item: DeepLink.shareURL(for: listing.href),
-                              message: Text([listing.address, listing.moneyLine?.text].compactMap { $0 }.joined(separator: " · "))) { barIcon("square.and.arrow.up") }
-                        .accessibilityLabel(Text("Share"))
+            // "⋯": Directions in Apple Maps, then Share (owner, 2026-12-03).
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    if let maps = Directions.url(address: listing.address, borough: listing.borough) {
+                        Button { openURL(maps); Analytics.shared.track("rerental_directions", ["agent": listing.agent]) } label: {
+                            Label(String(localized: "Directions"), systemImage: "arrow.triangle.turn.up.right.diamond")
+                        }
+                        .accessibilityIdentifier("rerental-page-directions")
+                    }
+                    if DeepLink.isAgentLink(listing.href) {
+                        // This listing on findacrib.com: it opens here in the app
+                        // when the app is installed (owner, 2026-12-01).
+                        ShareLink(item: DeepLink.shareURL(for: listing.href),
+                                  message: Text([listing.address, listing.moneyLine?.text].compactMap { $0 }.joined(separator: " · "))) {
+                            Label(String(localized: "Share"), systemImage: "square.and.arrow.up")
+                        }
                         .accessibilityIdentifier("rerental-page-share")
-                }
+                    }
+                } label: { barIcon("ellipsis") }
+                .accessibilityLabel(Text("More"))
+                .accessibilityIdentifier("rerental-page-more")
             }
         }
         // The gallery fades itself in and out, so the cover's own slide is off.

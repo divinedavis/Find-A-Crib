@@ -41,7 +41,7 @@ OUT = DATA / "s8.json"
 # listings"). s8.json keeps only the ~450 in rent-stabilized buildings (the
 # map's filter); this keeps all of them, ~3,000 a day, newest update first.
 VOUCHERS = DATA / "vouchers.json"
-VOUCHER_PHOTOS = 4
+VOUCHER_PHOTOS = 6     # the card swipes them; the page opens them full screen
 
 API = "https://www.affordablehousing.com/v4/AjaxHandler?message=SearchListings"
 SITE = "https://www.affordablehousing.com"
@@ -109,6 +109,9 @@ def voucher_record(l, boro, bbl):
         "photos": photos[:VOUCHER_PHOTOS],
         "url": SITE + url,
         "stabilized": bool(bbl),
+        # The DHCR map building, so the app's voucher page can open its
+        # record (violations, complaints, rent history).
+        "bbl": bbl or None,
     }
 
 

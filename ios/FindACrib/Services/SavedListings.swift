@@ -10,7 +10,7 @@ import Observation
 final class SavedListings {
     static let shared = SavedListings()
     struct Item: Codable, Hashable, Identifiable {
-        enum Kind: String, Codable { case rerental, lottery }
+        enum Kind: String, Codable { case rerental, lottery, voucher }
         let kind: Kind
         let key: String
         let title: String

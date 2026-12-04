@@ -29,6 +29,8 @@ final class VoucherFeed {
         let photos: [String]?
         let url: String
         let stabilized: Bool?
+        /// The rent-stabilized building on the map, when the listing matched one.
+        var bbl: String? = nil
 
         var rentText: String {
             rent_high > rent_low ? "$\(rent_low.formatted())–$\(rent_high.formatted())" : "$\(rent_low.formatted())"
@@ -44,6 +46,9 @@ final class VoucherFeed {
         }
         var place: String { [unit.map { String(localized: "Apt \($0)") }, Borough.name(borough)].compactMap { $0 }.joined(separator: " · ") }
         var photoURL: URL? { photos?.first.flatMap(URL.init(string:)) }
+        var photoURLs: [URL] { (photos ?? []).compactMap(URL.init(string:)).filter { $0.scheme == "https" } }
+        /// "Brooklyn, NY 11208": the line under the street.
+        var cityLine: String { [Borough.name(borough) + ", NY", zip].compactMap { $0 }.joined(separator: " ") }
         /// Bedroom sizes the listing spans (0 = studio), for the Beds filter.
         var sizes: Set<Int> {
             guard room != true, let lo = beds_min else { return [] }

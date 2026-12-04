@@ -26,6 +26,8 @@ class VoucherRecord(unittest.TestCase):
         self.assertEqual(r["photos"], ["https://photouploader.affordablehousing.com/a.jpg"], "https photos only")
         self.assertFalse(r["stabilized"])
         self.assertTrue(s.voucher_record(dict(ROW), "Bk", "3012345678")["stabilized"])
+        self.assertEqual(s.voucher_record(dict(ROW), "Bk", "3012345678")["bbl"], "3012345678", "the app opens the building's record")
+        self.assertIsNone(r["bbl"])
 
     def test_only_voucher_rentals_with_a_rent_and_link(self):
         self.assertIsNone(s.voucher_record(dict(ROW, ShowSection8Badge=False), "Bk", None))

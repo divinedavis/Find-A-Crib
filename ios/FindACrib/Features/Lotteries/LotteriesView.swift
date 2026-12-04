@@ -329,13 +329,21 @@ struct LotteriesView: View {
             .font(.se(14)).foregroundStyle(SE.ink3).padding(.horizontal, 16).padding(.top, 4)
     }
 
+    private func openVoucher(_ l: VoucherFeed.Listing) {
+        Analytics.shared.track("voucher_card_open", ["borough": l.borough, "photos": l.photoURLs.count])
+        nav.push(.voucher(l))
+    }
+
+    /// The re-rental card's gestures (owner, 2026-12-04: "the same
+    /// functionality and features when someone touches the voucher cards"):
+    /// the photos swipe, and the photo or the address opens the page.
     private func voucherCard(_ l: VoucherFeed.Listing) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            if let u = l.photoURL {
-                AsyncImage(url: u) { img in img.resizable().scaledToFill() } placeholder: { SE.lineSoft }
-                    .frame(maxWidth: .infinity).frame(height: 200).clipped()
+            if !l.photoURLs.isEmpty || l.lat != nil {
+                LotteryPhoto(key: "v-\(l.id)", url: l.photoURL, lat: l.lat, lng: l.lng, urls: l.photoURLs)
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .accessibilityHidden(true)
+                    .onTapGesture { openVoucher(l) }
+                    .accessibilityIdentifier("voucher-card-photo")
             }
             HStack(alignment: .firstTextBaseline) {
                 Text(verbatim: l.rentText).font(.se(22, .bold)).foregroundStyle(SE.ink)
@@ -346,7 +354,14 @@ struct LotteriesView: View {
                         .font(.se(15, .semibold)).foregroundStyle(SE.ink2)
                 }
             }
-            Text(verbatim: l.address).font(.se(19, .bold)).foregroundStyle(SE.ink)
+            Button { openVoucher(l) } label: {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(verbatim: l.address).font(.se(19, .bold)).foregroundStyle(SE.ink).multilineTextAlignment(.leading)
+                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(SE.ink3)
+                }
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).accessibilityIdentifier("voucher-card-open")
             Text(verbatim: l.place).font(.se(15, .semibold)).foregroundStyle(SE.ink2)
             HStack(spacing: 6) {
                 SEBadge(text: String(localized: "Accepts Section 8"), icon: "checkmark.seal.fill", fill: SE.goodWash, ink: SE.goodInk)

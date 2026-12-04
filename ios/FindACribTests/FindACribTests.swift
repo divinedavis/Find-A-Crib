@@ -1814,6 +1814,26 @@ final class VoucherFeedTests: XCTestCase {
         XCTAssertEqual(l("3", "Bk", 0, 0).bedsText, "Studio")
         XCTAssertEqual(l("5", "Bk", nil, nil, room: true).bedsText, "Room")
     }
+
+    /// The voucher page reads bbl and the photo set from vouchers.json.
+    func testListingDecodesBBLAndHttpsPhotosOnly() throws {
+        let json = #"{"id":"9","address":"82 Rutgers Slip","unit":null,"borough":"M","zip":"10002","lat":40.71,"lng":-73.99,"rent_low":1800,"rent_high":2470,"beds_min":1,"beds_max":3,"baths":1,"title":null,"room":false,"photos":["https://a.test/1.jpg","http://a.test/2.jpg","https://a.test/3.jpg"],"url":"https://www.affordablehousing.com/x","stabilized":true,"bbl":"1002480001"}"#
+        let l = try JSONDecoder().decode(VoucherFeed.Listing.self, from: Data(json.utf8))
+        XCTAssertEqual(l.bbl, "1002480001")
+        XCTAssertEqual(l.photoURLs.map(\.absoluteString), ["https://a.test/1.jpg", "https://a.test/3.jpg"])
+        XCTAssertEqual(l.cityLine, "Manhattan, NY 10002")
+        let old = #"{"id":"1","address":"1 Main St","borough":"Bk","rent_low":2000,"rent_high":2000,"url":"https://x.test"}"#
+        XCTAssertNil(try JSONDecoder().decode(VoucherFeed.Listing.self, from: Data(old.utf8)).bbl, "yesterday's file has no bbl")
+    }
+
+    /// Pull to save keeps vouchers by their listing id, beside re-rentals and lotteries.
+    @MainActor func testSavedVoucherRoundTrips() {
+        let d = UserDefaults(suiteName: "voucher-saves-\(UUID())")!
+        let s = SavedListings(defaults: d)
+        s.save(.voucher, key: "123-4B", title: "82 Rutgers Slip", subtitle: "Accepts Section 8 · $1,800/mo")
+        XCTAssertTrue(SavedListings(defaults: d).isSaved(.voucher, "123-4B"))
+        XCTAssertFalse(SavedListings(defaults: d).isSaved(.rerental, "123-4B"))
+    }
 }
 
 /// Every app event says which kind of device sent it (2026-09-27).

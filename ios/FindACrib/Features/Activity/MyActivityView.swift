@@ -29,6 +29,13 @@ struct MyActivityView: View {
             .background(SE.canvas)
         }
         .background(SE.canvas)
+        // A saved voucher listing opens from here even before the Lotteries
+        // tab has loaded the voucher list.
+        .task {
+            if SavedListings.shared.items.contains(where: { $0.kind == .voucher }) && VoucherFeed.shared.all.isEmpty {
+                await VoucherFeed.shared.load()
+            }
+        }
     }
 
     private var savedBuildings: [Building] { activity.saved.compactMap { store.byBBL[$0] } }
@@ -47,7 +54,7 @@ struct MyActivityView: View {
                     HStack(spacing: 12) {
                         Button { open(it) } label: {
                             HStack(spacing: 12) {
-                                Image(systemName: it.kind == .lottery ? "ticket.fill" : "key.fill").font(.system(size: 16, weight: .bold))
+                                Image(systemName: it.kind == .lottery ? "ticket.fill" : it.kind == .voucher ? "checkmark.seal.fill" : "key.fill").font(.system(size: 16, weight: .bold))
                                     .foregroundStyle(SE.royalInk).frame(width: 40, height: 40).background(SE.paleBlue).clipShape(Circle())
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(it.title).font(.se(17, .bold)).foregroundStyle(SE.ink).lineLimit(1)
@@ -77,10 +84,18 @@ struct MyActivityView: View {
     private func lottery(_ it: SavedListings.Item) -> LotteryFeed.Lottery? {
         it.kind == .lottery ? LotteryFeed.shared.all.first { String($0.id) == it.key } : nil
     }
-    private func isPosted(_ it: SavedListings.Item) -> Bool { rerental(it) != nil || lottery(it) != nil }
+    private func voucher(_ it: SavedListings.Item) -> VoucherFeed.Listing? {
+        it.kind == .voucher ? VoucherFeed.shared.all.first { $0.id == it.key } : nil
+    }
+    private func isPosted(_ it: SavedListings.Item) -> Bool {
+        // Vouchers load with the Lotteries tab; until then, don't call a saved one gone.
+        if it.kind == .voucher && VoucherFeed.shared.all.isEmpty { return true }
+        return rerental(it) != nil || lottery(it) != nil || voucher(it) != nil
+    }
     private func open(_ it: SavedListings.Item) {
         if let f = rerental(it) { nav.activityPath.append(.rerental(f)) }
         else if let l = lottery(it) { nav.activityPath.append(.lottery(l)) }
+        else if let v = voucher(it) { nav.activityPath.append(.voucher(v)) }
     }
 
     @ViewBuilder private var savedList: some View {

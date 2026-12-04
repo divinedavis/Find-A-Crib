@@ -415,6 +415,52 @@ final class FindACribUITests: XCTestCase {
     /// 2026-11-29: "like the rerentals have"): name, rent and income tiles,
     /// how the lottery works, Apply on Housing Connect; the tab bar hides and
     /// back returns to the list.
+    /// A voucher card opens its own page like a re-rental's (owner,
+    /// 2026-12-04): photo + address open it; the page has the photos, rent,
+    /// what Section 8 means here, ⋯ with Directions and Share, View listing,
+    /// and pull to save lands it in My Activity.
+    func testTappingAVoucherOpensItsPage() throws {
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--reset-saved-listings"]
+        app.launch()
+        let tab = app.buttons["tab-Lotteries"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 20))
+        tab.tap()
+        let vTab = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Vouchers'")).firstMatch
+        XCTAssertTrue(vTab.waitForExistence(timeout: 15))
+        vTab.tap()
+        let open = app.buttons["voucher-card-open"].firstMatch
+        guard open.waitForExistence(timeout: 30) else {
+            XCTAssertTrue(app.descendants(matching: .any)["lotteries-empty"].firstMatch.exists, "no voucher cards and no empty message")
+            return
+        }
+        for _ in 0..<4 where !open.isHittable { app.swipeUp() }
+        let address = open.label
+        open.tap()
+        let page = app.descendants(matching: .any)["voucher-page"].firstMatch
+        XCTAssertTrue(page.waitForExistence(timeout: 10), "tapping a voucher card's address did not open its page")
+        XCTAssertTrue(address.contains(app.staticTexts["voucher-page-address"].label), "the page is the listing tapped: \(address)")
+        XCTAssertTrue(app.descendants(matching: .any)["voucher-page-note"].firstMatch.exists, "the page explains the voucher")
+        XCTAssertTrue(app.staticTexts["Accepts Section 8"].firstMatch.exists)
+        XCTAssertTrue(app.buttons["voucher-page-view"].isHittable, "View listing floats at the bottom")
+        XCTAssertFalse(app.descendants(matching: .any)["tab-Lotteries"].firstMatch.isHittable, "the tab bar hides on the page")
+        app.buttons["voucher-page-more"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["voucher-page-directions"].waitForExistence(timeout: 5), "⋯ offers Directions")
+        XCTAssertTrue(app.buttons["voucher-page-share"].exists, "⋯ offers Share")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()   // close the menu
+        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "voucher-page"; shot.lifetime = .keepAlways; add(shot)
+        Thread.sleep(forTimeInterval: 0.8)
+        let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+        top.press(forDuration: 0.1, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 320)), withVelocity: .slow, thenHoldForDuration: 1.2)
+        Thread.sleep(forTimeInterval: 0.8)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(open.waitForExistence(timeout: 10), "back returns to the voucher list")
+        app.buttons["tab-My Activity"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["saved-listing"].firstMatch.waitForExistence(timeout: 10), "pulling the page down saved it to My Activity")
+        app.buttons["saved-listing"].firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["voucher-page"].firstMatch.waitForExistence(timeout: 10), "the saved voucher opens its page")
+    }
+
     func testTappingALotteryOpensItsPage() throws {
         app.terminate()
         app.launchArguments = ["--no-launch-prompt", "--no-launch-splash"]

@@ -105,6 +105,7 @@
 		B74A881505A7B66143A88F58 /* KeyboardDismiss.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84CCDA718B608CCC14A7215A /* KeyboardDismiss.swift */; };
 		B9832014BFBAE12D564BE84D /* FindACribTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98EA9658998D86C1B18B3B70 /* FindACribTests.swift */; };
 		BD828B5AEA9205924F48103A /* PushService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EB36920320EBBD2EB5BD4F9 /* PushService.swift */; };
+		C10B84A83DB050A6CBD81386 /* VoucherDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 086AC1CD3F944753783EB497 /* VoucherDetailView.swift */; };
 		CA405D2EBBE651265F2F803A /* HPDRecordsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79122B1DAE5687F075A32A34 /* HPDRecordsView.swift */; };
 		CDF6FAD38255D480ABD5E685 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 8F8E47784BB7A4505DE2A3A2 /* Supabase */; };
 		CE4C8ABD5AD683EDE7DFC438 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = 7BDE3E1759F8BFE6F7F6E368 /* GoogleMobileAds */; };
@@ -171,6 +172,7 @@
 		01F62B1CE3CCF2DAD07279F9 /* FindACribUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FindACribUITests.swift; sourceTree = "<group>"; };
 		0229DF38132D7138DC5A2182 /* CasaService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CasaService.swift; sourceTree = "<group>"; };
 		05F95EF36AAFBF9D04517AFA /* Qualify.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Qualify.swift; sourceTree = "<group>"; };
+		086AC1CD3F944753783EB497 /* VoucherDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoucherDetailView.swift; sourceTree = "<group>"; };
 		0EB36920320EBBD2EB5BD4F9 /* PushService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushService.swift; sourceTree = "<group>"; };
 		118C4F327BDEB1A8BC45B965 /* AppLanguage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLanguage.swift; sourceTree = "<group>"; };
 		11B11FD29257010BBAE21E0A /* ReviewPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewPrompt.swift; sourceTree = "<group>"; };
@@ -290,7 +292,7 @@
 		F4EAE491E6B0AE7EF404FA62 /* HPDRecords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HPDRecords.swift; sourceTree = "<group>"; };
 		F77E8A7AB3C846D7A728B148 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		FAA77791FAD208C445611DEA /* Packet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Packet.swift; sourceTree = "<group>"; };
-		"TEMP_B4F91F23-F43D-4BFB-83CE-F481E334A29F" /* Secrets.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Secrets.xcconfig; sourceTree = "<group>"; };
+		"TEMP_19D765EC-17ED-4966-BA74-111E7A9583D8" /* Secrets.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Secrets.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -545,6 +547,7 @@
 				54DB2400005780BD3672D0A8 /* LotteryDetailView.swift */,
 				5595BBBCAE0CDD15F07661D8 /* LotteryPhoto.swift */,
 				951051D711DA793228F1970A /* OpeningsView.swift */,
+				086AC1CD3F944753783EB497 /* VoucherDetailView.swift */,
 			);
 			path = Lotteries;
 			sourceTree = "<group>";
@@ -618,10 +621,10 @@
 			path = Models;
 			sourceTree = "<group>";
 		};
-		"TEMP_A2BEE909-6577-4DB1-A4A7-5A50381E82D9" /* ios */ = {
+		"TEMP_963E380C-6434-4BB8-894A-95C0CF49FF88" /* ios */ = {
 			isa = PBXGroup;
 			children = (
-				"TEMP_B4F91F23-F43D-4BFB-83CE-F481E334A29F" /* Secrets.xcconfig */,
+				"TEMP_19D765EC-17ED-4966-BA74-111E7A9583D8" /* Secrets.xcconfig */,
 			);
 			path = ios;
 			sourceTree = "<group>";
@@ -888,6 +891,7 @@
 				61957DFCC0BB984351359AC0 /* StatusBarStyle.swift in Sources */,
 				6DE31757CEBB12EC458D69FC /* SwipeBack.swift in Sources */,
 				216D8003A64546DC1DED920D /* Theme.swift in Sources */,
+				C10B84A83DB050A6CBD81386 /* VoucherDetailView.swift in Sources */,
 				AF5B65F3D1D5608C930466A2 /* VoucherFeed.swift in Sources */,
 				0CF23CC819EE42C4B168DADB /* WebAuth.swift in Sources */,
 				33F59E178BD7E45DCEADC001 /* WhoCanApply.swift in Sources */,
@@ -1044,7 +1048,7 @@
 		};
 		4A043B04EA1D2F1BD0250C61 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_B4F91F23-F43D-4BFB-83CE-F481E334A29F" /* Secrets.xcconfig */;
+			baseConfigurationReference = "TEMP_19D765EC-17ED-4966-BA74-111E7A9583D8" /* Secrets.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -1086,7 +1090,7 @@
 		};
 		7B4EAA1664EF270AD8C579E8 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_B4F91F23-F43D-4BFB-83CE-F481E334A29F" /* Secrets.xcconfig */;
+			baseConfigurationReference = "TEMP_19D765EC-17ED-4966-BA74-111E7A9583D8" /* Secrets.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;

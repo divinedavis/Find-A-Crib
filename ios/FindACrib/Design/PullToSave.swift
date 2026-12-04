@@ -1,11 +1,14 @@
 import SwiftUI
 import UIKit
 
-/// What sits behind a listing's photo when its page is pulled down (owner,
-/// 2026-12-01: "put something behind the image so when someone pulls down
-/// the sheet they can see it", then picked "Pull to save"). A heart fills as
-/// the page comes down; past `threshold` the listing is saved (one haptic),
-/// and a saved listing just says so. Read the pull with `.readPull`.
+/// The pull-to-save pill (owner, 2026-12-01: "Pull to save"; 2026-12-04:
+/// "The animation needs to be seen a lot sooner. I'm halfway down the page
+/// before I can see it"). It used to sit behind the photo, where a page whose
+/// photo starts at the top of the screen only uncovered it ~240 pt down, well
+/// past the 90 pt save. Now it rides in the top bar, between the back and ⋯
+/// buttons, from the first few points of pull: a heart that fills as the page
+/// comes down, the save at `threshold` (one haptic, three rings), and a saved
+/// listing just says so.
 struct PullToSaveHeader: View {
     let pull: CGFloat
     let saved: Bool
@@ -15,22 +18,27 @@ struct PullToSaveHeader: View {
 
     var body: some View {
         let p = min(max(pull / Self.threshold, 0), 1)
-        VStack(spacing: 8) {
+        HStack(spacing: 8) {
             ZStack {
-                if burst > 0 { RippleRings().id(burst) }
-                Circle().fill(Color(hex: 0xE0457B).opacity(0.16)).frame(width: 60, height: 60)
-                Image(systemName: "heart").font(.system(size: 26, weight: .bold)).foregroundStyle(Color(hex: 0xE0457B))
-                Image(systemName: "heart.fill").font(.system(size: 26, weight: .bold)).foregroundStyle(Color(hex: 0xE0457B))
-                    .mask(alignment: .bottom) { Rectangle().frame(height: 26 * (saved ? 1 : p)) }
+                if burst > 0 { RippleRings(size: 30).id(burst) }
+                Circle().fill(Color(hex: 0xE0457B).opacity(0.16)).frame(width: 30, height: 30)
+                Image(systemName: "heart").font(.system(size: 15, weight: .bold)).foregroundStyle(Color(hex: 0xE0457B))
+                Image(systemName: "heart.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(Color(hex: 0xE0457B))
+                    .mask(alignment: .bottom) { Rectangle().frame(height: 15 * (saved ? 1 : p)) }
             }
-            .scaleEffect(0.7 + 0.3 * p)
+            .scaleEffect(0.85 + 0.15 * p)
             Text(saved ? String(localized: "Saved · in My Activity") : (p >= 1 ? String(localized: "Saved") : String(localized: "Pull to save")))
-                .font(.se(15, .bold)).foregroundStyle(SE.ink)
+                .font(.se(15, .bold)).foregroundStyle(SE.ink).lineLimit(1)
         }
-        .opacity(Double(min(1, pull / 50)))
+        .padding(.leading, 6).padding(.trailing, 14)
+        .frame(height: 40)
+        .background(.regularMaterial, in: Capsule())
+        .overlay(Capsule().strokeBorder(SE.lineSoft, lineWidth: 0.5))
+        .opacity(Double(min(1, pull / 14)))
+        .offset(y: -6 + min(6, pull / 3))
+        .padding(.top, 2)
         .frame(maxWidth: .infinity)
-        .frame(height: max(pull, 0), alignment: .center)
-        .padding(.top, 20)
+        .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 }
@@ -39,13 +47,14 @@ struct PullToSaveHeader: View {
 /// 2026-12-02: "I like 3 ripple rings"). Plays once each time it appears; no
 /// motion when Reduce Motion is on.
 struct RippleRings: View {
+    var size: CGFloat = 60
     @State private var go = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
         ZStack {
             ForEach(0..<3, id: \.self) { i in
                 Circle().stroke(Color(hex: 0xE0457B), lineWidth: 2)
-                    .frame(width: 60, height: 60)
+                    .frame(width: size, height: size)
                     .scaleEffect(go ? 2.8 : 0.9)
                     .opacity(go ? 0 : 0.9)
                     .animation(.easeOut(duration: 0.9).delay(Double(i) * 0.15), value: go)
@@ -88,7 +97,9 @@ struct PullToSaveModifier: ViewModifier {
                 content.onPreferenceChange(PullOffsetKey.self) { y in update(y) }
             }
         }
-        .background(alignment: .top) { PullToSaveHeader(pull: pull, saved: isSaved, burst: burst) }
+        // In the top bar's row, over the page, so it shows from the first
+        // few points of pull; nothing is drawn (or hit) at rest.
+        .overlay(alignment: .top) { if pull > 0 { PullToSaveHeader(pull: pull, saved: isSaved, burst: burst) } }
     }
 
     private func update(_ y: CGFloat) {

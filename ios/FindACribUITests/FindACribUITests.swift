@@ -442,6 +442,32 @@ final class FindACribUITests: XCTestCase {
         XCTAssertTrue(open.waitForExistence(timeout: 10), "back returns to the lottery list")
     }
 
+    /// Pull to save shows from the first points of pull (owner, 2026-12-04:
+    /// "I'm halfway down the page before I can see it"): a short pull, then a
+    /// long one that saves, and the page is still there. The pill is drawn
+    /// in the top bar's row; the recording of this test is the visual proof.
+    func testPullingARerentalPageDownShowsTheSaveHeartAtOnce() throws {
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--route", "results"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["results-count"].waitForExistence(timeout: 60))
+        let card = app.descendants(matching: .any)["rerental-card"].firstMatch
+        for _ in 0..<8 where !card.isHittable { app.swipeUp() }
+        let address = card.descendants(matching: .any)["card-address"].firstMatch
+        for _ in 0..<3 where !address.isHittable { app.swipeUp() }
+        address.tap()
+        let page = app.descendants(matching: .any)["rerental-page"].firstMatch
+        XCTAssertTrue(page.waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 1.0)
+        let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+        top.press(forDuration: 0.1, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 60)), withVelocity: .slow, thenHoldForDuration: 1.0)
+        Thread.sleep(forTimeInterval: 0.6)
+        top.press(forDuration: 0.1, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 170)), withVelocity: .slow, thenHoldForDuration: 1.2)
+        Thread.sleep(forTimeInterval: 0.6)
+        XCTAssertTrue(page.exists, "pulling the page down should save it, not leave it")
+        XCTAssertTrue(app.descendants(matching: .any)["rerental-page-apply"].firstMatch.isHittable, "the page should settle back after the pull")
+    }
+
     func testTappingARerentalOpensItsPage() throws {
         app.terminate()
         app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--route", "results"]

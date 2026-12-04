@@ -462,7 +462,7 @@ final class FindACribUITests: XCTestCase {
         let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
         top.press(forDuration: 0.1, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 60)), withVelocity: .slow, thenHoldForDuration: 1.0)
         Thread.sleep(forTimeInterval: 0.6)
-        top.press(forDuration: 0.1, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 170)), withVelocity: .slow, thenHoldForDuration: 1.2)
+        top.press(forDuration: 0.1, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 320)), withVelocity: .slow, thenHoldForDuration: 1.5)
         Thread.sleep(forTimeInterval: 0.6)
         XCTAssertTrue(page.exists, "pulling the page down should save it, not leave it")
         XCTAssertTrue(app.descendants(matching: .any)["rerental-page-apply"].firstMatch.isHittable, "the page should settle back after the pull")

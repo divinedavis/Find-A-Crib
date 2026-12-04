@@ -1,39 +1,53 @@
 import SwiftUI
 import UIKit
 
-/// The pull-to-save pill (owner, 2026-12-01: "Pull to save"; 2026-12-04:
-/// "The animation needs to be seen a lot sooner. I'm halfway down the page
-/// before I can see it"). It used to sit behind the photo, where a page whose
-/// photo starts at the top of the screen only uncovered it ~240 pt down, well
-/// past the 90 pt save. Now it rides in the top bar, between the back and ⋯
-/// buttons, from the first few points of pull: a heart that fills as the page
-/// comes down, the save at `threshold` (one haptic, three rings), and a saved
-/// listing just says so.
+/// Pull to save, option 2 of 5 (owner, 2026-12-04: "Let's do number 2"):
+/// a round glass button under the top bar whose pink ring fills as the page
+/// comes down, from the first few points of pull. At `threshold` the listing
+/// saves (one haptic): the button turns solid pink with a white heart, three
+/// rings ripple out and "Saved" shows under it. A saved listing pulled again
+/// shows the pink button and "Saved · in My Activity".
+/// (2026-12-04 earlier: it used to sit behind the photo and was only
+/// uncovered ~240 pt down, past the save: "I'm halfway down the page before
+/// I can see it".)
 struct PullToSaveHeader: View {
     let pull: CGFloat
     let saved: Bool
     /// Goes up by one each time a pull saves: the ripple plays once per save.
     var burst = 0
     static let threshold: CGFloat = 90
+    private static let pink = Color(hex: 0xE0457B)
 
     var body: some View {
         let p = min(max(pull / Self.threshold, 0), 1)
-        HStack(spacing: 8) {
+        let done = saved || p >= 1
+        VStack(spacing: 10) {
             ZStack {
-                if burst > 0 { RippleRings(size: 30).id(burst) }
-                Circle().fill(Color(hex: 0xE0457B).opacity(0.16)).frame(width: 30, height: 30)
-                Image(systemName: "heart").font(.system(size: 15, weight: .bold)).foregroundStyle(Color(hex: 0xE0457B))
-                Image(systemName: "heart.fill").font(.system(size: 15, weight: .bold)).foregroundStyle(Color(hex: 0xE0457B))
-                    .mask(alignment: .bottom) { Rectangle().frame(height: 15 * (saved ? 1 : p)) }
+                if burst > 0 { RippleRings(size: 58).id(burst) }
+                if done {
+                    Circle().fill(Self.pink).frame(width: 58, height: 58)
+                        .shadow(color: Self.pink.opacity(0.4), radius: 8, y: 4)
+                    Image(systemName: "heart.fill").font(.system(size: 24, weight: .bold)).foregroundStyle(.white)
+                } else {
+                    Circle().fill(.regularMaterial).frame(width: 58, height: 58)
+                        .shadow(color: .black.opacity(0.12), radius: 7, y: 3)
+                    Circle().stroke(Self.pink.opacity(0.18), lineWidth: 4).frame(width: 50, height: 50)
+                    Circle().trim(from: 0, to: p)
+                        .stroke(Self.pink, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                        .rotationEffect(.degrees(-90)).frame(width: 50, height: 50)
+                    Image(systemName: "heart").font(.system(size: 22, weight: .bold)).foregroundStyle(Self.pink)
+                }
             }
-            .scaleEffect(0.85 + 0.15 * p)
-            Text(saved ? String(localized: "Saved · in My Activity") : (p >= 1 ? String(localized: "Saved") : String(localized: "Pull to save")))
-                .font(.se(15, .bold)).foregroundStyle(SE.ink).lineLimit(1)
+            .scaleEffect(done ? 1 : 0.88 + 0.12 * p)
+            .animation(.spring(response: 0.3, dampingFraction: 0.6), value: done)
+            if done {
+                Text(saved && burst == 0 ? String(localized: "Saved · in My Activity") : String(localized: "Saved"))
+                    .font(.se(14, .bold)).foregroundStyle(SE.ink).lineLimit(1)
+                    .padding(.horizontal, 12).padding(.vertical, 6)
+                    .background(.regularMaterial, in: Capsule())
+                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
+            }
         }
-        .padding(.leading, 6).padding(.trailing, 14)
-        .frame(height: 40)
-        .background(.regularMaterial, in: Capsule())
-        .overlay(Capsule().strokeBorder(SE.lineSoft, lineWidth: 0.5))
         .opacity(Double(min(1, pull / 14)))
         .offset(y: -6 + min(6, pull / 3))
         .padding(.top, 2)

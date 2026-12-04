@@ -672,6 +672,20 @@ class Runner:
         page.evaluate("document.querySelector('#viol-sheet .sheet-close')?.click()"); time.sleep(0.3)
         self.click(page, '#detail-sheet [data-detail="complaints"]'); self.sheet_loaded(page)
         self.ok(page.evaluate("!!document.querySelector('.viol-backdrop:not([hidden])')"), 'Complaints button did not open a sheet', j)
+        # Option 1 (owner, 2026-12-04): chips over icon rows; Open shows only
+        # the open ones, All brings every row back.
+        self.wait_until(page, "!!document.querySelector('#viol-body .cmp-row') || /No complaints on file|Couldn/.test(document.getElementById('viol-body').innerText)", 25000)
+        cmp = page.evaluate("""(()=>{const rows=[...document.querySelectorAll('#viol-body .cmp-row')];
+          const chips=[...document.querySelectorAll('#viol-body [data-cf]')];
+          const openChip=document.querySelector('#viol-body [data-cf="open"]');
+          let afterOpen=null, afterAll=null;
+          if(openChip){ openChip.click(); afterOpen=rows.filter(r=>!r.hidden).every(r=>r.dataset.open==='1');
+            document.querySelector('#viol-body [data-cf="all"]').click(); afterAll=rows.every(r=>!r.hidden); }
+          return {rows: rows.length, chips: chips.length, pills: rows.every(r=>!!r.querySelector('.cmp-pill')),
+                  icons: rows.every(r=>!!r.querySelector('.cmp-ic')), afterOpen, afterAll,
+                  none: /No complaints on file|Couldn/.test(document.getElementById('viol-body').innerText)}})()""")
+        self.ok(cmp['none'] or (cmp['rows'] and cmp['chips'] >= 2 and cmp['pills'] and cmp['icons'] and cmp['afterOpen'] in (None, True) and cmp['afterAll'] in (None, True)),
+                f'the complaints sheet should show chips over icon rows, and Open should filter: {cmp}', j)
         page.evaluate("document.querySelectorAll('.viol-backdrop .sheet-close').forEach(b=>b.click())"); time.sleep(0.3)
         # Score tiles (owner, 2026-11-29, option 2): Violations, Pests, Bedbugs
         # and Rats as a 2x2 grid, each with a status pill, a big number and a

@@ -1179,6 +1179,25 @@
     border-radius: 999px; cursor: pointer; }
   .hpd-row .hpd-phone-btn:hover { background: var(--info-bg-2); }
   .hpd-row .hpd-phone-btn:disabled { opacity: .6; cursor: default; }
+  /* Complaints sheet, option 1 (2026-12-04): chips over icon rows. */
+  .cmp-chips { display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; margin: 4px -16px 6px; padding: 2px 16px 6px; }
+  .cmp-chips::-webkit-scrollbar { display: none; }
+  .cmp-chip { flex: none; border: none; font: inherit; font-size: 13.5px; font-weight: 600; padding: 7px 12px; border-radius: 999px;
+    background: var(--surface-2); color: var(--ink-2); cursor: pointer; min-height: 34px; }
+  .cmp-chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  .cmp-list { background: var(--surface-2); border-radius: 18px; padding: 2px 14px; }
+  .cmp-row { display: flex; gap: 11px; align-items: center; padding: 11px 0; border-top: 1px solid var(--line); }
+  .cmp-row:first-child { border-top: none; }
+  .cmp-row[hidden] { display: none; }
+  .cmp-ic { flex: none; width: 36px; height: 36px; border-radius: 11px; display: flex; align-items: center; justify-content: center;
+    font-size: 17px; background: var(--blue-soft); }
+  .cmp-ic.hot { background: var(--bad-bg); }
+  .cmp-main { flex: 1; min-width: 0; }
+  .cmp-t { font-weight: 600; font-size: 15px; color: var(--ink); }
+  .cmp-m { font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+  .cmp-pill { flex: none; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--surface-3); color: var(--ink-2); }
+  .cmp-pill.open { background: var(--warn-bg); color: var(--warn-ink); }
+  .cmp-foot { border: none !important; font-size: 12px; margin-top: 10px; }
   .hpd-stat { display: inline-block; background: var(--bg); padding: 2px 7px; border-radius: 4px; font-size: 11px; margin-right: 4px; margin-top: 2px; }
   .hpd-stat.warn { background: var(--warn-bg); color: var(--warn-ink); }
   .hpd-stat.bad { background: var(--err-bg); color: var(--err-ink); }
@@ -4796,30 +4815,76 @@ function favActive() {
     return p;
   }
   function titleCase(s) { return String(s || '').toLowerCase().replace(/(^|[\s/(-])([a-z])/g, (m, a, b) => a + b.toUpperCase()); }
+  // The complaints sheet, option 1 of 5 (owner, 2026-12-04: "I like #1"):
+  // filter chips (All · Open · the top categories) over icon rows with a
+  // plain title, the day and the apartment, and an Open / Closed tag; a
+  // closed one says how long it took. The same look as Your Crib's 311 list.
+  const COMP_ICON = [[/heat|hot water/i, '🔥'], [/plumb/i, '🚰'], [/water leak|leak/i, '💧'], [/paint|plaster/i, '🎨'],
+    [/pest|rodent|roach|mice|bed ?bug/i, '🐀'], [/unsanitary|garbage|dirty/i, '🗑️'], [/door|window/i, '🚪'],
+    [/electric|outlet|lighting/i, '⚡'], [/elevator/i, '🛗'], [/appliance|stove|refrigerator/i, '🍳'],
+    [/floor|stair/i, '🪵'], [/safety|smoke|carbon|fire/i, '🧯'], [/mold/i, '🦠'], [/gas/i, '🔥']];
+  function compIcon(cat) { const m = COMP_ICON.find(([re]) => re.test(cat || '')); return m ? m[1] : '📋'; }
+  function compCat(r) { return titleCase(r.major_category || 'Other'); }
+  const PLACE_WORDS = /^(apartment only|entire building|public area|building-wide|entire apartment)$/i;
+  function sentence(s) { s = String(s || '').trim().toLowerCase(); return s ? s[0].toUpperCase() + s.slice(1) : ''; }
+  // "Apartment Only · No Heat" -> "No heat"; "Ceiling · Collapsing Or Falling"
+  // -> "Ceiling collapsing or falling"; HPD's category when it says nothing else.
+  function compTitle(r) {
+    const minor = String(r.minor_category || '').trim(), code = String(r.problem_code || '').trim();
+    if (code && minor && !PLACE_WORDS.test(minor) && minor.toLowerCase() !== code.toLowerCase()) return sentence(minor + ' ' + code);
+    return sentence(code || minor || r.major_category || 'Complaint');
+  }
+  function shortDate(iso) {
+    const d = new Date(String(iso || '').slice(0, 10) + 'T12:00:00');
+    if (isNaN(d)) return String(iso || '').slice(0, 10);
+    return d.toLocaleDateString('en-US', d.getFullYear() === new Date().getFullYear() ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+  function compDays(a, b) {
+    const x = Date.parse(String(a || '').slice(0, 10)), y = Date.parse(String(b || '').slice(0, 10));
+    return isNaN(x) || isNaN(y) || y < x ? null : Math.round((y - x) / 864e5);
+  }
   function compRowHtml(r) {
     const open = (r.problem_status || '').toUpperCase() !== 'CLOSE';
-    const when = (r.received_date || '').slice(0, 10);
-    const what = [titleCase(r.major_category), titleCase(r.minor_category)].filter(Boolean).join(' — ');
-    const code = titleCase(r.problem_code);
+    const cat = compCat(r);
     const where = (r.apartment && r.apartment !== 'BLDG') ? 'Apt ' + r.apartment : titleCase(r.unit_type || '');
-    const meta = [when ? 'Reported ' + when : '', where, (r.type || '').toUpperCase() === 'EMERGENCY' ? 'Emergency' : ''].filter(Boolean).join(' · ');
-    // HPD's closing note is a paragraph; keep its first sentence, which says
-    // what the inspector found.
-    const note = String(r.status_description || '').replace(/\s+/g, ' ').trim().split(/(?<=\.)\s/)[0] || '';
-    const sdate = (r.problem_status_date || '').slice(0, 10);
-    return `<div class="hpd-viol">
-      <div class="hpd-viol-head"><span class="hpd-stat ${open ? 'warn' : ''}">${open ? 'Open' : 'Closed'}</span></div>
-      <div class="hpd-viol-txt">${esc(what || 'Complaint')}${code && code !== what ? ' · ' + esc(code) : ''}</div>
-      ${meta ? `<div class="hpd-viol-meta">${esc(meta)}</div>` : ''}
-      ${note ? `<div class="hpd-viol-last">${esc(note)}${sdate ? ' (' + esc(sdate) + ')' : ''}</div>` : ''}
+    const emergency = (r.type || '').toUpperCase() === 'EMERGENCY';
+    const days = open ? null : compDays(r.received_date, r.problem_status_date);
+    const meta = [cat, shortDate(r.received_date), emergency ? 'emergency' : '',
+                  days != null ? (days === 0 ? 'closed the same day' : `closed in ${days} day${days === 1 ? '' : 's'}`) : ''].filter(Boolean).join(' · ');
+    return `<div class="cmp-row" data-cat="${esc(cat)}" data-open="${open ? 1 : 0}">
+      <span class="cmp-ic${emergency && open ? ' hot' : ''}" aria-hidden="true">${compIcon(cat + ' ' + (r.minor_category || ''))}</span>
+      <div class="cmp-main"><div class="cmp-t">${esc(compTitle(r))}${where ? ' · ' + esc(where) : ''}</div>
+        <div class="cmp-m">${esc(meta)}</div></div>
+      <span class="cmp-pill ${open ? 'open' : ''}">${open ? 'Open' : 'Closed'}</span>
     </div>`;
+  }
+  function compChipsHtml(rows) {
+    const counts = new Map();
+    rows.forEach(r => counts.set(compCat(r), (counts.get(compCat(r)) || 0) + 1));
+    const top = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 6);
+    const open = rows.filter(r => (r.problem_status || '').toUpperCase() !== 'CLOSE').length;
+    const chip = (key, label, n, ic) => `<button type="button" class="cmp-chip" data-cf="${esc(key)}" aria-pressed="${key === 'all'}">${ic ? `<span aria-hidden="true">${ic}</span> ` : ''}${esc(label)} ${n}</button>`;
+    return `<div class="cmp-chips" role="group" aria-label="Filter complaints">${chip('all', 'All', rows.length)}${open ? chip('open', 'Open', open) : ''}${
+      top.map(([c, n]) => chip('cat:' + c, c, n, compIcon(c))).join('')}</div>`;
   }
   function compListHtml(rows) {
     if (!rows.length) return '<div class="hpd-viol-note" style="border:none">No complaints on file — nobody has reported this building to 311 / HPD.</div>';
     const head = rows.length >= COMP_LIMIT
-      ? `<div class="hpd-viol-note" style="border:none">The ${COMP_LIMIT} most recent problems tenants reported to 311 / HPD, newest first. A complaint is a report, not a finding — see Violations for what inspectors confirmed.</div>`
-      : `<div class="hpd-viol-note" style="border:none">${rows.length} problem${rows.length === 1 ? '' : 's'} tenants reported to 311 / HPD, newest first. A complaint is a report, not a finding — see Violations for what inspectors confirmed.</div>`;
-    return head + rows.map(compRowHtml).join('');
+      ? `<div class="hpd-viol-note" style="border:none">The ${COMP_LIMIT} most recent, newest first.</div>`
+      : '';
+    return compChipsHtml(rows) + head + `<div class="cmp-list">${rows.map(compRowHtml).join('')}</div>`
+      + '<div class="hpd-viol-note cmp-foot">A complaint is a report, not a finding — see Violations for what inspectors confirmed.</div>';
+  }
+  // A chip shows only its rows; All brings every row back.
+  function wireCompChips(body) {
+    body.querySelectorAll('[data-cf]').forEach(b => b.addEventListener('click', () => {
+      const f = b.dataset.cf;
+      body.querySelectorAll('[data-cf]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      body.querySelectorAll('.cmp-row').forEach(r => {
+        r.hidden = f === 'all' ? false : f === 'open' ? r.dataset.open !== '1' : 'cat:' + r.dataset.cat !== f;
+      });
+      track('complaints_filter', { f: f.replace(/^cat:/, '') });
+    }));
   }
 
   // HPD's notice text is written for inspectors: it repeats the address, pads with
@@ -9048,7 +9113,7 @@ function favActive() {
     const open = c.open || 0;
     document.getElementById('viol-title').textContent = rec.a || 'Complaints';
     document.getElementById('viol-sub').textContent =
-      `${total} complaint${total === 1 ? '' : 's'} on record · ${open} open — reported to 311 / NYC HPD`;
+      `${total} complaint${total === 1 ? '' : 's'} to 311 / HPD · ${open} open`;
     const body = document.getElementById('viol-body');
     body.innerHTML = '<div class="hpd-viol-note" style="border:none">Loading complaints from NYC Open Data…</div>';
     violSheet.hidden = false;
@@ -9058,6 +9123,7 @@ function favActive() {
       if (!sheetCurrent(gen)) return;
       if (violSheet.hidden) return;
       body.innerHTML = compListHtml(rows);
+      wireCompChips(body);
     }).catch(() => {
       if (!sheetCurrent(gen)) return;
       body.innerHTML = '<div class="hpd-viol-note" style="border:none">Couldn\'t reach NYC Open Data just now. Close and tap again to retry.</div>';

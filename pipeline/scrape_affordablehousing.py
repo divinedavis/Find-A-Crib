@@ -36,6 +36,12 @@ DATA = Path(os.environ.get("FAC_DOCROOT")
             or (HERE / "data" if Path(__file__).resolve().parent.name == "pipeline" else HERE))
 BUILDINGS = DATA / "buildings.min.json"
 OUT = DATA / "s8.json"
+# Every NYC listing whose landlord marks it as accepting Section 8, for the
+# app's Vouchers tab (owner, 2026-12-03: "remove nj and add voucher
+# listings"). s8.json keeps only the ~450 in rent-stabilized buildings (the
+# map's filter); this keeps all of them, ~3,000 a day, newest update first.
+VOUCHERS = DATA / "vouchers.json"
+VOUCHER_PHOTOS = 4
 
 API = "https://www.affordablehousing.com/v4/AjaxHandler?message=SearchListings"
 SITE = "https://www.affordablehousing.com"
@@ -75,12 +81,44 @@ def search(county, page):
         return json.loads(r.read())
 
 
+def voucher_record(l, boro, bbl):
+    """One listing for vouchers.json, or None when it isn't a voucher rental
+    with a rent and a link."""
+    if not l.get("ShowSection8Badge"):
+        return None
+    url = l.get("SeoFriendlyRentalUrl")
+    lo, hi = l.get("MinAskingRent") or 0, l.get("MaxAskingRent") or 0
+    if not url or not (RENT_MIN <= lo <= RENT_MAX):
+        return None
+    hi = hi if RENT_MIN <= hi <= RENT_MAX and hi >= lo else lo
+    photos = [p for p in (l.get("AllPhotos") or [l.get("Photo")]) if isinstance(p, str) and p.startswith("https://")]
+
+    def num(v):
+        return int(v) if isinstance(v, (int, float)) and v >= 0 else None
+    return {
+        "id": str(l.get("CommunityId") or "") + ("-" + str(l["AddressLine2"]) if l.get("AddressLine2") else ""),
+        "address": (l.get("AddressLine1") or "").strip(),
+        "unit": (l.get("AddressLine2") or "").strip() or None,
+        "borough": boro, "zip": l.get("Zip"),
+        "lat": l.get("Latitude"), "lng": l.get("Longitude"),
+        "rent_low": int(lo), "rent_high": int(hi),
+        "beds_min": num(l.get("MinBedroomCount")), "beds_max": num(l.get("MaxBedroomCount")),
+        "baths": num(l.get("MinFullBathCount")),
+        "title": (l.get("Title") or "").strip()[:90] or None,
+        "room": bool(l.get("IsRoomForRent")),
+        "photos": photos[:VOUCHER_PHOTOS],
+        "url": SITE + url,
+        "stabilized": bool(bbl),
+    }
+
+
 def main():
     records = json.loads(BUILDINGS.read_text())
     addr_idx = {b: build_index([r for r in records if r["b"] == b])
                 for b in ("M", "Bx", "Bk", "Q", "SI")}
 
     avail = {}
+    vouchers, seen_ids = [], set()
     total = matched = 0
     for county, boro in COUNTY_TO_BOROUGH.items():
         page, pages = 1, 1
@@ -100,6 +138,10 @@ def main():
             for l in listings:
                 total += 1
                 bbl = addr_idx[boro].get(normalize_addr(l.get("AddressLine1") or ""))
+                v = voucher_record(l, boro, bbl)
+                if v and v["id"] not in seen_ids:
+                    seen_ids.add(v["id"])
+                    vouchers.append(v)
                 if not bbl:
                     continue
                 matched += 1
@@ -127,8 +169,15 @@ def main():
         payload["updated"] = None
         payload["bldg"] = {}
     OUT.write_text(json.dumps(payload, separators=(",", ":")))
+    # A scan that found nothing (the site down, the endpoint changed) keeps
+    # yesterday's list rather than emptying the tab.
+    if vouchers:
+        tmp = VOUCHERS.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"updated": int(time.time()), "listings": vouchers}, separators=(",", ":")))
+        tmp.replace(VOUCHERS)
     print(f"listings scanned: {total}  matched to DHCR map: {matched}  "
-          f"buildings with live voucher listings: {len(avail)}")
+          f"buildings with live voucher listings: {len(avail)}  "
+          f"voucher listings for the app: {len(vouchers)}")
 
 
 if __name__ == "__main__":

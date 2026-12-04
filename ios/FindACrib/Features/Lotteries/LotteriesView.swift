@@ -35,7 +35,7 @@ struct LotteriesView: View {
         if CommandLine.arguments.contains("--reset-rt-dismissed") { UserDefaults.standard.removeObject(forKey: "fac.rtDismissed") }
     }
     @State private var showRealtimePlus = false
-    enum Pane: Hashable { case lotteries, rerentals, newJersey }
+    enum Pane: Hashable { case lotteries, rerentals, vouchers }
     @State private var pane: Pane = .lotteries
     /// The title + pane tabs' measured height: the list's top margin and
     /// how far they slide away (CollapsingHeader).
@@ -73,6 +73,7 @@ struct LotteriesView: View {
             if feed.checked { list } else { checking }
         }
         .task { await Qualify.shared.loadUnits() }
+        .task { if VoucherFeed.shared.all.isEmpty { await VoucherFeed.shared.load() } }
         .sheet(item: $sheet, onDismiss: {
             switch lastSheet {
             case .alerts: Task { await feed.refresh() }
@@ -181,8 +182,8 @@ struct LotteriesView: View {
         ZStack(alignment: .top) {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 12) {
-                    if pane != .newJersey { alertsBanner }
-                    if pane == .newJersey { njList } else if pane == .rerentals { rerentalList } else {
+                    if pane != .vouchers { alertsBanner }
+                    if pane == .vouchers { voucherList } else if pane == .rerentals { rerentalList } else {
                     HStack {
                         Text(countLine).font(.se(17, .bold)).foregroundStyle(SE.ink)
                         Spacer()
@@ -215,7 +216,7 @@ struct LotteriesView: View {
             }
             .contentMargins(.top, headerHeight, for: .scrollContent)
             .contentMargins(.top, headerHeight, for: .scrollIndicators)
-            .refreshable { await feed.refresh() }
+            .refreshable { await feed.refresh(); await VoucherFeed.shared.load() }
             .hidesChromeOnScroll(height: headerHeight)
             .background(SE.canvas)
             CollapsingHeader(height: $headerHeight) {
@@ -231,7 +232,7 @@ struct LotteriesView: View {
                         // Three panes: "Lotteries (n)" no longer fits beside the other
                         // two on a 375 pt phone, and the header already says Lotteries.
                         SEUnderlineTabs(options: [(Pane.lotteries, String(localized: "NYC (\(lotteries.count))")), (.rerentals, String(localized: "Re-rentals (\(rerentals.count))")),
-                                                  (.newJersey, String(localized: "NJ (\(feed.njOpen.count))"))], selection: $pane)
+                                                  (.vouchers, String(localized: "Vouchers (\(vouchers.count))"))], selection: $pane)
                             .padding(.bottom, 10)
                     }
                     .padding(.horizontal, 16).padding(.top, 8).background(SE.canvas)
@@ -297,133 +298,74 @@ struct LotteriesView: View {
             .font(.se(14)).foregroundStyle(SE.ink3).padding(.horizontal, 16).padding(.top, 4)
     }
 
-    // MARK: - New Jersey
+    // MARK: - Vouchers (replaced New Jersey, owner 2026-12-03)
 
-    /// County and Rentals/For sale filters (owner, 2026-09-25: "allow
-    /// filtering for nj counties"). The county is remembered across launches;
-    /// "" = every county.
-    @AppStorage("nj.county") private var njCounty = ""
-    @State private var njTenure: String? = nil
-    private var njShown: [LotteryFeed.NJLottery] {
-        LotteryFeed.njNarrow(feed.njOpen, county: njCounty.isEmpty ? nil : njCounty, tenure: njTenure)
-    }
-    private var njFiltering: Bool { !njCounty.isEmpty || njTenure != nil }
-    private var njRentals: [LotteryFeed.NJLottery] { njShown.filter(\.isRental) }
-    private var njSales: [LotteryFeed.NJLottery] { njShown.filter { !$0.isRental } }
-
-    private var njFilterBar: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                Menu {
-                    Button("All counties") { njCounty = "" }
-                    ForEach(LotteryFeed.njCounties(feed.njOpen), id: \.0) { c in
-                        Button("\(c.0) County (\(c.1))") {
-                            njCounty = c.0
-                            Analytics.shared.track("nj_filter", ["county": c.0])
-                        }
-                    }
-                } label: {
-                    njChip(njCounty.isEmpty ? String(localized: "County") : String(localized: "\(njCounty) County"), on: !njCounty.isEmpty, chevron: true)
-                }
-                .accessibilityIdentifier("nj-county")
-                ForEach([("rent", String(localized: "Rentals")), ("buy", String(localized: "For sale"))], id: \.0) { t in
-                    Button {
-                        njTenure = njTenure == t.0 ? nil : t.0
-                        Analytics.shared.track("nj_filter", ["tenure": njTenure ?? "any"])
-                    } label: { njChip(t.1, on: njTenure == t.0, chevron: false) }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("nj-tenure-\(t.0)")
-                        .accessibilityAddTraits(njTenure == t.0 ? .isSelected : [])
-                }
-            }
-        }
+    private var vouchers: [VoucherFeed.Listing] {
+        VoucherFeed.filter(VoucherFeed.shared.all, boroughs: feed.viewBoroughs, beds: Set(beds))
     }
 
-    private func njChip(_ title: String, on: Bool, chevron: Bool) -> some View {
-        HStack(spacing: 5) {
-            Text(title).font(.se(15, .semibold)).lineLimit(1)
-            if chevron { Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)) }
-        }
-        .foregroundStyle(on ? .white : SE.ink)
-        .padding(.horizontal, 12).padding(.vertical, 8)
-        .background(on ? SE.royal : SE.surface)
-        .overlay(Capsule().stroke(on ? SE.royalInk : SE.lineSoft, lineWidth: 1))
-        .clipShape(Capsule())
-    }
-
-    @ViewBuilder private var njList: some View {
-        njFilterBar.padding(.horizontal, 16)
+    @ViewBuilder private var voucherList: some View {
+        let v = VoucherFeed.shared
         HStack {
-            Text(feed.loading && feed.nj.isEmpty ? String(localized: "Loading…")
-                 : njFiltering ? String(localized: "\(njShown.count) of \(feed.njOpen.count) open in New Jersey") : String(localized: "\(feed.njOpen.count) open in New Jersey"))
+            Text(v.loading && v.all.isEmpty ? String(localized: "Loading…") : String(localized: "\(vouchers.count) taking vouchers in \(boroughNames)"))
                 .font(.se(17, .bold)).foregroundStyle(SE.ink)
-                .accessibilityIdentifier("nj-count")
+                .accessibilityIdentifier("vouchers-count")
             Spacer()
-            if njFiltering {
-                Button("Clear") { njCounty = ""; njTenure = nil }
-                    .font(.se(16, .bold)).foregroundStyle(SE.royalInk)
-                    .accessibilityIdentifier("nj-clear")
-            }
+            filterButton
         }
         .padding(.horizontal, 16)
-        if feed.njOpen.isEmpty && !feed.loading {
-            message(String(localized: "No New Jersey drawings right now"),
-                    String(localized: "Affordable Homes New Jersey isn't listing an open drawing today. Pull down to check again."))
-        } else if njShown.isEmpty && !feed.loading {
-            message(njCounty.isEmpty ? String(localized: "None in this selection") : String(localized: "None in \(njCounty) County"),
-                    String(localized: "\(feed.njOpen.count) drawings are open elsewhere in New Jersey. Pick another county or tap Clear."))
+        if v.failed {
+            message(String(localized: "Couldn't load voucher listings"), String(localized: "Check your connection and pull down to try again."))
+        } else if vouchers.isEmpty && !v.loading {
+            message(String(localized: "None right now"),
+                    beds.isEmpty ? String(localized: "No voucher listings in \(boroughNames) today. Pull down to check again.")
+                                 : String(localized: "None with \(bedsWords) in \(boroughNames). Change Beds under Filter."))
         }
-        if !njRentals.isEmpty {
-            njSection(String(localized: "Rentals"), njRentals)
+        LazyVGrid(columns: columns, alignment: .leading, spacing: 12) {
+            ForEach(vouchers.prefix(200)) { voucherCard($0) }
         }
-        if !njSales.isEmpty {
-            njSection(String(localized: "Homes for sale"), njSales)
-        }
-        Text("From Affordable Homes New Jersey (CGP&H), checked daily. To be in a drawing, fill in CGP&H's pre-application, then join that town's waiting list from your CGP&H profile by the date shown. Units, rents and income limits are shown in your profile.")
+        .padding(.horizontal, sizeClass == .regular ? 16 : 0)
+        Text("Listings whose landlords accept Section 8 vouchers, from AffordableHousing.com (where HPD and NYCHA send voucher landlords), checked every morning. Confirm rent and availability with the landlord.")
             .font(.se(14)).foregroundStyle(SE.ink3).padding(.horizontal, 16).padding(.top, 4)
     }
 
-    @ViewBuilder private func njSection(_ title: String, _ items: [LotteryFeed.NJLottery]) -> some View {
-        Text(title).font(.se(15, .bold)).foregroundStyle(SE.ink2).textCase(.uppercase)
-            .padding(.horizontal, 16).padding(.top, 4)
-        LazyVGrid(columns: columns, alignment: .leading, spacing: 12) {
-            ForEach(items) { njCard($0) }
-        }
-        .padding(.horizontal, sizeClass == .regular ? 16 : 0)
-    }
-
-    private func njCard(_ l: LotteryFeed.NJLottery) -> some View {
-        let days = LotteryFeed.daysLeft(l.closes)
-        return VStack(alignment: .leading, spacing: 6) {
-            NJPhoto(lottery: l)
-            Text(l.development ?? l.town).font(.se(19, .bold)).foregroundStyle(SE.ink)
-            Text([l.development == nil ? nil : l.town, l.county.map { String(localized: "\($0) County, NJ") } ?? String(localized: "New Jersey"), l.isRental ? String(localized: "Rental") : "For sale"]
-                    .compactMap { $0 }.joined(separator: " · "))
-                .font(.se(15, .semibold)).foregroundStyle(SE.ink2)
-            Text(njWhen(l, days)).font(.se(16)).foregroundStyle((days ?? 99) <= 3 ? SE.warnInk : SE.ink)
-            if let href = l.href, let url = URL(string: href) {
-                // Opens the listing itself on CGP&H (owner, 2026-09-24: the home
-                // page "is a generic website - i dont see the actual listing").
+    private func voucherCard(_ l: VoucherFeed.Listing) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let u = l.photoURL {
+                AsyncImage(url: u) { img in img.resizable().scaledToFill() } placeholder: { SE.lineSoft }
+                    .frame(maxWidth: .infinity).frame(height: 200).clipped()
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .accessibilityHidden(true)
+            }
+            HStack(alignment: .firstTextBaseline) {
+                Text(verbatim: l.rentText).font(.se(22, .bold)).foregroundStyle(SE.ink)
+                + Text("/mo").font(.se(15)).foregroundStyle(SE.ink2)
+                Spacer()
+                if let b = l.bedsText {
+                    Text(verbatim: [b, l.baths.map { String(localized: "\($0) ba") }].compactMap { $0 }.joined(separator: " · "))
+                        .font(.se(15, .semibold)).foregroundStyle(SE.ink2)
+                }
+            }
+            Text(verbatim: l.address).font(.se(19, .bold)).foregroundStyle(SE.ink)
+            Text(verbatim: l.place).font(.se(15, .semibold)).foregroundStyle(SE.ink2)
+            HStack(spacing: 6) {
+                SEBadge(text: String(localized: "Accepts Section 8"), icon: "checkmark.seal.fill", fill: SE.goodWash, ink: SE.goodInk)
+                if l.stabilized == true {
+                    SEBadge(text: String(localized: "Rent-stabilized"), icon: "building.2.fill", fill: SE.paleBlue, ink: SE.royalInk)
+                }
+            }
+            .padding(.top, 2)
+            if let url = URL(string: l.url) {
                 SEPrimaryButton(title: String(localized: "View the listing"), icon: "arrow.up.right") {
-                    Analytics.shared.track("outbound", ["kind": "nj_cgph", "href": href, "town": l.town, "from": "lotteries_tab"])
+                    Analytics.shared.track("outbound", ["kind": "voucher_listing", "href": l.url, "borough": l.borough, "from": "lotteries_tab"])
                     openURL(url)
                 }
                 .padding(.top, 6)
             }
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading).background(SE.surface)
-        // A container, so the card's id is not stamped onto the photo and
-        // buttons inside it (the Events cards had the same problem).
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("nj-lottery-card")
-    }
-
-    private func njWhen(_ l: LotteryFeed.NJLottery, _ days: Int?) -> String {
-        guard let c = l.closes, let d = days else { return String(localized: "Waiting list opening soon") }
-        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.timeZone = TimeZone(identifier: "America/New_York")
-        let out = DateFormatter(); out.setLocalizedDateFormatFromTemplate("EEEMMMd"); out.timeZone = f.timeZone
-        let when = f.date(from: c).map { out.string(from: $0) } ?? c
-        return String(localized: "Join the waiting list by \(when)") + (d == 0 ? String(localized: " (today)") : d == 1 ? String(localized: " (tomorrow)") : " (\(d)d)")
+        .accessibilityIdentifier("voucher-card")
     }
 
     private var boroughNames: String {

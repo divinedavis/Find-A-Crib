@@ -1798,17 +1798,21 @@ final class AffordableCityNeighborhoodTests: XCTestCase {
 }
 
 /// NJ street photos only for a search hit in the drawing's own town.
-final class NJPhotoMatchTests: XCTestCase {
-    func testOnlyTheDrawingsOwnBuildingCounts() {
-        // Real hits from Apple's search, 2026-09-26.
-        XCTAssertTrue(NJPhotos.accept(town: "Paramus", development: "Vermella Paramus", name: "Vermella Way", locality: "Paramus", state: "NJ"))
-        XCTAssertTrue(NJPhotos.accept(town: "Washington Township", development: "The Overlook at Van Emburgh", name: "Van Emburgh Ave", locality: "Township Of Washington", state: "NJ"))
-        XCTAssertTrue(NJPhotos.accept(town: "South Brunswick", development: "Princeton Orchards", name: "Princeton Orchards Apartments", locality: "Dayton", state: "NJ"), "two words carry it outside the postal town")
-        XCTAssertTrue(NJPhotos.accept(town: "Woodland Park", development: "1108 McBride Avenue", name: "1108 McBride Ave", locality: "Woodland Park", state: "NJ"))
-        XCTAssertFalse(NJPhotos.accept(town: "Wayne", development: "Wayne Villas", name: "Wayne St", locality: "Wayne", state: "NJ"), "only the town's name")
-        XCTAssertFalse(NJPhotos.accept(town: "Middle Township", development: "Coral Point", name: "Coral Ln", locality: "Ocean City", state: "NJ"), "one word, wrong town")
-        XCTAssertFalse(NJPhotos.accept(town: "Springfield", development: "Springfield Greens", name: "Springfield Ave", locality: "Union", state: "NJ"))
-        XCTAssertFalse(NJPhotos.accept(town: "Paramus", development: "Vermella Paramus", name: "Vermella Way", locality: "Paramus", state: "NY"), "not New Jersey")
+/// The Vouchers tab (owner, 2026-12-03, in place of NJ): borough and Beds.
+final class VoucherFeedTests: XCTestCase {
+    func testFilterByBoroughAndBeds() {
+        func l(_ id: String, _ b: String, _ lo: Int?, _ hi: Int?, room: Bool = false) -> VoucherFeed.Listing {
+            VoucherFeed.Listing(id: id, address: "1 Main St", unit: nil, borough: b, zip: nil, lat: nil, lng: nil, rent_low: 2000, rent_high: 2000,
+                                beds_min: lo, beds_max: hi, baths: 1, title: nil, room: room, photos: nil, url: "https://x.test", stabilized: nil)
+        }
+        let all = [l("1", "Bk", 1, 1), l("2", "M", 2, 3), l("3", "Bk", 0, 0), l("4", "Bk", 5, 5), l("5", "Bk", nil, nil, room: true)]
+        XCTAssertEqual(VoucherFeed.filter(all, boroughs: ["Bk"], beds: []).map(\.id), ["1", "3", "4", "5"])
+        XCTAssertEqual(VoucherFeed.filter(all, boroughs: ["Bk", "M"], beds: [3]).map(\.id), ["2"], "a 2–3 bed listing has a 3")
+        XCTAssertEqual(VoucherFeed.filter(all, boroughs: ["Bk"], beds: [4]).map(\.id), ["4"], "4 means four or more")
+        XCTAssertEqual(VoucherFeed.filter(all, boroughs: ["Bk"], beds: [0]).map(\.id), ["3"])
+        XCTAssertEqual(l("2", "M", 2, 3).bedsText, "2–3 bd")
+        XCTAssertEqual(l("3", "Bk", 0, 0).bedsText, "Studio")
+        XCTAssertEqual(l("5", "Bk", nil, nil, room: true).bedsText, "Room")
     }
 }
 

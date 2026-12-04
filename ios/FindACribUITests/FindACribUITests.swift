@@ -1856,34 +1856,21 @@ final class FindACribUITests: XCTestCase {
         let rerental = app.descendants(matching: .any)["rerental-card"].firstMatch
         XCTAssertTrue(rerental.waitForExistence(timeout: 10) || app.descendants(matching: .any)["lotteries-empty"].firstMatch.exists,
                       "the Re-rentals pane should list re-rentals or say none are posted")
-        // The NJ pane (owner, 2026-09-24): Affordable Homes New Jersey's
-        // drawings, each with a way to apply; no Beds strip, as NJ lists no sizes.
-        let njTab = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'NJ'")).firstMatch
-        XCTAssertTrue(njTab.isHittable, "the NJ pane must fit beside the other two")
-        njTab.tap()
-        let nj = app.descendants(matching: .any)["nj-lottery-card"].firstMatch
-        XCTAssertTrue(nj.waitForExistence(timeout: 10) || app.descendants(matching: .any)["lotteries-empty"].firstMatch.exists,
-                      "the NJ pane should list drawings or say none are open")
-        if nj.exists {
+        // The Vouchers pane (owner, 2026-12-03; replaced NJ): listings whose
+        // landlords accept Section 8, each with a way to the listing.
+        let vTab = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Vouchers'")).firstMatch
+        XCTAssertTrue(vTab.isHittable, "the Vouchers pane must fit beside the other two")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'NJ'")).firstMatch.exists, "NJ is gone")
+        vTab.tap()
+        let voucher = app.descendants(matching: .any)["voucher-card"].firstMatch
+        XCTAssertTrue(voucher.waitForExistence(timeout: 15) || app.descendants(matching: .any)["lotteries-empty"].firstMatch.exists,
+                      "the Vouchers pane should list listings or say none are posted")
+        if voucher.exists {
             XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'View the listing'")).firstMatch.exists)
+            XCTAssertTrue(app.staticTexts["Accepts Section 8"].firstMatch.exists)
         }
-        XCTAssertFalse(app.buttons["segment-4+"].exists, "no Beds strip on the NJ pane")
-        // County filter (owner, 2026-09-25): pick the first county in the menu,
-        // the count reads N of M, and Clear brings every drawing back.
-        let county = app.buttons["nj-county"]
-        XCTAssertTrue(county.waitForExistence(timeout: 5), "the NJ pane has a County menu")
-        if nj.exists {
-            county.tap()
-            let firstCounty = app.buttons.matching(NSPredicate(format: "label ENDSWITH ')' AND label CONTAINS 'County ('")).firstMatch
-            XCTAssertTrue(firstCounty.waitForExistence(timeout: 5), "the menu lists counties with their counts")
-            firstCounty.tap()
-            let njCount = app.staticTexts["nj-count"]
-            XCTAssertTrue(njCount.label.contains(" of "), "filtered by county, the count says N of M: \(njCount.label)")
-            let njShot = XCTAttachment(screenshot: app.screenshot()); njShot.name = "nj-county"; njShot.lifetime = .keepAlways; add(njShot)
-            app.buttons["nj-clear"].tap()
-            XCTAssertFalse(njCount.label.contains(" of "), "Clear shows every county again")
-        }
-        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "lotteries-nj"; shot.lifetime = .keepAlways; add(shot)
+        XCTAssertTrue(app.staticTexts["vouchers-count"].exists)
+        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "lotteries-vouchers"; shot.lifetime = .keepAlways; add(shot)
     }
 
     /// Your Crib (owner, 2026-10-15; replaced Events): an address shows its

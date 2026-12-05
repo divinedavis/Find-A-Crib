@@ -1,0 +1,273 @@
+import XCTest
+
+/// The Lotteries tab: lotteries, vouchers, their pages, filters, scrolling.
+/// Part of FindACribUITests (one class, split by screen on 2026-12-05;
+/// the test ids stay FindACribUITests/FindACribUITests/test…).
+extension FindACribUITests {
+    /// A re-rental card opens its own page in the app (owner picked mock #1,
+    /// 2026-11-19): tap the address, see the page with the tab bar gone and
+    /// the agent one tap away, then come back to the same results.
+    /// A Housing Connect lottery opens its own page from its card (owner,
+    /// 2026-11-29: "like the rerentals have"): name, rent and income tiles,
+    /// how the lottery works, Apply on Housing Connect; the tab bar hides and
+    /// back returns to the list.
+    /// A voucher card opens its own page like a re-rental's (owner,
+    /// 2026-12-04): photo + address open it; the page has the photos, rent,
+    /// what Section 8 means here, ⋯ with Directions and Share, View listing,
+    /// and pull to save lands it in My Activity.
+    func testTappingAVoucherOpensItsPage() throws {
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--reset-saved-listings"]
+        app.launch()
+        let tab = app.buttons["tab-Lotteries"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 20))
+        tab.tap()
+        let vTab = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Vouchers'")).firstMatch
+        XCTAssertTrue(vTab.waitForExistence(timeout: 15))
+        vTab.tap()
+        let open = app.buttons["voucher-card-open"].firstMatch
+        guard open.waitForExistence(timeout: 30) else {
+            XCTAssertTrue(app.descendants(matching: .any)["lotteries-empty"].firstMatch.exists, "no voucher cards and no empty message")
+            return
+        }
+        for _ in 0..<4 where !open.isHittable { app.swipeUp() }
+        let address = open.label
+        open.tap()
+        let page = app.descendants(matching: .any)["voucher-page"].firstMatch
+        XCTAssertTrue(page.waitForExistence(timeout: 10), "tapping a voucher card's address did not open its page")
+        XCTAssertTrue(address.contains(app.staticTexts["voucher-page-address"].label), "the page is the listing tapped: \(address)")
+        XCTAssertTrue(app.descendants(matching: .any)["voucher-page-note"].firstMatch.exists, "the page explains the voucher")
+        XCTAssertTrue(app.staticTexts["Accepts Section 8"].firstMatch.exists)
+        XCTAssertTrue(app.buttons["voucher-page-view"].isHittable, "View listing floats at the bottom")
+        XCTAssertFalse(app.descendants(matching: .any)["tab-Lotteries"].firstMatch.isHittable, "the tab bar hides on the page")
+        app.buttons["voucher-page-more"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["voucher-page-directions"].waitForExistence(timeout: 5), "⋯ offers Directions")
+        XCTAssertTrue(app.buttons["voucher-page-share"].exists, "⋯ offers Share")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()   // close the menu
+        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "voucher-page"; shot.lifetime = .keepAlways; add(shot)
+        Thread.sleep(forTimeInterval: 0.8)
+        let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+        top.press(forDuration: 0.1, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 320)), withVelocity: .slow, thenHoldForDuration: 1.2)
+        Thread.sleep(forTimeInterval: 0.8)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(open.waitForExistence(timeout: 10), "back returns to the voucher list")
+        app.buttons["tab-My Activity"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["saved-listing"].firstMatch.waitForExistence(timeout: 10), "pulling the page down saved it to My Activity")
+        app.buttons["saved-listing"].firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["voucher-page"].firstMatch.waitForExistence(timeout: 10), "the saved voucher opens its page")
+        // Pulling a saved page again removes it (owner, 2026-12-05: "Pulling
+        // down should also unsave").
+        Thread.sleep(forTimeInterval: 1.0)
+        top.press(forDuration: 0.1, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 320)), withVelocity: .slow, thenHoldForDuration: 1.2)
+        Thread.sleep(forTimeInterval: 0.8)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["saved-listing"].firstMatch.waitForNonExistence(timeout: 10), "a second pull should remove it from My Activity")
+    }
+
+    func testTappingALotteryOpensItsPage() throws {
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash"]
+        app.launch()
+        let tab = app.buttons["tab-Lotteries"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 20))
+        tab.tap()
+        let open = app.buttons["lottery-card-open"].firstMatch
+        guard open.waitForExistence(timeout: 30) else {
+            XCTAssertTrue(app.descendants(matching: .any)["lotteries-empty"].firstMatch.exists, "no lottery cards and no empty message")
+            return
+        }
+        for _ in 0..<4 where !open.isHittable { app.swipeUp() }
+        let name = open.label
+        open.tap()
+        let page = app.descendants(matching: .any)["lottery-page"].firstMatch
+        XCTAssertTrue(page.waitForExistence(timeout: 10), "tapping a lottery's name did not open its page")
+        XCTAssertTrue(app.staticTexts["lottery-page-name"].label.count > 0 && name.contains(app.staticTexts["lottery-page-name"].label),
+                      "the page is the lottery tapped: \(name)")
+        XCTAssertTrue(app.descendants(matching: .any)["lottery-page-how"].firstMatch.exists, "the page explains how the lottery works")
+        XCTAssertTrue(app.buttons["lottery-page-apply"].exists, "the page has Apply on Housing Connect")
+        XCTAssertFalse(app.descendants(matching: .any)["tab-Lotteries"].firstMatch.isHittable, "the tab bar hides on the page")
+        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "lottery-page"; shot.lifetime = .keepAlways; add(shot)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(open.waitForExistence(timeout: 10), "back returns to the lottery list")
+    }
+
+    /// The same on the Lotteries tab: its title and pane tabs slide away;
+    /// the tab bar stays.
+    func testLotteriesHideHeaderButKeepTabBarOnScroll() throws {
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--tab", "lotteries", "--lotteries-demo"]
+        app.launch()
+        let panes = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Re-rentals'")).firstMatch
+        let tab = app.buttons["tab-Search"]
+        XCTAssertTrue(panes.waitForExistence(timeout: 30))
+        // The Re-rentals pane: ~120 listings to scroll. The NYC pane follows
+        // live Housing Connect and read "NYC (0)" in one full-suite run.
+        panes.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["rerental-card"].firstMatch.waitForExistence(timeout: 15), "the list has re-rentals to scroll")
+        XCTAssertTrue(tab.exists, "the tab bar shows at the top")
+        XCTAssertFalse(panes.waitForNonExistence(timeout: 2), "the header never hides without a swipe")
+        app.swipeUp(velocity: .slow); app.swipeUp(velocity: .slow)
+        XCTAssertTrue(panes.waitForNonExistence(timeout: 5), "scrolling down hides the title and pane tabs")
+        XCTAssertTrue(tab.isHittable, "the tab bar stays, tappable")
+        app.swipeDown(velocity: .slow)
+        XCTAssertTrue(panes.waitForExistence(timeout: 5), "scrolling up brings the pane tabs back")
+    }
+
+    func testLotteriesFilterHoldsBeds() throws {
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--tab", "lotteries", "--lotteries-demo", "--plus-demo"]
+        app.launch()
+        let pane = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Re-rentals'")).firstMatch
+        XCTAssertTrue(pane.waitForExistence(timeout: 30))
+        pane.tap()
+        XCTAssertFalse(app.buttons["segment-1"].exists, "no Beds strip on the tab")
+        let filter = app.buttons["rerentals-filter"]
+        XCTAssertTrue(filter.waitForExistence(timeout: 10), "the Filter button sits by the count")
+        filter.tap()
+        let one = app.buttons["segment-1"]
+        XCTAssertTrue(one.waitForExistence(timeout: 5), "Beds is in the Filter sheet")
+        // Beds is remembered between launches: start from none picked.
+        for label in ["Studio", "1", "2", "3", "4+"] {
+            let seg = app.buttons["segment-\(label)"]
+            if seg.exists && seg.isSelected { seg.tap() }
+        }
+        one.tap()
+        app.buttons["Close"].tap()
+        XCTAssertTrue(app.buttons["Filter (1)"].waitForExistence(timeout: 5), "the button counts the filter")
+        XCTAssertFalse(app.buttons["rerentals-unsized"].exists, "no show-them row")
+        XCTAssertFalse(app.buttons["qualify-out-of-range"].exists, "no show-them row")
+        app.buttons["rerentals-filter"].tap()
+        XCTAssertTrue(app.buttons["segment-1"].waitForExistence(timeout: 5))
+        app.buttons["segment-1"].tap()   // leave Beds as it was
+        app.buttons["Close"].tap()
+    }
+
+    func testLotteriesTabSignupScreenThenListsForSubscribers() throws {
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash"]
+        app.launch()
+        let tab = app.buttons["tab-Lotteries"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 20), "the Lotteries tab shows for everyone")
+        tab.tap()
+        let signup = app.buttons["lotteries-signup"]
+        XCTAssertTrue(signup.waitForExistence(timeout: 10), "not subscribed: the alerts banner sits above the list")
+        XCTAssertFalse(app.buttons["Cancel"].waitForExistence(timeout: 3), "no sheet may open by itself")
+        let anyCard = app.descendants(matching: .any)["lottery-card"].firstMatch
+        XCTAssertTrue(anyCard.waitForExistence(timeout: 15) || app.descendants(matching: .any)["lotteries-empty"].firstMatch.exists,
+                      "not subscribed: the tab still lists lotteries (or says none are open)")
+        XCTAssertTrue(app.staticTexts["All five boroughs"].exists, "a non-subscriber sees all five boroughs")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label MATCHES[c] %@", Self.freeWord)).firstMatch.exists,
+                       "nothing on the tab may call alerts free (owner, 2026-09-30)")
+        signup.tap()
+        let cancel = app.buttons["Cancel"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: 10), "signed out, the button opens sign-in first")
+        XCTAssertTrue(app.buttons["sign-in-apple"].exists, "sign-in for alerts must offer Apple")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier CONTAINS 'google'")).firstMatch.exists, "…and Google")
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "no keyboard until they choose email")
+        // The alerts box sits above Apple/Google, and adding it must not push
+        // the email links off the first screen (owner, 2026-10-11).
+        let promise = app.descendants(matching: .any)["alerts-promise-box"].firstMatch
+        XCTAssertTrue(promise.exists, "sign-in for alerts explains what the alerts are")
+        XCTAssertLessThan(promise.frame.minY, app.buttons["sign-in-apple"].frame.minY, "the box goes above Apple")
+        XCTAssertTrue(app.buttons["create-account-toggle"].isHittable, "No account? Create one is on screen")
+        XCTAssertTrue(app.buttons["forgot-password"].isHittable, "Forgot password? is on screen")
+        XCTAssertTrue(app.staticTexts["In-app notifications and emails at 8 AM daily"].exists, "not \"push\" (owner, 2026-10-11)")
+        // The Plus row's small button opens the Plus page over sign-in, and
+        // closing it comes back to sign-in.
+        let getPlus = app.buttons["alerts-promise-plus"]
+        XCTAssertTrue(getPlus.isHittable, "Get Plus sits on the Plus row")
+        getPlus.tap()
+        XCTAssertTrue(app.buttons["paywall-sign-in"].waitForExistence(timeout: 10), "Get Plus opens the Plus page")
+        app.buttons["paywall-close"].tap()
+        XCTAssertTrue(getPlus.waitForExistence(timeout: 5), "closing Plus returns to sign-in")
+        // Tapping Email brings Password into view and Sign in rides on the
+        // keyboard; tapping Password keeps Sign in there (owner, 2026-10-11,
+        // again 2026-10-14 with the Passwords bar making the keyboard taller).
+        app.textFields["email-field"].tap()
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
+        let password = app.secureTextFields["password-field"], submit = app.buttons["email-submit"]
+        // Email and Password both show, wholly above the Sign in bar: the bar
+        // covered Password on the records sheet (owner, 2026-10-15).
+        let email = app.textFields["email-field"]
+        let above = NSPredicate { _, _ in password.isHittable && submit.isHittable && submit.frame.maxY <= keyboard.frame.minY + 1
+            && password.frame.maxY <= submit.frame.minY + 1 && email.frame.minY >= 0 && email.isHittable }
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: above, object: nil)], timeout: 5), .completed,
+                       "Password and Sign in sit above the keyboard")
+        password.tap()
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: above, object: nil)], timeout: 5), .completed,
+                       "with Password focused, Sign in still sits above the keyboard")
+        XCTAssertEqual(app.buttons.matching(identifier: "email-submit").count, 1, "one Sign in button, not two")
+        // A tap outside any field closes the keyboard (owner, 2026-10-14).
+        app.staticTexts["or continue with email"].tap()
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: keyboard)], timeout: 5),
+                       .completed, "tapping outside the fields closes the keyboard")
+        XCTAssertTrue(submit.waitForExistence(timeout: 3), "Sign in is back in the form")
+        cancel.tap()
+        XCTAssertTrue(signup.waitForExistence(timeout: 5))
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--lotteries-demo"]
+        app.launch()
+        XCTAssertTrue(tab.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["tab-My Activity"].isHittable && app.buttons["tab-Profile"].isHittable
+                      && app.buttons["tab-Your Crib"].isHittable, "all five tabs must fit")
+        tab.tap()
+        let card = app.descendants(matching: .any)["lottery-card"].firstMatch
+        let empty = app.descendants(matching: .any)["lotteries-empty"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 15) || empty.exists, "the tab should list lotteries or say none are open")
+        XCTAssertFalse(app.buttons["lotteries-signup"].exists, "a subscriber sees no alerts banner")
+        if card.exists {
+            XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Apply on Housing Connect'")).firstMatch.exists)
+            // A photo of the building (owner, 2026-09-25: "are we not able to get images for these?")
+            XCTAssertTrue(app.descendants(matching: .any)["lottery-photo"].firstMatch.waitForExistence(timeout: 5),
+                          "Housing Connect cards show the street at the address")
+        }
+        // Beds filter (owner, 2026-09-21; in the Filter sheet since 2026-10-17):
+        // a size no open lottery has leaves the pane saying so, and clearing
+        // it brings the list back.
+        func setBeds(_ pick: String?) {
+            app.buttons["lotteries-edit"].tap()
+            let fourPlus = app.buttons["segment-4+"]
+            XCTAssertTrue(fourPlus.waitForExistence(timeout: 5), "Beds sits in the Filter sheet")
+            // Beds is remembered across launches (@AppStorage): a simulator that
+            // last had "1" picked would make 4+ mean "1 or 4+" and hide nothing.
+            for label in ["Studio", "1", "2", "3", "4+"] {
+                let seg = app.buttons["segment-\(label)"]
+                if seg.exists && seg.isSelected { seg.tap() }
+            }
+            if let pick { app.buttons["segment-\(pick)"].tap() }
+            app.buttons["Close"].tap()
+        }
+        if card.exists {
+            setBeds(nil)
+            XCTAssertTrue(card.waitForExistence(timeout: 5))
+            let before = app.descendants(matching: .any).matching(identifier: "lottery-card").count
+            setBeds("4+")
+            let shown = app.descendants(matching: .any).matching(identifier: "lottery-card").count
+            XCTAssertTrue(shown < before || app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'None with'")).firstMatch.waitForExistence(timeout: 3),
+                          "4+ beds should hide lotteries without a 4-bed")
+            setBeds(nil)
+            XCTAssertTrue(card.waitForExistence(timeout: 5), "clearing Beds brings the lotteries back")
+        }
+        // The Re-rentals pane: the agents' re-rentals in the same boroughs.
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Re-rentals'")).firstMatch.tap()
+        let rerental = app.descendants(matching: .any)["rerental-card"].firstMatch
+        XCTAssertTrue(rerental.waitForExistence(timeout: 10) || app.descendants(matching: .any)["lotteries-empty"].firstMatch.exists,
+                      "the Re-rentals pane should list re-rentals or say none are posted")
+        // The Vouchers pane (owner, 2026-12-03; replaced NJ): listings whose
+        // landlords accept Section 8, each with a way to the listing.
+        let vTab = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Vouchers'")).firstMatch
+        XCTAssertTrue(vTab.isHittable, "the Vouchers pane must fit beside the other two")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'NJ'")).firstMatch.exists, "NJ is gone")
+        vTab.tap()
+        let voucher = app.descendants(matching: .any)["voucher-card"].firstMatch
+        XCTAssertTrue(voucher.waitForExistence(timeout: 15) || app.descendants(matching: .any)["lotteries-empty"].firstMatch.exists,
+                      "the Vouchers pane should list listings or say none are posted")
+        if voucher.exists {
+            XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'View the listing'")).firstMatch.exists)
+            XCTAssertTrue(app.staticTexts["Accepts Section 8"].firstMatch.exists)
+        }
+        XCTAssertTrue(app.staticTexts["vouchers-count"].exists)
+        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "lotteries-vouchers"; shot.lifetime = .keepAlways; add(shot)
+    }
+}

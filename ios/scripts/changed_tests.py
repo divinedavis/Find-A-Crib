@@ -30,7 +30,7 @@ NEVER = {"PerformanceTests", "MarketingCapture"}   # perf runs on its own; captu
 MAX_UI = 20
 
 FUNC = re.compile(r"^\s*(?:override\s+)?func\s+(test\w*)\s*\(")
-CLASS = re.compile(r"^\s*(?:final\s+)?class\s+(\w+)\s*:")
+CLASS = re.compile(r"^\s*(?:(?:final\s+)?class\s+(\w+)\s*:|extension\s+(\w+)\s*\{)")
 SUBSCRIPT = re.compile(r'\["((?:[^"\\]|\\\([^)]*\))*)"\]')
 LITERAL = re.compile(r'"([a-z][a-z0-9]*-[A-Za-z0-9-]*)')   # kebab ids: "card-address", "tab-"
 
@@ -66,7 +66,9 @@ def ui_tests():
         cls, cur = None, None
         for i, line in enumerate(lines, 1):
             if (m := CLASS.match(line)):
-                cls = m.group(1)
+                # FindACribUITests is one class split across files by screen
+                # (2026-12-05): "extension FindACribUITests {" names it too.
+                cls = m.group(1) or m.group(2)
             if FUNC.match(line) or re.match(r"^\s*(?:private\s+|static\s+)*func\s", line) or CLASS.match(line):
                 if cur:
                     tests.append(cur)

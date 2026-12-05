@@ -11,6 +11,9 @@ def test_parses_ui_tests_and_skips_perf():
     ids = [t[0] for t in ct.ui_tests()]
     assert "FindACribUITests/FindACribUITests/testSearchTabKeepsItsScrollAfterAnotherTab" in ids
     assert "FindACribUITests/AccessibilityAuditTests/testEveryTab" in ids
+    # Tests in the by-screen files are still FindACribUITests's (2026-12-05).
+    assert "FindACribUITests/FindACribUITests/testTappingAVoucherOpensItsPage" in ids   # LotteriesUITests.swift
+    assert "FindACribUITests/ReviewPromptUITests/testProfileHasARateLink" in ids
     assert not any("/PerformanceTests/" in i or "/MarketingCapture/" in i for i in ids)
 
 

@@ -1833,6 +1833,12 @@ final class VoucherFeedTests: XCTestCase {
         s.save(.voucher, key: "123-4B", title: "82 Rutgers Slip", subtitle: "Accepts Section 8 · $1,800/mo")
         XCTAssertTrue(SavedListings(defaults: d).isSaved(.voucher, "123-4B"))
         XCTAssertFalse(SavedListings(defaults: d).isSaved(.rerental, "123-4B"))
+        // Pulling the page again removes it (2026-12-05); other kinds stay.
+        s.save(.rerental, key: "123-4B", title: "x", subtitle: "y")
+        s.unsave(.voucher, key: "123-4B")
+        XCTAssertFalse(SavedListings(defaults: d).isSaved(.voucher, "123-4B"))
+        XCTAssertTrue(SavedListings(defaults: d).isSaved(.rerental, "123-4B"))
+        s.unsave(.voucher, key: "missing")   // a no-op, not a crash
     }
 }
 

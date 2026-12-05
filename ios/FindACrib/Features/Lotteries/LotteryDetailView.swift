@@ -64,7 +64,7 @@ struct LotteryDetailView: View {
         .pullToSave(isSaved: SavedListings.shared.isSaved(.lottery, String(lottery.id))) {
             SavedListings.shared.save(.lottery, key: String(lottery.id), title: lottery.name,
                                       subtitle: String(localized: "Housing Connect lottery · \(lottery.borough)"))
-        }
+        } onUnsave: { SavedListings.shared.unsave(.lottery, key: String(lottery.id)) }
         .background(SE.canvas)
         .overlay(alignment: .bottom) { applyBar }
         // The system bar stays, see-through, so the thumb-drag back works

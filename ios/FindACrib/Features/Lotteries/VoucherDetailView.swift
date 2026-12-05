@@ -46,7 +46,7 @@ struct VoucherDetailView: View {
         .pullToSave(isSaved: SavedListings.shared.isSaved(.voucher, listing.id)) {
             SavedListings.shared.save(.voucher, key: listing.id, title: listing.address,
                                       subtitle: [String(localized: "Accepts Section 8"), listing.rentText + String(localized: "/mo")].joined(separator: " · "))
-        }
+        } onUnsave: { SavedListings.shared.unsave(.voucher, key: listing.id) }
         .background(SE.canvas)
         .overlay(alignment: .bottom) { applyBar }
         .swipeBackEnabled()

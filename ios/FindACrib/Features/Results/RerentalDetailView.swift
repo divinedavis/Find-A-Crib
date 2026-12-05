@@ -63,7 +63,7 @@ struct RerentalDetailView: View {
         .pullToSave(isSaved: saves.isSaved(.rerental, listing.href)) {
             saves.save(.rerental, key: listing.href, title: listing.address,
                        subtitle: [listing.agent, listing.moneyLine?.text].compactMap { $0 }.joined(separator: " · "))
-        }
+        } onUnsave: { saves.unsave(.rerental, key: listing.href) }
         .background(SE.canvas)
         .overlay(alignment: .bottom) { applyBar }
         // The system bar stays, see-through, so the thumb-drag back works

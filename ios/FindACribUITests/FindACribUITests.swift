@@ -459,6 +459,13 @@ final class FindACribUITests: XCTestCase {
         XCTAssertTrue(app.buttons["saved-listing"].firstMatch.waitForExistence(timeout: 10), "pulling the page down saved it to My Activity")
         app.buttons["saved-listing"].firstMatch.tap()
         XCTAssertTrue(app.descendants(matching: .any)["voucher-page"].firstMatch.waitForExistence(timeout: 10), "the saved voucher opens its page")
+        // Pulling a saved page again removes it (owner, 2026-12-05: "Pulling
+        // down should also unsave").
+        Thread.sleep(forTimeInterval: 1.0)
+        top.press(forDuration: 0.1, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 320)), withVelocity: .slow, thenHoldForDuration: 1.2)
+        Thread.sleep(forTimeInterval: 0.8)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["saved-listing"].firstMatch.waitForNonExistence(timeout: 10), "a second pull should remove it from My Activity")
     }
 
     func testTappingALotteryOpensItsPage() throws {

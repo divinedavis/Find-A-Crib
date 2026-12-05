@@ -34,6 +34,13 @@ final class SavedListings {
         persist()
         Analytics.shared.track("listing_save", ["kind": kind.rawValue, "via": "pull"])
     }
+    /// Pulling a saved listing's page down again removes it (2026-12-05).
+    func unsave(_ kind: Item.Kind, key: String) {
+        guard let it = items.first(where: { $0.kind == kind && $0.key == key }) else { return }
+        items.removeAll { $0.id == it.id }
+        persist()
+        Analytics.shared.track("listing_unsave", ["kind": kind.rawValue, "via": "pull"])
+    }
     func remove(_ item: Item) {
         items.removeAll { $0.id == item.id }
         persist()

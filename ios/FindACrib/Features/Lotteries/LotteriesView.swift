@@ -175,49 +175,72 @@ struct LotteriesView: View {
         .buttonStyle(.plain)
     }
 
+    nonisolated static let paneOrder: [Pane] = [.lotteries, .rerentals, .vouchers]
+
+    /// One pane's list, its own scroll view under the shared header.
+    private func paneScroll(_ p: Pane) -> some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 12) {
+                if p != .vouchers { alertsBanner }
+                switch p {
+                case .vouchers: voucherList
+                case .rerentals: rerentalList
+                case .lotteries: lotteryList
+                }
+                Color.clear.frame(height: 120)
+            }
+            .padding(.top, 16)
+        }
+        .contentMargins(.top, headerHeight, for: .scrollContent)
+        .contentMargins(.top, headerHeight, for: .scrollIndicators)
+        .refreshable { await feed.refresh(); await VoucherFeed.shared.load() }
+        .hidesChromeOnScroll(height: headerHeight)
+        .background(SE.canvas)
+    }
+
+    @ViewBuilder private var lotteryList: some View {
+        HStack {
+            Text(countLine).font(.se(17, .bold)).foregroundStyle(SE.ink)
+            Spacer()
+            filterButton.accessibilityIdentifier("lotteries-edit")
+        }
+        .padding(.horizontal, 16)
+        if feed.loadFailed {
+            message(String(localized: "Couldn't load lotteries"), String(localized: "Check your connection and pull down to try again."))
+        } else if feed.mine.isEmpty && !feed.loading {
+            message(String(localized: "Nothing open right now"),
+                    String(localized: "No Housing Connect lotteries are open in \(boroughNames) right now.") + (feed.subscribed ? String(localized: " We'll alert you when one opens.") : ""))
+        } else if lotteries.isEmpty && !bedLotteries.isEmpty && !feed.loading {
+            message(String(localized: "None in your income range"),
+                    (beds.isEmpty ? String(localized: "\(bedLotteries.count) open, all outside the income range you entered. Change it under Filter.")
+                                  : String(localized: "\(bedLotteries.count) open with \(bedsWords), all outside the income range you entered. Change it under Filter.")))
+        } else if lotteries.isEmpty && !feed.loading {
+            message(String(localized: "None with \(bedsWords)"),
+                    String(localized: "\(feed.mine.count) open in \(boroughNames), none with \(bedsWords). Change Beds above to see them."))
+        }
+        LazyVGrid(columns: columns, alignment: .leading, spacing: 12) {
+            ForEach(lotteries) { card($0) }
+        }
+        .padding(.horizontal, 14)   // inset rounded cards (2026-12-05)
+        Text("From NYC Housing Connect, updated every 10 minutes. Eligibility also depends on household size — check each listing.")
+            .font(.se(14)).foregroundStyle(SE.ink3).padding(.horizontal, 16).padding(.top, 4)
+    }
+
     private var list: some View {
         // The title and the pane tabs ride over the list and slide up under
         // the status bar with the finger as it scrolls down (owner,
         // 2026-11-03/04); the list starts below them.
         ZStack(alignment: .top) {
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 12) {
-                    if pane != .vouchers { alertsBanner }
-                    if pane == .vouchers { voucherList } else if pane == .rerentals { rerentalList } else {
-                    HStack {
-                        Text(countLine).font(.se(17, .bold)).foregroundStyle(SE.ink)
-                        Spacer()
-                        filterButton.accessibilityIdentifier("lotteries-edit")
-                    }
-                    .padding(.horizontal, 16)
-                    if feed.loadFailed {
-                        message(String(localized: "Couldn't load lotteries"), String(localized: "Check your connection and pull down to try again."))
-                    } else if feed.mine.isEmpty && !feed.loading {
-                        message(String(localized: "Nothing open right now"),
-                                String(localized: "No Housing Connect lotteries are open in \(boroughNames) right now.") + (feed.subscribed ? String(localized: " We'll alert you when one opens.") : ""))
-                    } else if lotteries.isEmpty && !bedLotteries.isEmpty && !feed.loading {
-                        message(String(localized: "None in your income range"),
-                                (beds.isEmpty ? String(localized: "\(bedLotteries.count) open, all outside the income range you entered. Change it under Filter.")
-                                              : String(localized: "\(bedLotteries.count) open with \(bedsWords), all outside the income range you entered. Change it under Filter.")))
-                    } else if lotteries.isEmpty && !feed.loading {
-                        message(String(localized: "None with \(bedsWords)"),
-                                String(localized: "\(feed.mine.count) open in \(boroughNames), none with \(bedsWords). Change Beds above to see them."))
-                    }
-                    LazyVGrid(columns: columns, alignment: .leading, spacing: 12) {
-                        ForEach(lotteries) { card($0) }
-                    }
-                    .padding(.horizontal, 14)   // inset rounded cards (2026-12-05)
-                    Text("From NYC Housing Connect, updated every 10 minutes. Eligibility also depends on household size — check each listing.")
-                        .font(.se(14)).foregroundStyle(SE.ink3).padding(.horizontal, 16).padding(.top, 4)
-                    }
-                    Color.clear.frame(height: 120)
+            // One page per pane: swipe left or right between them (owner,
+            // 2026-12-06: "I should be able to swipe left or right to get to
+            // the other tabs"). Each pane keeps its own scroll position; a
+            // card's photos still page on their own (the inner pager wins).
+            TabView(selection: $pane) {
+                ForEach(Self.paneOrder, id: \.self) { p in
+                    paneScroll(p).tag(p)
                 }
-                .padding(.top, 16)
             }
-            .contentMargins(.top, headerHeight, for: .scrollContent)
-            .contentMargins(.top, headerHeight, for: .scrollIndicators)
-            .refreshable { await feed.refresh(); await VoucherFeed.shared.load() }
-            .hidesChromeOnScroll(height: headerHeight)
+            .tabViewStyle(.page(indexDisplayMode: .never))
             .background(SE.canvas)
             CollapsingHeader(height: $headerHeight) {
                 VStack(spacing: 0) {

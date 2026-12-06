@@ -103,6 +103,45 @@ extension FindACribUITests {
         XCTAssertTrue(app.buttons["saved-listing"].firstMatch.waitForExistence(timeout: 10), "a heart on the card saves to My Activity")
     }
 
+    /// Swipe left or right between NYC, Re-rentals and Vouchers (owner,
+    /// 2026-12-06); a swipe on a card's photo pages the photos instead.
+    func testSwipingMovesBetweenThePanes() throws {
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--tab", "lotteries", "--lotteries-demo", "--vouchers-demo"]
+        app.launch()
+        let lottery = app.descendants(matching: .any)["lottery-card"].firstMatch
+        XCTAssertTrue(lottery.waitForExistence(timeout: 30))
+        func swipe(_ dx: CGFloat, from e: XCUIElement) {
+            let start = e.coordinate(withNormalizedOffset: CGVector(dx: dx < 0 ? 0.85 : 0.15, dy: 0.5))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: dx, dy: 0)), withVelocity: .fast, thenHoldForDuration: 0.05)
+        }
+        func onScreen(_ id: String) -> Bool {
+            let e = app.descendants(matching: .any)[id].firstMatch
+            return e.waitForExistence(timeout: 10) && e.isHittable
+        }
+        func onScreenSoon(_ id: String) -> Bool {
+            for _ in 0..<20 { if onScreen(id) { return true }; Thread.sleep(forTimeInterval: 0.5) }
+            return false
+        }
+        // On a photo with more than one: the photos page, the pane stays.
+        let photos = lottery.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Photo 1 of'")).firstMatch
+        if photos.exists {
+            swipe(-200, from: photos)
+            Thread.sleep(forTimeInterval: 1)
+            XCTAssertTrue(lottery.isHittable, "a swipe on a card's photos stays on NYC")
+        }
+        // Off the photos (the card's name and boxes): the panes.
+        swipe(-220, from: app.buttons["lottery-card-open"].firstMatch)
+        XCTAssertTrue(onScreenSoon("rerental-card"), "left goes to Re-rentals")
+        let address = try XCTUnwrap(app.buttons.matching(identifier: "card-address").allElementsBoundByIndex.first { $0.isHittable },
+                                    "a re-rental card on screen")
+        swipe(-220, from: address)
+        XCTAssertTrue(onScreenSoon("vouchers-count"), "left again goes to Vouchers")
+        swipe(220, from: app.staticTexts["vouchers-count"])
+        XCTAssertTrue(onScreenSoon("rerental-card"), "right goes back to Re-rentals")
+        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "pane-swipe"; shot.lifetime = .keepAlways; add(shot)
+    }
+
     func testTappingALotteryOpensItsPage() throws {
         app.terminate()
         app.launchArguments = ["--no-launch-prompt", "--no-launch-splash"]

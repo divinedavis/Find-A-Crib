@@ -84,10 +84,10 @@ final class VoucherFeed {
     }
 
     static let demo: [Listing] = [
-        Listing(id: "1", address: "1089 Dumont Ave", unit: "1C", borough: "Bk", zip: "11208", lat: nil, lng: nil, rent_low: 3600, rent_high: 3600,
+        Listing(id: "1", address: "1089 Dumont Ave", unit: "1C", borough: "Bk", zip: "11208", lat: 40.6667, lng: -73.8811, rent_low: 3600, rent_high: 3600,
                 beds_min: 3, beds_max: 3, baths: 1, title: "Nice Big 3 Bedroom Apartment", room: false, photos: nil,
                 url: "https://www.affordablehousing.com/", stabilized: false),
-        Listing(id: "2", address: "218 W 116th St", unit: nil, borough: "M", zip: "10026", lat: nil, lng: nil, rent_low: 2525, rent_high: 2525,
+        Listing(id: "2", address: "218 W 116th St", unit: nil, borough: "M", zip: "10026", lat: 40.8030, lng: -73.9530, rent_low: 2525, rent_high: 2525,
                 beds_min: 1, beds_max: 1, baths: 1, title: nil, room: false, photos: nil,
                 url: "https://www.affordablehousing.com/", stabilized: true)]
 }

@@ -111,7 +111,7 @@ final class FindACribUITests: XCTestCase {
     /// Deep links (2026-10-13) — what In-App Events, the widget and Siri use:
     /// findacrib://tool/rights opens Know your rights on Profile, and
     /// findacrib://lotteries lands on the Lotteries tab, whose cards offer
-    /// "Add deadline to Calendar".
+    /// "Add deadline to Calendar" (a round button beside Apply since 2026-12-05).
     func testDeepLinksOpenToolsAndLotteries() throws {
         app.terminate()
         app.launchArguments = ["--no-launch-prompt", "--no-launch-splash"]
@@ -126,14 +126,11 @@ final class FindACribUITests: XCTestCase {
         let cal = app.buttons["lottery-calendar"].firstMatch
         for _ in 0..<3 where !cal.exists { app.swipeUp() }
         XCTAssertTrue(cal.exists, "a lottery card offers Add deadline to Calendar")
-        // Centred under Apply (owner, 2026-10-14).
-        let text = cal.staticTexts["Add deadline to Calendar"].exists ? cal.staticTexts["Add deadline to Calendar"].frame : cal.frame
-        // Against its own card's full-width Apply button, not the screen: on
-        // iPad the cards sit in columns (ship 133 failed comparing 213 to 417).
-        let applies = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Apply on Housing Connect'")).allElementsBoundByIndex
-            .map(\.frame).filter { $0.maxY <= cal.frame.minY + 4 && $0.minX - 1 <= text.midX && text.midX <= $0.maxX + 1 }
-        let apply = try XCTUnwrap(applies.max { $0.maxY < $1.maxY }, "Apply sits above the calendar button")
-        XCTAssertEqual(text.midX, apply.midX, accuracy: 12, "the calendar button sits centred under Apply")
+        // A round button on Apply's row, to its right (owner, 2026-12-05 cards).
+        let apply = try XCTUnwrap(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Apply on Housing Connect'")).allElementsBoundByIndex
+            .first { abs($0.frame.midY - cal.frame.midY) < 6 }, "Apply sits on the calendar button's row")
+        XCTAssertGreaterThan(cal.frame.minX, apply.frame.maxX, "the calendar button sits right of Apply")
+        XCTAssertGreaterThanOrEqual(cal.frame.height, 44, "44 pt to tap")
     }
 
     /// A subscriber's cold start never shows the alerts sign-up on Search,

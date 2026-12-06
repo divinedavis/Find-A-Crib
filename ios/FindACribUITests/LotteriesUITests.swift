@@ -64,6 +64,45 @@ extension FindACribUITests {
         XCTAssertTrue(app.buttons["saved-listing"].firstMatch.waitForNonExistence(timeout: 10), "a second pull should remove it from My Activity")
     }
 
+    /// One card on all three panes (owner, 2026-12-05: "I want nyc, rerental
+    /// and voucher cards to look similar"): a kind tag and save heart on the
+    /// photo, three boxes (rent, size, income or voucher), the main button
+    /// with round buttons beside it; the same width, inset and photo height.
+    /// The heart saves straight from the list into My Activity.
+    func testThePanesShareOneCard() throws {
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--tab", "lotteries", "--lotteries-demo", "--vouchers-demo", "--reset-saved-listings"]
+        app.launch()
+        var frames: [String: CGRect] = [:]
+        for (pane, card, kind) in [("NYC", "lottery-card", "Housing Connect lottery"), ("Re-rentals", "rerental-card", "Re-rental"),
+                                   ("Vouchers", "voucher-card", "Accepts Section 8")] {
+            let tab = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", pane)).firstMatch
+            for _ in 0..<6 where !(tab.exists && tab.isHittable) { app.swipeDown() }
+            XCTAssertTrue(tab.waitForExistence(timeout: 30)); tab.tap()
+            let c = app.descendants(matching: .any)[card].firstMatch
+            guard c.waitForExistence(timeout: 30) else { XCTFail("\(pane): no card"); continue }
+            XCTAssertTrue(c.staticTexts[kind].firstMatch.exists, "\(pane): the photo says \(kind)")
+            XCTAssertTrue(c.buttons["card-save"].firstMatch.exists, "\(pane): a save heart on the photo")
+            XCTAssertTrue(c.staticTexts.matching(NSPredicate(format: "label ==[c] 'Rent'")).firstMatch.exists, "\(pane): a Rent box")
+            XCTAssertTrue(c.staticTexts.matching(NSPredicate(format: "label ==[c] 'Size'")).firstMatch.exists, "\(pane): a Size box")
+            XCTAssertTrue(c.buttons.matching(NSPredicate(format: "label == 'Share'")).firstMatch.exists, "\(pane): Share as a round button")
+            frames[pane] = c.frame
+            let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "card-\(pane)"; shot.lifetime = .keepAlways; add(shot)
+        }
+        let w = app.windows.firstMatch.frame.width
+        for (pane, f) in frames {
+            XCTAssertEqual(f.minX, 14, accuracy: 1, "\(pane): inset 14 pt")
+            XCTAssertEqual(f.width, frames["NYC"]!.width, accuracy: 1, "\(pane): as wide as a lottery card")
+            XCTAssertLessThanOrEqual(f.maxX, w - 13)
+        }
+        // The heart saves from the list (the Vouchers pane is on screen).
+        let heart = app.descendants(matching: .any)["voucher-card"].firstMatch.buttons["card-save"].firstMatch
+        heart.tap()
+        XCTAssertTrue(heart.waitForLabel("Remove from saved", timeout: 5), "the heart fills once saved")
+        app.buttons["tab-My Activity"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["saved-listing"].firstMatch.waitForExistence(timeout: 10), "a heart on the card saves to My Activity")
+    }
+
     func testTappingALotteryOpensItsPage() throws {
         app.terminate()
         app.launchArguments = ["--no-launch-prompt", "--no-launch-splash"]

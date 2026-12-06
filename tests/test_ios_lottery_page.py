@@ -24,7 +24,8 @@ class LotteryPage(unittest.TestCase):
         lot = read("Features/Lotteries/LotteriesView.swift")
         self.assertIn('nav.push(.lottery(l))', lot)
         self.assertIn('.onTapGesture { openPage(l) }', lot, "the photo opens it")
-        self.assertIn('.accessibilityIdentifier("lottery-card-open")', lot, "the name opens it")
+        # The shared card (2026-12-05) sets the name button's id from titleID.
+        self.assertIn('titleID: "lottery-card-open", onOpen: { openPage(l) }', lot, "the name opens it")
         self.assertIn("case lottery(LotteryFeed.Lottery)", read("App/FindACribApp.swift"))
         root = read("App/RootView.swift")
         self.assertIn("case .lottery(let l): LotteryDetailView(lottery: l)", root)

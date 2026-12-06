@@ -84,6 +84,8 @@ extension FindACribUITests {
     /// edge to edge, the same photo height, the same rounded Apply button.
     /// It was the Search feed's card there: inset, with 27 pt addresses.
     func testRerentalCardsMatchLotteryCards() throws {
+        // Since 2026-12-05 all three panes share one card (ListingCard):
+        // inset, rounded, the same photo height and Apply row.
         app.terminate()
         app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--tab", "lotteries", "--lotteries-demo"]
         app.launch()
@@ -106,7 +108,8 @@ extension FindACribUITests {
         XCTAssertEqual(card.frame.minX, lotteryCard.minX, accuracy: 1, "a re-rental card starts where a lottery card does")
         XCTAssertEqual(card.frame.width, lotteryCard.width, accuracy: 1, "and is as wide")
         XCTAssertEqual(apply.frame.minX, lotteryApply.minX, accuracy: 1, "its Apply button lines up with Apply on Housing Connect")
-        XCTAssertEqual(apply.frame.width, lotteryApply.width, accuracy: 1)
+        // The round buttons beside Apply differ (calendar on a lottery,
+        // alerts on a re-rental), so only the start and height match.
         XCTAssertEqual(apply.frame.height, lotteryApply.height, accuracy: 1)
         XCTAssertFalse(apply.label.contains("↗"), "the arrow is the button's icon, as on the lottery card: \(apply.label)")
         let photo = app.descendants(matching: .any)["rerental-photos"].firstMatch
@@ -126,7 +129,8 @@ extension FindACribUITests {
         bringClearOfTabBar(alerts)
         let links = XCTAttachment(screenshot: app.screenshot()); links.name = "rerental-card-lottery-style-alerts"; links.lifetime = .keepAlways; add(links)
         let width = app.windows.firstMatch.frame.width
-        XCTAssertLessThanOrEqual(alerts.frame.maxX, width - 8, "the alerts link runs off the card")
+        XCTAssertLessThanOrEqual(alerts.frame.maxX, width - 8, "the alerts button runs off the card")
+        XCTAssertEqual(alerts.frame.midY, app.buttons["rerental-apply"].firstMatch.frame.midY, accuracy: 4, "alerts is a round button beside Apply (2026-12-05)")
         let share = app.buttons.matching(NSPredicate(format: "label == 'Share'")).firstMatch
         XCTAssertTrue(share.exists, "Share sits beside it")
         XCTAssertGreaterThanOrEqual(share.frame.minX, 8, "Share runs off the card")

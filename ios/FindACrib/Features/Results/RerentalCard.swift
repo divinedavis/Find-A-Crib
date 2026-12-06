@@ -68,8 +68,86 @@ struct RerentalCard: View {
     }
 
     var body: some View {
+        if lotteryStyle { matchingCard } else { classicBody }
+    }
+
+    /// On the Lotteries tab: the shared card (owner, 2026-12-05: "I want nyc,
+    /// rerental and voucher cards to look similar"). Rent, size and your
+    /// income in three boxes; deadline, first come or the move-in deal on one
+    /// line; Apply with Share and alerts as round buttons. The Search feed
+    /// keeps the building card's layout (classicBody).
+    private var matchingCard: some View {
         let f = listing
-        VStack(alignment: .leading, spacing: 0) {
+        let saves = SavedListings.shared
+        let saved = saves.isSaved(.rerental, f.href)
+        let table = Qualify.shared.units[f.href]
+        let rows = table?.units ?? []
+        let rent: String? = {
+            if f.moneyKind == "rent", let lo = f.moneyLow { return CardText.rent(lo, f.moneyHigh) }
+            let r = rows.compactMap(\.rent); return CardText.rent(r.min(), r.max())
+        }()
+        let range: String? = {
+            if let cap = f.income1pMax { return CardText.income(nil, cap) }
+            if f.moneyKind == "income" { return CardText.income(f.moneyLow, f.moneyHigh) }
+            guard let r = Qualify.incomeRange(rows: rows) else { return nil }
+            return CardText.income(r.low, r.high)
+        }()
+        let status: CardStatus? = {
+            if let fl = table?.flags?.first { return CardStatus(icon: "exclamationmark.triangle.fill", text: String(localized: "Check carefully: \(fl.why)"), tone: .warn) }
+            let lead: String? = table?.deadline.map { String(localized: "Apply by \($0)") }
+                ?? (f.deal != nil ? String(localized: "Move-in deal") : table?.first_come_first_served == true ? String(localized: "First come, first served") : nil)
+            // The range goes here only when the box shows a verdict instead.
+            let verdict = Qualify.shared.verdict(for: f)
+            let words = [lead, verdict == nil || verdict == .unknown ? nil : range].compactMap { $0 }
+            guard !words.isEmpty else { return nil }
+            let icon = table?.deadline != nil ? "calendar" : f.deal != nil ? "gift.fill" : lead != nil ? "bolt.fill" : "dollarsign.circle"
+            return CardStatus(icon: icon, text: words.joined(separator: " · "), tone: f.deal != nil ? .good : .plain)
+        }()
+        return ListingCard(
+            kind: (icon: "key.fill", text: String(localized: "Re-rental")),
+            saved: saved,
+            onToggleSave: {
+                if saved { saves.unsave(.rerental, key: f.href) }
+                else { saves.save(.rerental, key: f.href, title: f.address,
+                                  subtitle: [f.agent, f.moneyLine?.text].compactMap { $0 }.joined(separator: " · ")) }
+            },
+            title: street, subtitle: [f.borough, String(localized: "listed by \(f.agent)")].compactMap { $0 }.joined(separator: " · "),
+            titleID: "card-address", onOpen: { open("address") },
+            tiles: [CardTile(label: String(localized: "Rent"), value: rent ?? CardText.notListed()),
+                    CardTile(label: String(localized: "Size"), value: CardText.beds(Qualify.shared.bedrooms(f)) ?? CardText.notListed()),
+                    CardText.incomeTile(Qualify.shared.verdict(for: f), range: range)],
+            status: status,
+            primaryTitle: f.outboundURL == nil ? nil : f.actionTitle.replacingOccurrences(of: " ↗", with: ""),
+            primaryID: "rerental-apply",
+            onPrimary: { if let out = f.outboundURL { handOff(out) } },
+            photo: {
+                LotteryPhoto(key: "rr-" + f.href, url: f.imageURLs.first, lat: f.lat, lng: f.lng, urls: f.imageURLs)
+                    .onTapGesture { open("photo") }
+                    .accessibilityIdentifier("rerental-photos")
+            },
+            trailing: {
+                if DeepLink.isAgentLink(f.href) { CardShareButton(url: shareURL, message: shareMessage) }
+                if let action = cardAction {
+                    actionSheets(Button { run(action) } label: {
+                        Label { Text(action.title) } icon: { CardRoundIcon(icon: action.icon) }.labelStyle(.iconOnly)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("rerental-\(action.id)"))
+                }
+            })
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("rerental-card")
+        .task { await Qualify.shared.loadUnits() }
+    }
+
+    /// "183 Covert St": the street, the city and ZIP left to the page.
+    private var street: String {
+        listing.address.components(separatedBy: ",").first?.trimmingCharacters(in: .whitespaces) ?? listing.address
+    }
+
+    private var classicBody: some View {
+        let f = listing
+        return VStack(alignment: .leading, spacing: 0) {
             ZStack(alignment: .topLeading) {
                 // Overlay on a clear colour, like FillImage: a bare scaledToFill
                 // reports a size wider than its proposal and pushed the whole

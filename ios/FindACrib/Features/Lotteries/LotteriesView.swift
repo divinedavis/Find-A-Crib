@@ -206,7 +206,7 @@ struct LotteriesView: View {
                     LazyVGrid(columns: columns, alignment: .leading, spacing: 12) {
                         ForEach(lotteries) { card($0) }
                     }
-                    .padding(.horizontal, sizeClass == .regular ? 16 : 0)
+                    .padding(.horizontal, 14)   // inset rounded cards (2026-12-05)
                     Text("From NYC Housing Connect, updated every 10 minutes. Eligibility also depends on household size — check each listing.")
                         .font(.se(14)).foregroundStyle(SE.ink3).padding(.horizontal, 16).padding(.top, 4)
                     }
@@ -292,8 +292,7 @@ struct LotteriesView: View {
         LazyVGrid(columns: columns, alignment: .leading, spacing: 12) {
             ForEach(rerentals) { RerentalCard(listing: $0, slot: -1, photoLabels: false, lotteryStyle: true) }
         }
-        // Edge to edge on a phone, like the lottery cards (2026-11-20).
-        .padding(.horizontal, sizeClass == .regular ? 16 : 0)
+        .padding(.horizontal, 14)   // inset rounded cards (2026-12-05)
         Text("Income-restricted apartments that HPD-approved marketing agents are re-renting, from their own websites. Apply through the agent. Bedroom sizes come from each listing's own unit table.")
             .font(.se(14)).foregroundStyle(SE.ink3).padding(.horizontal, 16).padding(.top, 4)
     }
@@ -324,7 +323,7 @@ struct LotteriesView: View {
         LazyVGrid(columns: columns, alignment: .leading, spacing: 12) {
             ForEach(vouchers.prefix(200)) { voucherCard($0) }
         }
-        .padding(.horizontal, sizeClass == .regular ? 16 : 0)
+        .padding(.horizontal, 14)   // inset rounded cards (2026-12-05)
         Text("Listings whose landlords accept Section 8 vouchers, from AffordableHousing.com (where HPD and NYCHA send voucher landlords), checked every morning. Confirm rent and availability with the landlord.")
             .font(.se(14)).foregroundStyle(SE.ink3).padding(.horizontal, 16).padding(.top, 4)
     }
@@ -334,51 +333,44 @@ struct LotteriesView: View {
         nav.push(.voucher(l))
     }
 
-    /// The re-rental card's gestures (owner, 2026-12-04: "the same
-    /// functionality and features when someone touches the voucher cards"):
-    /// the photos swipe, and the photo or the address opens the page.
+    /// A Section 8 listing in the shared card (owner, 2026-12-05): opens its
+    /// page from the photo or the address, like a re-rental (2026-12-04).
     private func voucherCard(_ l: VoucherFeed.Listing) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if !l.photoURLs.isEmpty || l.lat != nil {
+        let saves = SavedListings.shared
+        let saved = saves.isSaved(.voucher, l.id)
+        let size = [l.room == true ? String(localized: "Room") : CardText.beds(l.sizes)].compactMap { $0 }
+        let place = [l.unit.map { String(localized: "Apt \($0)") }, Borough.name(l.borough), "AffordableHousing.com"].compactMap { $0 }
+        return ListingCard(
+            kind: (icon: "checkmark.seal.fill", text: String(localized: "Accepts Section 8")),
+            saved: saved,
+            onToggleSave: {
+                if saved { saves.unsave(.voucher, key: l.id) }
+                else { saves.save(.voucher, key: l.id, title: l.address,
+                                  subtitle: [String(localized: "Accepts Section 8"), l.rentText + String(localized: "/mo")].joined(separator: " · ")) }
+            },
+            title: l.address, subtitle: place.joined(separator: " · "), titleID: "voucher-card-open", onOpen: { openVoucher(l) },
+            tiles: [CardTile(label: String(localized: "Rent"), value: CardText.rent(l.rent_low, l.rent_high) ?? l.rentText),
+                    CardTile(label: String(localized: "Size"), value: size.first ?? CardText.notListed()),
+                    CardTile(label: String(localized: "Voucher"), value: String(localized: "Accepted ✓"), tone: .good)],
+            status: l.stabilized == true
+                ? CardStatus(icon: "building.2.fill", text: String(localized: "Rent-stabilized building"), tone: .info)
+                : CardStatus(icon: "clock", text: String(localized: "Checked this morning")),
+            primaryTitle: URL(string: l.url) == nil ? nil : String(localized: "View the listing"),
+            onPrimary: {
+                guard let url = URL(string: l.url) else { return }
+                Analytics.shared.track("outbound", ["kind": "voucher_listing", "href": l.url, "borough": l.borough, "from": "lotteries_tab"])
+                openURL(url)
+            },
+            photo: {
                 LotteryPhoto(key: "v-\(l.id)", url: l.photoURL, lat: l.lat, lng: l.lng, urls: l.photoURLs)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .onTapGesture { openVoucher(l) }
                     .accessibilityIdentifier("voucher-card-photo")
-            }
-            HStack(alignment: .firstTextBaseline) {
-                Text(verbatim: l.rentText).font(.se(22, .bold)).foregroundStyle(SE.ink)
-                + Text("/mo").font(.se(15)).foregroundStyle(SE.ink2)
-                Spacer()
-                if let b = l.bedsText {
-                    Text(verbatim: [b, l.baths.map { String(localized: "\($0) ba") }].compactMap { $0 }.joined(separator: " · "))
-                        .font(.se(15, .semibold)).foregroundStyle(SE.ink2)
+            },
+            trailing: {
+                if let url = URL(string: l.url) {
+                    CardShareButton(url: url, message: Text([l.address, l.rentText + "/mo", String(localized: "Accepts Section 8")].joined(separator: " · ")))
                 }
-            }
-            Button { openVoucher(l) } label: {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(verbatim: l.address).font(.se(19, .bold)).foregroundStyle(SE.ink).multilineTextAlignment(.leading)
-                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(SE.ink3)
-                }
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain).accessibilityIdentifier("voucher-card-open")
-            Text(verbatim: l.place).font(.se(15, .semibold)).foregroundStyle(SE.ink2)
-            HStack(spacing: 6) {
-                SEBadge(text: String(localized: "Accepts Section 8"), icon: "checkmark.seal.fill", fill: SE.goodWash, ink: SE.goodInk)
-                if l.stabilized == true {
-                    SEBadge(text: String(localized: "Rent-stabilized"), icon: "building.2.fill", fill: SE.paleBlue, ink: SE.royalInk)
-                }
-            }
-            .padding(.top, 2)
-            if let url = URL(string: l.url) {
-                SEPrimaryButton(title: String(localized: "View the listing"), icon: "arrow.up.right") {
-                    Analytics.shared.track("outbound", ["kind": "voucher_listing", "href": l.url, "borough": l.borough, "from": "lotteries_tab"])
-                    openURL(url)
-                }
-                .padding(.top, 6)
-            }
-        }
-        .padding(16).frame(maxWidth: .infinity, alignment: .leading).background(SE.surface)
+            })
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("voucher-card")
     }
@@ -399,55 +391,73 @@ struct LotteriesView: View {
         nav.push(.lottery(l))
     }
 
+    /// A Housing Connect lottery in the shared card (owner, 2026-12-05).
     private func card(_ l: LotteryFeed.Lottery) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-        // The photo and the name open the lottery's own page (owner,
-        // 2026-11-29: "like the rerentals have").
-        LotteryPhoto(key: "hc-\(l.id)", url: l.image.flatMap(URL.init(string:)), lat: l.lat, lng: l.lng, urls: l.imageURLs)
-            .onTapGesture { openPage(l) }
-        VStack(alignment: .leading, spacing: 6) {
-            Button { openPage(l) } label: {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(l.name).font(.se(19, .bold)).foregroundStyle(SE.ink).multilineTextAlignment(.leading)
-                    Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(SE.ink3)
-                }
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain).accessibilityIdentifier("lottery-card-open")
-            Text(whereWhen(l)).font(.se(15, .semibold)).foregroundStyle(urgent(l) ? SE.warnInk : SE.ink2)
-            if let rent = rent(l) { Text(rent).font(.se(16)).foregroundStyle(SE.ink) }
-            if let lo = l.income_min, let hi = l.income_max {
-                HStack(spacing: 8) {
-                    Text("Income \(k(lo))–\(k(hi))").font(.se(15)).foregroundStyle(SE.ink2)
-                    if let v = Qualify.shared.verdict(incomeMin: l.income_min, incomeMax: l.income_max,
-                                                      householdMin: l.household_min, householdMax: l.household_max) {
-                        QualifyBadge(verdict: v)
-                    } else if LotteryFeed.incomeFits(feed.income, l) {
-                        Label("Your income fits", systemImage: "checkmark.circle.fill")
-                            .font(.se(14, .bold)).foregroundStyle(SE.goodInk)
-                    }
-                }
-            }
-            if let href = l.href, let url = URL(string: href) {
-                SEPrimaryButton(title: String(localized: "Apply on Housing Connect"), icon: "arrow.up.right") {
-                    Analytics.shared.track("outbound", ["kind": "housing_connect", "href": href, "from": "lotteries_tab"])
-                    openURL(url)
-                }
-                .padding(.top, 6)
-            }
-            if let c = l.closes {
-                AddToCalendarButton(item: CalendarItem(title: String(localized: "Lottery deadline: \(l.name)"), day: c,
-                                                       notes: String(localized: "Apply on Housing Connect before the deadline."), url: l.href.flatMap(URL.init(string:))),
-                                    label: String(localized: "Add deadline to Calendar"))
-                    // Centred under Apply (owner, 2026-10-14).
-                    .foregroundStyle(SE.royalInk).frame(maxWidth: .infinity).padding(.top, 4).accessibilityIdentifier("lottery-calendar")
-            }
+        let saves = SavedListings.shared, key = String(l.id)
+        let saved = saves.isSaved(.lottery, key)
+        let sizes = Set((l.beds ?? []).compactMap { LotteryFeed.bedCount($0) })
+        let verdict = Qualify.shared.verdict(incomeMin: l.income_min, incomeMax: l.income_max,
+                                             householdMin: l.household_min, householdMax: l.household_max)
+        var income = CardText.incomeTile(verdict, range: CardText.income(l.income_min, l.income_max))
+        if verdict == nil && LotteryFeed.incomeFits(feed.income, l) {
+            income = CardTile(label: String(localized: "Income"), value: String(localized: "You fit ✓"), tone: .good)
         }
-        .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .background(SE.surface)
+        let people: String? = {
+            guard let lo = l.household_min else { return nil }
+            let hi = l.household_max ?? lo
+            return hi > lo ? String(localized: "\(lo)–\(hi) people") : (lo == 1 ? String(localized: "1 person") : String(localized: "\(lo) people"))
+        }()
+        let place = [[l.neighborhood, l.borough].compactMap { $0 }.joined(separator: ", "), people].compactMap { $0 }.filter { !$0.isEmpty }
+        return ListingCard(
+            kind: (icon: "ticket.fill", text: String(localized: "Housing Connect lottery")),
+            saved: saved,
+            onToggleSave: {
+                if saved { saves.unsave(.lottery, key: key) }
+                else { saves.save(.lottery, key: key, title: l.name, subtitle: String(localized: "Housing Connect lottery · \(l.borough)")) }
+            },
+            title: l.name, subtitle: place.joined(separator: " · "), titleID: "lottery-card-open", onOpen: { openPage(l) },
+            tiles: [CardTile(label: String(localized: "Rent"), value: CardText.rent(l.rent_low, l.rent_high) ?? CardText.notListed()),
+                    CardTile(label: String(localized: "Size"), value: CardText.beds(sizes) ?? CardText.notListed()),
+                    income],
+            status: deadline(l),
+            primaryTitle: l.href.flatMap(URL.init(string:)) == nil ? nil : String(localized: "Apply on Housing Connect"),
+            onPrimary: {
+                guard let href = l.href, let url = URL(string: href) else { return }
+                Analytics.shared.track("outbound", ["kind": "housing_connect", "href": href, "from": "lotteries_tab"])
+                openURL(url)
+            },
+            photo: {
+                LotteryPhoto(key: "hc-\(l.id)", url: l.image.flatMap(URL.init(string:)), lat: l.lat, lng: l.lng, urls: l.imageURLs)
+                    .onTapGesture { openPage(l) }
+            },
+            trailing: {
+                if let c = l.closes {
+                    AddToCalendarButton(item: CalendarItem(title: String(localized: "Lottery deadline: \(l.name)"), day: c,
+                                                           notes: String(localized: "Apply on Housing Connect before the deadline."), url: l.href.flatMap(URL.init(string:))),
+                                        label: String(localized: "Add deadline to Calendar"), round: true)
+                        .accessibilityIdentifier("lottery-calendar")
+                }
+                if let href = l.href, let url = URL(string: href) { CardShareButton(url: url, message: Text(l.name)) }
+            })
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("lottery-card")
+    }
+
+    /// "Apply by Tue, Dec 8 · 3 days left", amber in the last three days.
+    private func deadline(_ l: LotteryFeed.Lottery) -> CardStatus? {
+        guard let c = l.closes else { return nil }
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.timeZone = TimeZone(identifier: "America/New_York")
+        let out = DateFormatter(); out.setLocalizedDateFormatFromTemplate("EEEMMMd"); out.timeZone = f.timeZone
+        let when = f.date(from: c).map { out.string(from: $0) } ?? c
+        let d = LotteryFeed.daysLeft(c)
+        let left: String? = switch d {
+        case 0?: String(localized: "today")
+        case 1?: String(localized: "tomorrow")
+        case let n? where n > 1: String(localized: "\(n) days left")
+        default: nil
+        }
+        return CardStatus(icon: "calendar", text: [String(localized: "Apply by \(when)"), left].compactMap { $0 }.joined(separator: " · "),
+                          tone: urgent(l) ? .warn : .plain)
     }
 
     private func message(_ title: String, _ body: String) -> some View {
@@ -461,26 +471,6 @@ struct LotteriesView: View {
 
     private func urgent(_ l: LotteryFeed.Lottery) -> Bool { (LotteryFeed.daysLeft(l.closes) ?? 99) <= 3 }
 
-    private func whereWhen(_ l: LotteryFeed.Lottery) -> String {
-        var s = [l.neighborhood, l.borough].compactMap { $0 }.joined(separator: ", ")
-        if let c = l.closes, let d = LotteryFeed.daysLeft(c) {
-            let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.timeZone = TimeZone(identifier: "America/New_York")
-            let out = DateFormatter(); out.setLocalizedDateFormatFromTemplate("EEEMMMd"); out.timeZone = f.timeZone
-            let when = f.date(from: c).map { out.string(from: $0) } ?? c
-            s += String(localized: " · Closes \(when)") + (d == 0 ? String(localized: " (today)") : d == 1 ? String(localized: " (tomorrow)") : " (\(d)d)")
-        }
-        return s
-    }
-
-    private func rent(_ l: LotteryFeed.Lottery) -> String? {
-        let money = { (n: Int) in "$" + n.formatted() }
-        var parts: [String] = []
-        if let lo = l.rent_low, let hi = l.rent_high { parts.append(lo == hi ? "\(money(lo))/mo" : "\(money(lo))–\(money(hi))/mo") }
-        if let b = l.beds, !b.isEmpty { parts.append(b.count == 1 ? b[0] : "\(b.first!)–\(b.last!)") }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
-    }
-
-    private func k(_ n: Int) -> String { n >= 1000 ? "$\(n / 1000)k" : "$\(n)" }
 }
 
 

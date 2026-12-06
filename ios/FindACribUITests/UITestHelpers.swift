@@ -25,3 +25,11 @@ extension XCUIElement {
         typeText(text)
     }
 }
+
+extension XCUIElement {
+    /// Waits for the element's label to become `label`.
+    func waitForLabel(_ label: String, timeout: TimeInterval) -> Bool {
+        let e = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", label), object: self)
+        return XCTWaiter().wait(for: [e], timeout: timeout) == .completed
+    }
+}

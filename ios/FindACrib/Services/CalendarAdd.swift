@@ -56,12 +56,18 @@ struct CalendarAddSheet: UIViewControllerRepresentable {
 struct AddToCalendarButton: View {
     let item: CalendarItem
     var label = String(localized: "Add to Calendar")
+    /// A round icon beside a card's main button (2026-12-05 cards).
+    var round = false
     @State private var showing: CalendarItem?
     var body: some View {
         Button { showing = item } label: {
-            // 44 pt tall to tap: SF Pro sets this line shorter than Source
-            // Sans did, under the audit's hit-region minimum (2026-11-17).
-            Label(label, systemImage: "calendar.badge.plus").font(.se(16, .semibold)).frame(minHeight: 44).contentShape(Rectangle())
+            if round {
+                Label { Text(label) } icon: { CardRoundIcon(icon: "calendar.badge.plus") }.labelStyle(.iconOnly)
+            } else {
+                // 44 pt tall to tap: SF Pro sets this line shorter than Source
+                // Sans did, under the audit's hit-region minimum (2026-11-17).
+                Label(label, systemImage: "calendar.badge.plus").font(.se(16, .semibold)).frame(minHeight: 44).contentShape(Rectangle())
+            }
         }
             .sheet(item: $showing) { CalendarAddSheet(item: $0).ignoresSafeArea() }
     }

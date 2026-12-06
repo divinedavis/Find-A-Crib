@@ -1,4 +1,5 @@
 import CryptoKit
+import UIKit
 import XCTest
 
 /// The Lotteries tab: lotteries, vouchers, their pages, filters, scrolling.
@@ -102,6 +103,52 @@ extension FindACribUITests {
         XCTAssertTrue(heart.waitForLabel("Remove from saved", timeout: 5), "the heart fills once saved")
         app.buttons["tab-My Activity"].firstMatch.tap()
         XCTAssertTrue(app.buttons["saved-listing"].firstMatch.waitForExistence(timeout: 10), "a heart on the card saves to My Activity")
+    }
+
+    /// The tab you are on is a solid teal pill with white words, in light and
+    /// in dark (owner, 2026-12-06: "It needs to be more noticeable which tab
+    /// I'm on"). It was a card-coloured pill, which in dark mode sat on a
+    /// track of almost the same grey. Measured from the screen: the strip
+    /// above the words is teal on the tab you tapped and grey on the others.
+    func testTheTabYouAreOnIsFilledTeal() throws {
+        /// Average colour of the strip between a tab's top edge and its words.
+        func fill(_ tab: XCUIElement, in shot: UIImage) -> (r: Int, g: Int, b: Int)? {
+            guard let cg = shot.cgImage else { return nil }
+            let s = shot.scale, f = tab.frame
+            let strip = CGRect(x: (f.midX - 12) * s, y: (f.minY + 2) * s, width: 24 * s, height: 3 * s).integral
+            guard let crop = cg.cropping(to: strip) else { return nil }
+            var px = [UInt8](repeating: 0, count: 4)
+            guard let ctx = CGContext(data: &px, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                      space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+            ctx.interpolationQuality = .medium
+            ctx.draw(crop, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+            return (Int(px[0]), Int(px[1]), Int(px[2]))
+        }
+        for scheme in ["light", "dark"] {
+            app.terminate()
+            app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--tab", "lotteries", "--lotteries-demo", "--vouchers-demo"]
+                + (scheme == "dark" ? ["--dark"] : [])
+            app.launch()
+            let tabs = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'mode-'"))
+            XCTAssertTrue(tabs.firstMatch.waitForExistence(timeout: 30))
+            XCTAssertEqual(tabs.count, 3, "\(scheme): HC, Re-rentals, Vouchers")
+            for i in 0..<3 {
+                let tab = tabs.element(boundBy: i)
+                tab.tap()
+                Thread.sleep(forTimeInterval: 0.8)   // the pill slides over
+                let shot = app.screenshot()
+                for j in 0..<3 {
+                    let other = tabs.element(boundBy: j)
+                    XCTAssertEqual(other.isSelected, i == j, "\(scheme): only the tapped tab is marked selected (\(other.label))")
+                    guard let c = fill(other, in: shot.image) else { XCTFail("\(scheme): could not read \(other.label)"); continue }
+                    // SE.royal is (42, 120, 137); the track is a neutral grey.
+                    let teal = c.g - c.r > 50 && c.b - c.r > 60
+                    XCTAssertEqual(teal, i == j, "\(scheme): \(other.label) measured \(c), teal only on the tab you are on")
+                }
+                if i == 1 { let a = XCTAttachment(screenshot: shot); a.name = "tab-on-\(scheme)"; a.lifetime = .keepAlways; add(a) }
+            }
+        }
     }
 
     /// Swipe left or right between NYC, Re-rentals and Vouchers (owner,

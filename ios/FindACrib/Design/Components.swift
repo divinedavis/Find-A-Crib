@@ -148,10 +148,16 @@ struct SESegmentRow<T: Hashable>: View {
 struct SEUnderlineTabs<T: Hashable>: View {
     let options: [(T, String)]
     @Binding var selection: T
-    /// Liquid Glass (owner, 2026-11-17): an iOS segmented control, a white
-    /// pill sliding over a grey track. Was underlined 20 pt words. The name
+    /// Liquid Glass (owner, 2026-11-17): an iOS segmented control, a pill
+    /// sliding over a grey track. Was underlined 20 pt words. The name
     /// and the "mode-<label>" identifiers stay, so callers and UI tests did
     /// not change.
+    ///
+    /// The pill is solid brand teal with white text (owner, 2026-12-06: "It
+    /// needs to be more noticeable which tab I'm on"). It was SE.surface,
+    /// which in dark mode is #182023 on a track that works out to almost the
+    /// same grey, so the selected tab barely showed. SE.royal is the same in
+    /// both modes and white on it is 5.1:1.
     @Namespace private var pill
     var body: some View {
         HStack(spacing: 0) {
@@ -159,12 +165,15 @@ struct SEUnderlineTabs<T: Hashable>: View {
                 let on = selection == opt.0
                 Button { withAnimation(.snappy(duration: 0.22)) { selection = opt.0 } } label: {
                     Text(opt.1).font(.se(16, on ? .bold : .semibold))
-                        .foregroundStyle(on ? SE.ink : SE.ink2)
+                        .foregroundStyle(on ? Color.white : SE.ink2)
                         .lineLimit(1).minimumScaleFactor(0.7)
+                        // Room at the ends: "Re-rentals (146)" in bold ran
+                        // edge to edge, which shows on a coloured pill.
+                        .padding(.horizontal, 6)
                         .frame(maxWidth: .infinity).frame(height: 34)
                         .background {
                             if on {
-                                RoundedRectangle(cornerRadius: 9, style: .continuous).fill(SE.surface)
+                                RoundedRectangle(cornerRadius: 9, style: .continuous).fill(SE.royal)
                                     .shadow(color: .black.opacity(0.12), radius: 3, y: 1)
                                     .matchedGeometryEffect(id: "pill", in: pill)
                             }

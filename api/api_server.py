@@ -241,6 +241,7 @@ def gate():
        or request.path.startswith("/ai/") \
        or request.path == "/geo" \
        or request.path.startswith("/reports/") \
+       or request.path.startswith("/s/") \
        or request.path.startswith("/records/") \
        or request.path == "/email/unsubscribe" \
        or request.path.startswith("/embed/") \

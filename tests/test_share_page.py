@@ -60,5 +60,14 @@ class SharePage(unittest.TestCase):
         self.assertEqual(sp.rr_key("https://example.com/a"), "c4ed1c218d14")
 
 
+class ShareRouteIsPublic(unittest.TestCase):
+    def test_no_key_needed(self):
+        # Messages fetches the preview with no API key: /s/ must skip the gate
+        # (the first deploy answered 401, 2026-12-06).
+        src = open(os.path.join(os.path.dirname(__file__), "..", "api", "api_server.py")).read()
+        self.assertIn('request.path.startswith("/s/")', src)
+        self.assertIn('@app.route("/s/<kind>/<key>")', src)
+
+
 if __name__ == "__main__":
     unittest.main()

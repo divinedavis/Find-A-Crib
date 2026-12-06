@@ -63,10 +63,6 @@ struct RerentalCard: View {
     /// in the app when the app is installed (owner, 2026-12-01: "the share
     /// button should take users to this listing in our app").
     private var shareURL: URL { DeepLink.shareURL(for: listing.href) }
-    private var shareMessage: Text {
-        Text([listing.address, listing.moneyLine?.text].compactMap { $0 }.joined(separator: " · "))
-    }
-
     var body: some View {
         if lotteryStyle { matchingCard } else { classicBody }
     }
@@ -95,7 +91,9 @@ struct RerentalCard: View {
         let status: CardStatus? = {
             if let fl = table?.flags?.first { return CardStatus(icon: "exclamationmark.triangle.fill", text: String(localized: "Check carefully: \(fl.why)"), tone: .warn) }
             let lead: String? = table?.deadline.map { String(localized: "Apply by \($0)") }
-                ?? (f.deal != nil ? String(localized: "Move-in deal") : table?.first_come_first_served == true ? String(localized: "First come, first served") : nil)
+                ?? (f.deal != nil ? String(localized: "Move-in deal")
+                    // The Search feed never says first come (owner, 2026-10-20).
+                    : (table?.first_come_first_served == true && !photoLabels) ? String(localized: "First come, first served") : nil)
             // The range goes here only when the box shows a verdict instead.
             let verdict = Qualify.shared.verdict(for: f)
             let words = [lead, verdict == nil || verdict == .unknown ? nil : range].compactMap { $0 }
@@ -119,6 +117,7 @@ struct RerentalCard: View {
             status: status,
             primaryTitle: f.outboundURL == nil ? nil : f.actionTitle.replacingOccurrences(of: " ↗", with: ""),
             primaryID: "rerental-apply",
+            kindID: photoLabels ? "badge-rerental" : nil,
             onPrimary: { if let out = f.outboundURL { handOff(out) } },
             photo: {
                 LotteryPhoto(key: "rr-" + f.href, url: f.imageURLs.first, lat: f.lat, lng: f.lng, urls: f.imageURLs)
@@ -126,7 +125,7 @@ struct RerentalCard: View {
                     .accessibilityIdentifier("rerental-photos")
             },
             trailing: {
-                if DeepLink.isAgentLink(f.href) { CardShareButton(url: shareURL, message: shareMessage) }
+                if DeepLink.isAgentLink(f.href) { CardShareButton(url: shareURL) }
                 if let action = cardAction {
                     actionSheets(Button { run(action) } label: {
                         Label { Text(action.title) } icon: { CardRoundIcon(icon: action.icon) }.labelStyle(.iconOnly)
@@ -265,7 +264,7 @@ struct RerentalCard: View {
 
                 HStack(spacing: 14) {
                     if DeepLink.isAgentLink(f.href) {
-                        ShareLink(item: shareURL, message: shareMessage) {
+                        ShareLink(item: shareURL) {
                             HStack(spacing: 8) {
                                 Image(systemName: "square.and.arrow.up").font(.system(size: 15, weight: .semibold))
                                 Text("Share").font(.se(compact ? 15 : 18, .bold))
@@ -353,7 +352,7 @@ struct RerentalCard: View {
             // Centred under Apply, where a lottery has Add deadline to Calendar.
             HStack(spacing: 24) {
                 if DeepLink.isAgentLink(f.href) {
-                    ShareLink(item: shareURL, message: shareMessage) {
+                    ShareLink(item: shareURL) {
                         Label("Share", systemImage: "square.and.arrow.up").font(.se(16, .semibold)).frame(minHeight: 44).contentShape(Rectangle())
                     }
                 }

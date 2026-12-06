@@ -242,7 +242,8 @@ final class AlertPushTests: XCTestCase {
     /// survives the round trip, and nothing but http(s) is accepted.
     func testRerentalShareLinkRoundTrips() {
         let href = "https://www.iaffordny.com/re-rentals/2170103?utm_source=x&id=7"
-        let url = DeepLink.shareURL(for: href)
+        // Older shares and alert emails: ?rr= still opens the listing.
+        let url = DeepLink.legacyShareURL(for: href)
         XCTAssertTrue(url.absoluteString.hasPrefix("https://findacrib.com/?rr="))
         XCTAssertFalse(url.query?.contains("&id=") ?? true, "the agent's & must not split the share link")
         XCTAssertEqual(DeepLink(url), .rerental(href))
@@ -252,6 +253,21 @@ final class AlertPushTests: XCTestCase {
         let a = FeaturedListing(agent: "A", address: "183 Covert Street, Brooklyn, NY 11207", borough: "Brooklyn", href: "https://iaffordny.com/re-rentals/2170103/")
         XCTAssertEqual(DeepLink.listing(href: "http://www.iaffordny.com/re-rentals/2170103", in: [a])?.address, a.address, "scheme, www and trailing slash ignored")
         XCTAssertNil(DeepLink.listing(href: "https://iaffordny.com/re-rentals/999", in: [a]))
+    }
+
+    /// Share sends findacrib.com/s/<kind>/<key> (owner, 2026-12-06: to the app,
+    /// with the building's photo in the message); the app reads it back, and
+    /// the key matches the server's share_page.rr_key.
+    func testSharedListingLinks() {
+        XCTAssertEqual(DeepLink.shareKey("https://example.com/a"), "c4ed1c218d14", "same as share_page.rr_key")
+        XCTAssertEqual(DeepLink.shareURL(lottery: 6978).absoluteString, "https://findacrib.com/s/l/6978")
+        XCTAssertEqual(DeepLink.shareURL(voucher: "928979-1 R").absoluteString, "https://findacrib.com/s/v/" + DeepLink.shareKey("928979-1 R"),
+                       "a voucher id with a space still makes a clean link")
+        let rr = DeepLink.shareURL(for: "https://iaffordny.com/re-rentals/2170103")
+        XCTAssertEqual(DeepLink(rr), .shared(kind: "r", key: DeepLink.shareKey("https://iaffordny.com/re-rentals/2170103")))
+        XCTAssertEqual(DeepLink(URL(string: "https://findacrib.com/s/l/6978")!), .shared(kind: "l", key: "6978"))
+        XCTAssertEqual(DeepLink(URL(string: "https://findacrib.com/s/x/1")!), .search, "an unknown kind is just the site")
+        XCTAssertEqual(DeepLink(URL(string: "https://findacrib.com/s/l/a%20b")!), .search, "nothing but letters, digits and -")
     }
 
     /// An alert's address opens the re-rental in the app (owner, 2026-11-30):

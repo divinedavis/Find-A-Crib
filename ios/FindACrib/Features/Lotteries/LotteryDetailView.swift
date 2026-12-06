@@ -81,10 +81,9 @@ struct LotteryDetailView: View {
                         }
                         .accessibilityIdentifier("lottery-page-directions")
                     }
-                    if let href = lottery.href, let url = URL(string: href) {
-                        ShareLink(item: url) { Label(String(localized: "Share"), systemImage: "square.and.arrow.up") }
-                            .accessibilityIdentifier("lottery-page-share")
-                    }
+                    // Our app link, not Housing Connect's (owner, 2026-12-06).
+                    ShareLink(item: DeepLink.shareURL(lottery: lottery.id)) { Label(String(localized: "Share"), systemImage: "square.and.arrow.up") }
+                        .accessibilityIdentifier("lottery-page-share")
                 } label: { barIcon("ellipsis") }
                 .accessibilityLabel(Text("More"))
                 .accessibilityIdentifier("lottery-page-more")

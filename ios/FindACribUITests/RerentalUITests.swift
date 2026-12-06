@@ -4,33 +4,32 @@ import XCTest
 /// Part of FindACribUITests (one class, split by screen on 2026-12-05;
 /// the test ids stay FindACribUITests/FindACribUITests/test…).
 extension FindACribUITests {
-    /// A move-in deal (owner, 2026-10-27): the ribbon on the photo and the
-    /// compact box listing each perk, with the whole card on one screen.
+    /// A move-in deal (owner, 2026-10-27). Since the shared card (2026-12-06)
+    /// the Search tile says "Move-in deal" on its one line, and the perks are
+    /// on the listing's own page; the card still offers alerts beside Apply.
     func testRerentalDealBox() throws {
         app.terminate()
         app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--route", "results", "--deal-demo"]
         app.launch()
         XCTAssertTrue(app.staticTexts["results-count"].waitForExistence(timeout: 60))
-        let box = app.descendants(matching: .any)["deal-box"].firstMatch
-        for _ in 0..<8 where !box.isHittable { app.swipeUp() }
-        XCTAssertTrue(box.isHittable, "a re-rental with a deal should show the deal box")
-        XCTAssertTrue(app.descendants(matching: .any)["deal-ribbon"].firstMatch.exists, "and the Move-in deal ribbon on its photo")
-        XCTAssertTrue(box.staticTexts.matching(NSPredicate(format: "label CONTAINS '$1,000 security deposit'")).firstMatch.exists)
-        XCTAssertTrue(box.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Up to 2 months free'")).firstMatch.exists)
         let card = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'rerental-card'"))
-            .containing(.any, identifier: "deal-box").firstMatch
-        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: 0, dy: -(card.frame.minY - 120))), withVelocity: .slow, thenHoldForDuration: 0.4)
+            .containing(NSPredicate(format: "label BEGINSWITH 'Move-in deal'")).firstMatch
+        for _ in 0..<8 where !(card.exists && card.isHittable) { app.swipeUp() }
+        XCTAssertTrue(card.exists, "a re-rental with a deal should say Move-in deal on its card")
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "deal-card"; shot.lifetime = .keepAlways; add(shot)
-        // The box's header names the agent, so no "Listed by" line (owner, 2026-10-27).
-        XCTAssertFalse(card.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Listed by'")).firstMatch.exists, "a deal card repeats the agent under its box")
-        // One screen: between the search bar and the floating Map button / tab bar.
-        XCTAssertLessThanOrEqual(card.frame.height, app.windows.firstMatch.frame.height - 300, "the deal card should fit on one screen")
-        // Alerts where Help me apply was (owner, 2026-10-27); signed out it
-        // asks for an account first.
+        // Alerts where Help me apply was (owner, 2026-10-27), now round beside Apply.
         let alerts = card.buttons["rerental-alerts"]
         XCTAssertTrue(alerts.exists, "a re-rental card offers alerts on new re-rentals")
         XCTAssertFalse(card.buttons["rerental-apply_help"].exists, "Help me apply is for Plus members")
+        // The perks, on the page.
+        card.buttons["card-address"].firstMatch.tap()
+        let box = app.descendants(matching: .any)["deal-box"].firstMatch
+        XCTAssertTrue(box.waitForExistence(timeout: 10), "the listing's page shows the deal box")
+        XCTAssertTrue(box.staticTexts.matching(NSPredicate(format: "label CONTAINS '$1,000 security deposit'")).firstMatch.exists)
+        XCTAssertTrue(box.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Up to 2 months free'")).firstMatch.exists)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(alerts.waitForExistence(timeout: 10))
+        bringClearOfTabBar(alerts)   // the floating tab bar can sit over it after the trip back
         alerts.tap()
         XCTAssertTrue(app.staticTexts["Sign in for re-rental alerts"].waitForExistence(timeout: 10), "signed out, alerts open the sign-in")
     }

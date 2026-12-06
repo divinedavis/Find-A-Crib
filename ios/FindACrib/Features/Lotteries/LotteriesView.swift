@@ -417,9 +417,8 @@ struct LotteriesView: View {
                     .accessibilityIdentifier("voucher-card-photo")
             },
             trailing: {
-                if let url = URL(string: l.url) {
-                    CardShareButton(url: url, message: Text([l.address, l.rentText + "/mo", String(localized: "Accepts Section 8")].joined(separator: " · ")))
-                }
+                // The app link alone: no message text (owner, 2026-12-06).
+                CardShareButton(url: DeepLink.shareURL(voucher: l.id))
             })
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("voucher-card")
@@ -487,7 +486,7 @@ struct LotteriesView: View {
                                         label: String(localized: "Add deadline to Calendar"), round: true)
                         .accessibilityIdentifier("lottery-calendar")
                 }
-                if let href = l.href, let url = URL(string: href) { CardShareButton(url: url, message: Text(l.name)) }
+                CardShareButton(url: DeepLink.shareURL(lottery: l.id))
             })
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("lottery-card")

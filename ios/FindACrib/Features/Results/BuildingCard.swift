@@ -33,127 +33,99 @@ struct BuildingCard: View {
 
     private var b: Building { building }
 
+    /// The Lotteries tab's card (owner, 2026-12-06: "The search cards should
+    /// be styled the same way the lottery cards are"): the photo with the
+    /// building's status and a save heart; address and neighborhood; three
+    /// boxes (rent or income, units, built, or the voucher); the violations
+    /// line; StreetEasy (or Apply) with the pests / owner-phone and Share
+    /// buttons round beside it.
     var body: some View {
         let _ = Perf.mark("BuildingCard.body \(b.bbl)")
-        VStack(alignment: .leading, spacing: 0) {
-            ZStack(alignment: .bottomTrailing) {
-                BuildingImage(building: b).frame(height: 226).frame(maxWidth: .infinity)
-                    .accessibilityHidden(true)   // the photo repeats the address read just below it
-                    .contentShape(Rectangle())
-                    .onTapGesture { open() }
-                if let l = store.hcrListings(b).first {
-                    SEBadge(text: l.isOpen ? String(localized: "\(l.kindLabel) · open") : l.kindLabel, icon: "doc.text.fill", fill: SE.navy, ink: .white)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                        .padding(12)
-                        .allowsHitTesting(false)
+        let hcr = store.hcrListings(b)
+        let apply = hcr.first(where: { $0.isOpen })?.applyURL ?? hcr.first?.applyURL
+        let out = store.outbound(b)
+        return ListingCard(
+            kind: kind,
+            saved: activity.isSaved(b.bbl),
+            onToggleSave: { activity.toggleSaved(b.bbl) },
+            title: b.address,
+            subtitle: store.city.isNYC ? (b.neighborhood.isEmpty ? b.borough : b.neighborhood) : b.place(in: store.city),
+            titleID: "card-address",
+            onOpen: open,
+            tiles: tiles,
+            status: status,
+            primaryTitle: apply != nil ? String(localized: "Apply") : out.label,
+            primaryID: apply != nil ? "card-apply" : "card-outbound",
+            primaryIcon: apply != nil ? "arrow.up.right" : nil,
+            kindID: "badge-stabilized",
+            onPrimary: {
+                if let apply { openURL(apply); return }
+                Analytics.shared.track("outbound", ["kind": out.kind, "bbl": b.bbl, "href": out.url.absoluteString, "via": "card"])
+                openURL(out.url)
+            },
+            photo: {
+                BuildingImage(building: b).accessibilityHidden(true).onTapGesture { open() }
+            },
+            trailing: {
+                // New York's register cards: the building's pests or, when
+                // there are none, the owner's phone (owner, 2026-10-13), now a
+                // round button; everywhere else, Share.
+                if store.city.isNYC && !store.isSyntheticHCR(b) {
+                    CardRecordsButton(building: b, onOpen: push, round: true)
                 }
-                if store.voucherAvail(b) != nil {
-                    SEBadge(text: String(localized: "Section 8"), icon: "checkmark.seal.fill", fill: SE.surface, ink: SE.ink)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                        .padding(12)
-                        .allowsHitTesting(false)
-                }
-                statusBadge
-            }
-
-            // One vertical gap everywhere in the card body, labels and buttons
-            // alike: 8pt (owner, 2026-10-20: same spacing for both, 20% less
-            // than the old 10pt). No row adds its own padding on top of it.
-            VStack(alignment: .leading, spacing: Self.rowGap) {
-                // Neighborhood sits right on top of the address: the heart's
-                // 44pt frame was pushing the two apart by a full line.
-                VStack(alignment: .leading, spacing: Self.headGap) {
-                    HStack(alignment: .center) {
-                        // Outside New York the borough code is the city's own
-                        // ("PHL"): say where in the city instead.
-                        Text(store.city.isNYC ? (b.neighborhood.isEmpty ? b.borough : b.neighborhood) : b.place(in: store.city))
-                            .font(.se(18, .semibold)).foregroundStyle(SE.ink2).lineLimit(1).minimumScaleFactor(0.85)
-                        Spacer(minLength: 8)
-                        HeartButton(on: activity.isSaved(b.bbl)) { activity.toggleSaved(b.bbl) }
-                            .offset(x: 8).frame(height: 28)
-                    }
-                    Button(action: open) {
-                        // two lines, like the re-rental card: HCR addresses carry the
-                        // neighborhood and ZIP and clipped in an iPad column
-                        Text(b.address).font(.se(27, .bold)).foregroundStyle(SE.royalInk).lineLimit(2).minimumScaleFactor(0.8)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }.buttonStyle(.plain).accessibilityIdentifier("card-address")
-
-                    priceLines
-                }
-
-                if !store.isSyntheticHCR(b) {
-                // Three facts on one row on a 390pt phone: at 20pt "Built 1908"
-                // truncated to "Built 1…". 16pt text, tighter dividers, and a
-                // lower scale floor keep all three whole.
-                // Spread across the card: beds flush left, year flush right,
-                // dividers centred in the gaps, so the row uses the whole width.
-                HStack(spacing: 0) {
-                    // Bedrooms only where the city's record publishes a mix;
-                    // elsewhere the slot would read "– bed" on every card.
-                    if store.city.isIncomeRestricted {
-                        fact("bed.double", bedsText)
-                        Spacer(minLength: 6)
-                        Rectangle().fill(SE.line).frame(width: 1, height: 22)
-                        Spacer(minLength: 6)
-                    }
-                    fact("building.2", b.u.map { String(localized: "\($0) units") } ?? String(localized: "– units"))
-                    Spacer(minLength: 6)
-                    Rectangle().fill(SE.line).frame(width: 1, height: 22)
-                    Spacer(minLength: 6)
-                    fact("calendar", store.city.isIncomeRestricted ? (b.yr.map { String(localized: "Since \(String($0))") } ?? String(localized: "Since –")) : (b.yr.map { String(localized: "Built \(String($0))") } ?? String(localized: "Built –")))
-                }
-                }
-
-                Text(store.isSyntheticHCR(b) ? String(localized: "Listed on HousingSearch.ny.gov") : attribution).font(.se(18)).foregroundStyle(SE.ink2)
-
-                HStack(spacing: 14) {
-                    // New York's register cards lead with the building's pests
-                    // ("Bedbugs (2)", rotating through what HPD found) or, when
-                    // there are none, the owner's phone (owner, 2026-10-13).
-                    // Both open a sign-in preview for signed-out people.
-                    // Everywhere else, and for HousingSearch sites, Share stays.
-                    if store.city.isNYC && !store.isSyntheticHCR(b) {
-                        CardRecordsButton(building: b, onOpen: push)
-                    } else {
-                        ShareLink(item: b.webURL(in: store.city)) {
-                            HStack(spacing: 8) {
-                                Image(systemName: "square.and.arrow.up").font(.system(size: 15, weight: .semibold))
-                                Text("Share").font(.se(18, .bold))
-                            }
-                            .foregroundStyle(SE.royalInk).frame(maxWidth: .infinity).frame(height: 50)
-                            .background(SE.surface).overlay(RoundedRectangle(cornerRadius: 2).stroke(SE.line))
-                        }
-                        .frame(maxWidth: .infinity)
-                    }
-                    if let apply = store.hcrListings(b).first(where: { $0.isOpen })?.applyURL ?? store.hcrListings(b).first?.applyURL {
-                        Link(destination: apply) {
-                            Text("Apply").font(.se(18, .bold)).foregroundStyle(.white)
-                                .frame(maxWidth: .infinity).frame(height: 50).background(SE.royal)
-                        }.frame(maxWidth: 1000)
-                    } else {
-                        // The one outbound button (2026-10-06): StreetEasy in
-                        // New York, Zillow elsewhere — an address search, never
-                        // a listing we carry.
-                        let out = store.outbound(b)
-                        Link(destination: out.url) {
-                            Text(out.label).font(.se(18, .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
-                                .frame(maxWidth: .infinity).frame(height: 50).background(SE.royal)
-                        }
-                        .frame(maxWidth: 1000)
-                        .simultaneousGesture(TapGesture().onEnded {
-                            Analytics.shared.track("outbound", ["kind": out.kind, "bbl": b.bbl, "href": out.url.absoluteString, "via": "card"])
-                        })
-                        .accessibilityIdentifier("card-outbound")
-                    }
-                }
-                .frame(maxWidth: .infinity)
-            }
-            .padding(18)
-        }
-        .seCard()
+                CardShareButton(url: b.webURL(in: store.city))
+            })
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("building-card")
+    }
+
+    @Environment(\.openURL) private var openURL
+
+    /// The tag on the photo: an HCR listing's kind, HousingSearch, or the
+    /// register's own label ("Rent stabilized", "Leasing now").
+    private var kind: (icon: String, text: String) {
+        if let l = store.hcrListings(b).first {
+            return ("doc.text.fill", l.isOpen ? String(localized: "\(l.kindLabel) · open") : l.kindLabel)
+        }
+        if store.isSyntheticHCR(b) { return ("house.fill", String(localized: "HousingSearch.ny.gov")) }
+        return ("checkmark.circle.fill", store.record(b)?.leasing == 1 ? String(localized: "Leasing now") : store.city.badgeLabel)
+    }
+
+    private var tiles: [CardTile] {
+        var out: [CardTile] = []
+        if let l = store.hcrListings(b).first, let inc = l.incomeRange {
+            out.append(CardTile(label: String(localized: "Income"), value: inc))
+        } else if let avail = store.voucherAvail(b), let p = avail.p {
+            out.append(CardTile(label: String(localized: "Rent"), value: String(localized: "From \(Formatters.dollars(p))")))
+        } else if let est = store.estimate(b), est.count >= 3 {
+            out.append(CardTile(label: String(localized: "Est. rent"), value: "\(Formatters.dollars(est[0]))+"))
+        } else if store.city.isIncomeRestricted {
+            out.append(CardTile(label: String(localized: "Beds"), value: bedsText))
+        }
+        if !store.isSyntheticHCR(b) {
+            out.append(CardTile(label: String(localized: "Units"), value: b.u.map { "\($0)" } ?? "–"))
+            if store.voucherAvail(b) != nil {
+                out.append(CardTile(label: String(localized: "Voucher"), value: String(localized: "Accepted ✓"), tone: .good))
+            } else {
+                out.append(CardTile(label: store.city.isIncomeRestricted ? String(localized: "Since") : String(localized: "Built"),
+                                    value: b.yr.map { String($0) } ?? "–"))
+            }
+        }
+        return out
+    }
+
+    /// The one line: an HCR listing's type and deadline, else the violations
+    /// (amber with class C), else the city's own note.
+    private var status: CardStatus? {
+        if let l = store.hcrListings(b).first {
+            let t = [l.ptype, l.due.map { String(localized: "apply by \($0)") }].compactMap { $0 }.joined(separator: " · ")
+            return t.isEmpty ? nil : CardStatus(icon: "calendar", text: t)
+        }
+        if store.isSyntheticHCR(b) { return CardStatus(icon: "house", text: String(localized: "Listed on HousingSearch.ny.gov")) }
+        let classC = store.city.isNYC ? (b.h?.violations?.oc ?? 0) : 0
+        let none = store.city.isNYC && b.openViolations == 0
+        return CardStatus(icon: none ? "checkmark.shield" : "exclamationmark.shield", text: attribution,
+                          tone: classC > 0 ? .warn : none ? .good : .plain)
     }
 
     private func open() {
@@ -165,51 +137,6 @@ struct BuildingCard: View {
         case .casa: nav.casaPath.append(r)
         case .activity: nav.activityPath.append(r)
         case .profile: nav.profilePath.append(r)
-        }
-    }
-
-    /// Every building on the register gets the green "Rent stabilized" label.
-    /// HCR sites are not on the register and keep their own.
-    @ViewBuilder private var statusBadge: some View {
-        if store.isSyntheticHCR(b) {
-            SEBadge(text: String(localized: "HousingSearch.ny.gov"), fill: SE.badge.opacity(0.95))
-        } else {
-            HStack(spacing: 6) {
-                SEBadge(text: store.record(b)?.leasing == 1 ? String(localized: "Leasing now") : store.city.badgeLabel,
-                        icon: "checkmark.circle.fill", fill: SE.good, ink: .white)   // SE.green read 4.1:1 under white text
-                    .accessibilityIdentifier("badge-stabilized")
-            }
-        }
-    }
-
-    @ViewBuilder private var priceLines: some View {
-        if let l = store.hcrListings(b).first {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(l.name ?? String(localized: "HCR listing")).font(.se(22, .bold)).foregroundStyle(SE.ink).lineLimit(1)
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    if let inc = l.incomeRange { Text(inc).font(.se(20, .bold)); Text("household income").font(.se(17)).foregroundStyle(SE.ink2) }
-                }
-                Text([l.ptype, l.due.map { String(localized: "apply by \($0)") }, l.approx == true ? String(localized: "location approximate") : nil].compactMap { $0 }.joined(separator: " · "))
-                    .font(.se(16)).foregroundStyle(SE.ink3)
-            }
-        } else if let avail = store.voucherAvail(b), let p = avail.p {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("from \(Formatters.dollars(p))").font(.se(32, .bold)).foregroundStyle(SE.ink).lineLimit(1).layoutPriority(2)
-                Text("voucher listing").font(.se(20)).foregroundStyle(SE.ink2).lineLimit(1)
-            }
-            Text("Landlord soliciting voucher tenants on AffordableHousing.com").font(.se(17)).foregroundStyle(SE.ink2)
-        } else if let est = store.estimate(b), est.count >= 3 {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("\(Formatters.dollars(est[0]))–\(Formatters.dollars(est[2]))").font(.se(28, .bold)).foregroundStyle(SE.ink).lineLimit(1).minimumScaleFactor(0.8).layoutPriority(2)
-                Text("estimation").font(.se(16)).foregroundStyle(SE.ink2).lineLimit(1).fixedSize().layoutPriority(3)
-                InfoDot(title: String(localized: "Estimation"), text: estimateNote).layoutPriority(3)
-            }
-        } else if store.city.isIncomeRestricted {
-            // No rents here: lead with the development and its restricted units.
-            let r = store.record(b)
-            Text(r?.name ?? String(localized: "Income-restricted building")).font(.se(22, .bold)).foregroundStyle(SE.ink).lineLimit(2)
-        } else {
-            Text(b.statusLine.isEmpty ? store.city.statusLabel : b.statusLine).font(.se(20, .bold)).foregroundStyle(SE.ink2).lineLimit(2)
         }
     }
 
@@ -252,13 +179,6 @@ struct BuildingCard: View {
         }
         return store.city.registerNote
     }
-
-    private func fact(_ icon: String, _ text: String) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: icon).font(.system(size: 17)).foregroundStyle(SE.ink2)
-            Text(text).font(.se(19)).foregroundStyle(SE.ink).lineLimit(1).minimumScaleFactor(0.7)
-        }
-    }
 }
 
 /// The card's left button in New York. Shows the pest kinds HPD cited at
@@ -272,6 +192,9 @@ struct CardRecordsButton: View {
     @Environment(AppNav.self) private var nav
     let building: Building
     let onOpen: (Route) -> Void
+    /// A round button beside the card's main button (2026-12-06 cards): the
+    /// pest's count on the icon; the words stay its accessibility label.
+    var round = false
     @State private var kinds: [(word: String, count: Int)]? = nil
     @State private var showAgentSignIn = false
     @State private var showPaywall = false
@@ -288,11 +211,15 @@ struct CardRecordsButton: View {
                         button(id: "card-pests", icon: "ladybug.fill", text: "\(k.word.prefix(1).uppercased() + k.word.dropFirst()) (\(k.count))") { tapPests() }
                     }
                 }
+            } else if round {
+                ProgressView().tint(SE.royalInk).frame(width: 46, height: 46)
+                    .background(Color(.tertiarySystemFill), in: Circle())
+                    .accessibilityIdentifier("card-records-loading")
             } else {
                 frame { ProgressView().tint(SE.royalInk) }.accessibilityIdentifier("card-records-loading")
             }
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: round ? nil : .infinity)
         .task(id: building.bbl) {
             if let stub = Self.stub { kinds = stub; return }
             do { kinds = try await HPDRecords.pests(bbl: building.bbl).kinds }
@@ -316,6 +243,28 @@ struct CardRecordsButton: View {
     }
 
     private func button(id: String, icon: String, text: String, action: @escaping () -> Void) -> some View {
+        Group {
+            if round {
+                Button(action: action) {
+                    CardRoundIcon(icon: icon)
+                        .overlay(alignment: .topTrailing) {
+                            if let n = text.split(separator: "(").last.flatMap({ Int($0.dropLast()) }) {
+                                Text("\(n)").font(.se(11, .bold)).foregroundStyle(.white)
+                                    .frame(minWidth: 18, minHeight: 18).background(SE.warnInk, in: Circle())
+                                    .offset(x: 3, y: -3)
+                            }
+                        }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(text))
+                .accessibilityIdentifier(id)
+            } else {
+                wide(id: id, icon: icon, text: text, action: action)
+            }
+        }
+    }
+
+    private func wide(id: String, icon: String, text: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             frame {
                 HStack(spacing: 8) {

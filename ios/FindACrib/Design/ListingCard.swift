@@ -33,6 +33,10 @@ struct ListingCard<Photo: View, Trailing: View>: View {
     var status: CardStatus? = nil
     let primaryTitle: String?
     var primaryID: String = ""
+    /// nil when the title carries its own arrow ("StreetEasy ↗").
+    var primaryIcon: String? = "arrow.up.right"
+    /// The photo tag's own id, for a feed that names it (Search's re-rentals).
+    var kindID: String? = nil
     var onPrimary: () -> Void = {}
     @ViewBuilder let photo: Photo
     @ViewBuilder let trailing: Trailing
@@ -70,7 +74,7 @@ struct ListingCard<Photo: View, Trailing: View>: View {
                 }
                 HStack(spacing: 8) {
                     if let primaryTitle {
-                        SEPrimaryButton(title: primaryTitle, icon: "arrow.up.right", action: onPrimary)
+                        SEPrimaryButton(title: primaryTitle, icon: primaryIcon, action: onPrimary)
                             .accessibilityIdentifier(primaryID)
                     } else {
                         Spacer()
@@ -91,6 +95,7 @@ struct ListingCard<Photo: View, Trailing: View>: View {
             .padding(.horizontal, 10).padding(.vertical, 6)
             .background(.black.opacity(0.55), in: Capsule())
             .allowsHitTesting(false)
+            .accessibilityIdentifier(kindID ?? "card-kind")
     }
 
     private var heart: some View {

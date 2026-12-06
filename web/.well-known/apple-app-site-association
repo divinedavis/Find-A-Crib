@@ -2,9 +2,21 @@
   "applinks": {
     "details": [
       {
-        "appIDs": ["CG89RY4W6R.com.divinedavis.findacrib"],
+        "appIDs": [
+          "CG89RY4W6R.com.divinedavis.findacrib"
+        ],
         "components": [
-          { "/": "/", "?": { "rr": "*" }, "comment": "A shared re-rental (owner, 2026-12-01). Every other findacrib.com link stays in the browser." }
+          {
+            "/": "/",
+            "?": {
+              "rr": "*"
+            },
+            "comment": "A shared re-rental (owner, 2026-12-01). Every other findacrib.com link stays in the browser."
+          },
+          {
+            "/": "/s/*",
+            "comment": "A shared lottery, re-rental or voucher listing (owner, 2026-12-06)."
+          }
         ]
       }
     ]

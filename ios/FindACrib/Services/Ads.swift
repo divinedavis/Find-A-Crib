@@ -309,9 +309,9 @@ struct FeedAdSlot: View {
         let showsAds = !auth.hasPlus && !plus.entitled
         switch Ads.shared.fill(for: key, showsAds: showsAds) {
         case .ad(let id):
-            if let b = Ads.shared.banner(id) { FeedAdCard(banner: b) } else { RerentalCard(listing: listing, slot: slot) }
+            if let b = Ads.shared.banner(id) { FeedAdCard(banner: b) } else { RerentalCard(listing: listing, slot: slot, lotteryStyle: true) }
         case .rerental:
-            RerentalCard(listing: listing, slot: slot)
+            RerentalCard(listing: listing, slot: slot, lotteryStyle: true)
         }
     }
 }

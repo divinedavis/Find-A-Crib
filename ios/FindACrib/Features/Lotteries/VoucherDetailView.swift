@@ -59,12 +59,11 @@ struct VoucherDetailView: View {
                         }
                         .accessibilityIdentifier("voucher-page-directions")
                     }
-                    if let url = listingURL {
-                        ShareLink(item: url, message: Text([listing.address, listing.rentText + "/mo", String(localized: "Accepts Section 8")].joined(separator: " · "))) {
-                            Label(String(localized: "Share"), systemImage: "square.and.arrow.up")
-                        }
-                        .accessibilityIdentifier("voucher-page-share")
+                    // The app link alone, no message text (owner, 2026-12-06).
+                    ShareLink(item: DeepLink.shareURL(voucher: listing.id)) {
+                        Label(String(localized: "Share"), systemImage: "square.and.arrow.up")
                     }
+                    .accessibilityIdentifier("voucher-page-share")
                 } label: { barIcon("ellipsis") }
                 .accessibilityLabel(Text("More"))
                 .accessibilityIdentifier("voucher-page-more")

@@ -1,3 +1,4 @@
+import CryptoKit
 import XCTest
 
 /// The Lotteries tab: lotteries, vouchers, their pages, filters, scrolling.
@@ -171,6 +172,21 @@ extension FindACribUITests {
         app.buttons["pill-Map"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Voucher listings"].waitForExistence(timeout: 15), "Vouchers opens the voucher map")
         XCTAssertTrue(app.descendants(matching: .any)["listings-map-pin"].firstMatch.waitForExistence(timeout: 15))
+    }
+
+    /// A shared voucher link opens the listing's page in the app (owner,
+    /// 2026-12-06: Share takes people to our app). The link's key is the
+    /// listing id's SHA-1, as DeepLink.shareKey and the server make it.
+    func testASharedVoucherLinkOpensItsPage() throws {
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--vouchers-demo"]
+        app.launch()
+        XCTAssertTrue(app.buttons["tab-Search"].waitForExistence(timeout: 30))
+        let key = Insecure.SHA1.hash(data: Data("1".utf8)).map { String(format: "%02x", $0) }.joined().prefix(12)
+        app.open(URL(string: "findacrib://s/v/\(key)")!)
+        XCTAssertTrue(app.descendants(matching: .any)["voucher-page"].firstMatch.waitForExistence(timeout: 20),
+                      "a shared voucher link should open its page")
+        XCTAssertEqual(app.staticTexts["voucher-page-address"].label, "1089 Dumont Ave")
     }
 
     func testTappingALotteryOpensItsPage() throws {

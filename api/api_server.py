@@ -1737,6 +1737,20 @@ def report_unsubscribe():
     return app.response_class(html, mimetype="text/html")
 
 
+@app.route("/s/<kind>/<key>")
+def share_view(kind, key):
+    """A shared listing's page and its link preview (share_page.py)."""
+    if rate_limited("share_view", 600, 3600):
+        return _too_many()
+    import share_page
+    item = share_page.find(kind, key, DATA_DIR)
+    if not item:
+        return redirect("https://findacrib.com/", code=302)
+    resp = app.response_class(share_page.render(item, f"https://findacrib.com/s/{kind}/{key}"), mimetype="text/html")
+    resp.headers["Cache-Control"] = "public, max-age=600"
+    return resp
+
+
 @app.route("/reports/<token>")
 def report_view(token):
     if rate_limited("report_view", 300, 3600):

@@ -84,8 +84,7 @@ struct RerentalDetailView: View {
                     if DeepLink.isAgentLink(listing.href) {
                         // This listing on findacrib.com: it opens here in the app
                         // when the app is installed (owner, 2026-12-01).
-                        ShareLink(item: DeepLink.shareURL(for: listing.href),
-                                  message: Text([listing.address, listing.moneyLine?.text].compactMap { $0 }.joined(separator: " · "))) {
+                        ShareLink(item: DeepLink.shareURL(for: listing.href)) {
                             Label(String(localized: "Share"), systemImage: "square.and.arrow.up")
                         }
                         .accessibilityIdentifier("rerental-page-share")

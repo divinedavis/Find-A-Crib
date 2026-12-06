@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// Where a link, a widget, Siri or Handoff can send someone (owner,
@@ -32,6 +33,9 @@ enum DeepLink: Equatable {
     /// A re-rental, named by its agent link (FeaturedListing.href); `address`
     /// (an alert email's `a`) finds it when the list files it under another link.
     case rerental(String, address: String? = nil)
+    /// A shared listing, findacrib.com/s/<kind>/<key> (2026-12-06): l = a
+    /// lottery by id, v = a voucher listing and r = a re-rental by shareKey.
+    case shared(kind: String, key: String)
 
     static let webBase = URL(string: "https://findacrib.com/")!
 
@@ -46,6 +50,10 @@ enum DeepLink: Equatable {
             // findacrib://building/123 -> host "building", path "/123"
             parts = ([url.host ?? ""] + url.pathComponents.filter { $0 != "/" }).filter { !$0.isEmpty }
         } else if url.host?.hasSuffix("findacrib.com") == true {
+            let p = url.pathComponents.filter { $0 != "/" }
+            if p.count == 3, p[0] == "s", ["l", "v", "r"].contains(p[1]), p[2].range(of: "^[A-Za-z0-9-]{1,64}$", options: .regularExpression) != nil {
+                self = .shared(kind: p[1], key: p[2]); return
+            }
             let frag = url.fragment ?? ""
             let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
             if let rr = query.first(where: { $0.name == "rr" })?.value, Self.isAgentLink(rr) {
@@ -63,6 +71,11 @@ enum DeepLink: Equatable {
             else { parts = ["search"] }
         } else { return nil }
         switch parts.first {
+        case "s":
+            // findacrib://s/<kind>/<key>, the app's own form of a shared link.
+            guard parts.count == 3, ["l", "v", "r"].contains(parts[1]),
+                  parts[2].range(of: "^[A-Za-z0-9-]{1,64}$", options: .regularExpression) != nil else { return nil }
+            self = .shared(kind: parts[1], key: parts[2])
         case "lotteries": self = .lotteries
         case "search": self = .search
         case "casa": self = parts.dropFirst().first == "crime" ? .casaCrime : .casa
@@ -83,8 +96,19 @@ enum DeepLink: Equatable {
         guard let u = URL(string: s), let scheme = u.scheme?.lowercased(), u.host != nil else { return false }
         return (scheme == "https" || scheme == "http") && s.count < 600
     }
-    /// The link Share sends for a re-rental.
-    static func shareURL(for href: String) -> URL {
+    /// The link Share sends for a re-rental (owner, 2026-12-06: Share takes
+    /// people to the app, and Messages shows the building's photo): its
+    /// findacrib.com/s/ page, which the app opens and whose preview is the
+    /// listing's own photo.
+    static func shareURL(for href: String) -> URL { URL(string: "https://findacrib.com/s/r/" + shareKey(href))! }
+    static func shareURL(lottery id: Int) -> URL { URL(string: "https://findacrib.com/s/l/\(id)")! }
+    static func shareURL(voucher id: String) -> URL { URL(string: "https://findacrib.com/s/v/" + shareKey(id))! }
+    /// First 12 hex of SHA-1, as the server's share_page.rr_key.
+    static func shareKey(_ s: String) -> String {
+        Insecure.SHA1.hash(data: Data(s.utf8)).map { String(format: "%02x", $0) }.joined().prefix(12).description
+    }
+    /// The old ?rr= link, still opened from alert emails and earlier shares.
+    static func legacyShareURL(for href: String) -> URL {
         // Everything but letters, digits and -._~ is escaped, so the agent
         // link's own ?, & and = stay inside rr.
         let keep = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~")
@@ -104,6 +128,7 @@ enum DeepLink: Equatable {
         case .tool(let t): URL(string: "findacrib://tool/\(t.rawValue)")!
         case .rerental(let h, _):
             URL(string: "findacrib://rerental?href=" + (h.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""))!
+        case .shared(let k, let key): URL(string: "findacrib://s/\(k)/\(key)")!
         }
     }
 
@@ -117,7 +142,8 @@ enum DeepLink: Equatable {
         case .brokerFee: URL(string: "https://findacrib.com/#broker-fee")!
         case .building(let b): URL(string: "https://findacrib.com/#d=\(b)")!
         case .tool(let t): URL(string: "https://findacrib.com/#\(t.rawValue)")!
-        case .rerental(let h, _): Self.shareURL(for: h)
+        case .rerental(let h, _): Self.legacyShareURL(for: h)
+        case .shared(let k, let key): URL(string: "https://findacrib.com/s/\(k)/\(key)")!
         }
     }
 
@@ -150,6 +176,25 @@ enum DeepLink: Equatable {
             }
             if let f = Self.listing(href: h, in: all) ?? byStreet {
                 if tab == .lotteries { nav.lotteriesPath = [.rerental(f)] } else { nav.searchPath = [.rerental(f)] }
+            }
+        case .shared(let kind, let key):
+            // The listing's page on the Lotteries tab, once its list is in;
+            // the tab itself when the listing has gone.
+            nav.tab = Tab.lotteries.available(in: store.city) ? .lotteries : .search
+            Task { @MainActor in
+                var route: Route?
+                switch kind {
+                case "l":
+                    if LotteryFeed.shared.all.isEmpty { await LotteryFeed.shared.loadLotteries() }
+                    route = LotteryFeed.shared.all.first { String($0.id) == key }.map(Route.lottery)
+                case "v":
+                    if VoucherFeed.shared.all.isEmpty { await VoucherFeed.shared.load() }
+                    route = VoucherFeed.shared.all.first { Self.shareKey($0.id) == key }.map(Route.voucher)
+                default:
+                    route = store.featured.listings.first { Self.shareKey($0.href) == key }.map(Route.rerental)
+                }
+                Analytics.shared.track("shared_link_open", ["kind": kind, "found": route != nil])
+                if let route, nav.tab == .lotteries { nav.lotteriesPath = [route] }
             }
         }
     }

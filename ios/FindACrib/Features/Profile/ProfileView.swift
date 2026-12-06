@@ -607,17 +607,14 @@ struct PieSlice: Shape {
     }
 }
 
-/// Google's four-colour "G", drawn so the button needs no image asset.
+/// Google's "G": Google's own artwork (Assets › GoogleG, the same 18 pt SVG
+/// the website's button uses), kept as a vector. Until 2026-12-06 it was
+/// drawn here from four circle arcs and a bar, which came out as a striped
+/// ring (owner: "the Google logo is a bit messed up"). Google's sign-in
+/// branding rules want the standard logo, unaltered.
 struct GoogleG: View {
     var body: some View {
-        ZStack {
-            Circle().trim(from: 0.05, to: 0.30).stroke(Color(hex: 0xEA4335), lineWidth: 4).rotationEffect(.degrees(180))
-            Circle().trim(from: 0.30, to: 0.55).stroke(Color(hex: 0xFBBC05), lineWidth: 4).rotationEffect(.degrees(180))
-            Circle().trim(from: 0.55, to: 0.80).stroke(Color(hex: 0x34A853), lineWidth: 4).rotationEffect(.degrees(180))
-            Circle().trim(from: 0.80, to: 1.0).stroke(Color(hex: 0x4285F4), lineWidth: 4).rotationEffect(.degrees(180))
-            Rectangle().fill(Color(hex: 0x4285F4)).frame(width: 9, height: 4).offset(x: 4.5)
-        }
-        .padding(2)
+        Image(decorative: "GoogleG").resizable().scaledToFit()
     }
 }
 

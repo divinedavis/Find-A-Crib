@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// Profile, sign-in and Plus: language, tools, the paywall, banners.
@@ -17,6 +18,53 @@ extension FindACribUITests {
         XCTAssertTrue(google.exists && email.exists)
         XCTAssertLessThan(apple.frame.minY, google.frame.minY, "Apple sits above Google")
         XCTAssertTrue(apple.label.contains("Apple"))
+    }
+
+    /// The Google button shows Google's own "G" (owner, 2026-12-06: "the
+    /// Google logo is a bit messed up"; it was drawn from circle arcs and came
+    /// out as a striped ring). Read off the screen: all four brand colours
+    /// are there, red on top, green at the bottom, yellow left, blue right.
+    /// A missing asset draws nothing and would pass every other test.
+    func testTheGoogleButtonShowsGooglesLogo() throws {
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--tab", "lotteries"]
+        app.launch()
+        let signup = app.buttons["lotteries-signup"]
+        XCTAssertTrue(signup.waitForExistence(timeout: 30))
+        signup.tap()
+        let google = app.buttons["sign-in-google"]
+        XCTAssertTrue(google.waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 0.8)   // the sheet settles
+        let shot = app.screenshot()
+        let image = shot.image, s = image.scale, f = google.frame
+        let cg = try XCTUnwrap(image.cgImage?.cropping(to: CGRect(x: f.minX * s, y: f.minY * s, width: f.width * s, height: f.height * s).integral))
+        let w = cg.width, h = cg.height
+        var px = [UInt8](repeating: 0, count: w * h * 4)
+        let ctx = try XCTUnwrap(CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                          space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+        // Where each brand colour sits: its pixel count and centre.
+        let brand: [(name: String, r: Int, g: Int, b: Int)] = [("red", 0xEA, 0x43, 0x35), ("yellow", 0xFB, 0xBC, 0x05), ("green", 0x34, 0xA8, 0x53), ("blue", 0x42, 0x85, 0xF4)]
+        var n = [String: Int](), sx = [String: Int](), sy = [String: Int]()
+        for y in 0..<h {
+            for x in 0..<w {
+                let i = (y * w + x) * 4
+                for c in brand where abs(Int(px[i]) - c.r) < 28 && abs(Int(px[i + 1]) - c.g) < 28 && abs(Int(px[i + 2]) - c.b) < 28 {
+                    n[c.name, default: 0] += 1; sx[c.name, default: 0] += x; sy[c.name, default: 0] += y
+                }
+            }
+        }
+        let a = XCTAttachment(screenshot: shot); a.name = "google-button"; a.lifetime = .keepAlways; add(a)
+        for c in brand { XCTAssertGreaterThan(n[c.name] ?? 0, 20, "the G shows Google's \(c.name)") }
+        guard brand.allSatisfy({ (n[$0.name] ?? 0) > 0 }) else { return }
+        func cx(_ k: String) -> Double { Double(sx[k]!) / Double(n[k]!) }
+        func cy(_ k: String) -> Double { Double(sy[k]!) / Double(n[k]!) }
+        XCTAssertLessThan(cy("red"), cy("green"), "red is the top of the G, green the bottom")
+        XCTAssertLessThan(cx("yellow"), cx("blue"), "yellow is the left of the G, blue the right")
+        XCTAssertLessThan(cy("red"), cy("blue"), "blue is the bar and lower right, under the red")
+        // One 18 pt logo, not colour spread across the button.
+        let xs = brand.map { cx($0.name) }
+        XCTAssertLessThan(xs.max()! - xs.min()!, 18 * Double(s), "the four colours belong to one small logo")
     }
 
     /// Signed in without Plus, the alerts banner's place shows Plus: it opens

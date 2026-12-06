@@ -278,6 +278,13 @@ extension FindACribUITests {
         upsell.tap()
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'WHAT YOU TAPPED'")).firstMatch.waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Real-time alerts"].exists, "the Plus page leads with real-time alerts")
+        // Owner, 2026-12-06: lotteries and vouchers come in real time too,
+        // and the example is a cheap re-rental, not a $3,661 one.
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'housing lotteries and voucher listings'")).firstMatch.exists,
+                      "the card says all three kinds of alert come the minute they open")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'studio $1,045'")).firstMatch.exists, "the example is a cheap re-rental")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '$3,661'")).firstMatch.exists, "not the expensive one")
+        let card = XCTAttachment(screenshot: app.screenshot()); card.name = "plus-realtime-card"; card.lifetime = .keepAlways; add(card)
         app.buttons["paywall-close"].tap()
         app.buttons["realtime-upsell-dismiss"].tap()
         XCTAssertFalse(app.buttons["realtime-upsell"].waitForExistence(timeout: 2), "dismissed, it goes away")

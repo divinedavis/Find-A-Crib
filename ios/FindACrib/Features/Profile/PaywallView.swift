@@ -25,8 +25,12 @@ struct PaywallView: View {
 
     static let perks: [Perk] = [
         Perk(id: "realtime", icon: "bolt.fill", title: String(localized: "Real-time alerts"),
-             sub: String(localized: "Re-rentals go first come, first served. Hear the minute one opens in your boroughs — without Plus, alerts come once a day at 8 AM."),
-             example: String(localized: "“New re-rental in Brooklyn: 75 Dupont St, 1 bedroom $3,661” — at 2:14 PM, not tomorrow at 8.")),
+             // Owner, 2026-12-06: shorter, say lotteries and vouchers come
+             // too (lottery_alerts.py sends all three kinds the minute they
+             // appear for Plus), and show a cheap re-rental, not a $3,661
+             // one. 372 51st St was a live $1,045 studio that day.
+             sub: String(localized: "Get re-rentals, housing lotteries and voucher listings the minute they open. Without Plus, it's once a day at 8 AM."),
+             example: String(localized: "“New re-rental in Brooklyn: 372 51st St, studio $1,045” at 2:14 PM, not 8 AM tomorrow.")),
         // Promoted (owner, 2026-10-12). Both open from Profile in the app too.
         Perk(id: "broker_fee", icon: "dollarsign.circle", title: String(localized: "Broker fee check"),
              sub: String(localized: "Find out if a broker fee, application fee or deposit breaks NYC's FARE Act or New York law — and how to get it back."),

@@ -177,6 +177,22 @@ struct LotteriesView: View {
 
     nonisolated static let paneOrder: [Pane] = [.lotteries, .rerentals, .vouchers]
 
+    /// What the Map button shows: the pane on screen, as filtered here.
+    private var mapItems: [ListingRef] {
+        switch pane {
+        case .lotteries: lotteries.map(ListingRef.lottery)
+        case .rerentals: rerentals.map(ListingRef.rerental)
+        case .vouchers: vouchers.map(ListingRef.voucher)
+        }
+    }
+    private var mapTitle: String {
+        switch pane {
+        case .lotteries: String(localized: "NYC lotteries")
+        case .rerentals: String(localized: "Re-rentals")
+        case .vouchers: String(localized: "Voucher listings")
+        }
+    }
+
     /// One pane's list, its own scroll view under the shared header.
     private func paneScroll(_ p: Pane) -> some View {
         ScrollView {
@@ -242,6 +258,17 @@ struct LotteriesView: View {
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
             .background(SE.canvas)
+            // The pane's own listings on a map (owner, 2026-12-06), just
+            // above the tab bar like Search's Map button.
+            .overlay(alignment: .bottom) {
+                if !mapItems.isEmpty {
+                    FloatingPill(title: String(localized: "Map"), icon: "map.fill") {
+                        Analytics.shared.track("lotteries_map_open", ["pane": "\(pane)", "pins": mapItems.count])
+                        nav.push(.listingsMap(mapTitle, mapItems))
+                    }
+                    .modifier(TabBarClearance())
+                }
+            }
             CollapsingHeader(height: $headerHeight) {
                 VStack(spacing: 0) {
                     NavyHeader {

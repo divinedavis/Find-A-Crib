@@ -142,6 +142,37 @@ extension FindACribUITests {
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "pane-swipe"; shot.lifetime = .keepAlways; add(shot)
     }
 
+    /// Each pane's own listings on a map (owner, 2026-12-06): Map opens the
+    /// pane on screen as price pins; a pin's card opens the listing's page.
+    func testEachPaneOpensItsOwnMap() throws {
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--tab", "lotteries", "--lotteries-demo", "--vouchers-demo"]
+        app.launch()
+        XCTAssertTrue(app.descendants(matching: .any)["lottery-card"].firstMatch.waitForExistence(timeout: 30))
+        let mapButton = app.buttons["pill-Map"].firstMatch
+        XCTAssertTrue(mapButton.waitForExistence(timeout: 10), "the NYC pane has a Map button")
+        mapButton.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["listings-map"].firstMatch.waitForExistence(timeout: 15), "Map opens the map")
+        XCTAssertTrue(app.navigationBars["NYC lotteries"].exists, "of the pane on screen")
+        let pin = app.descendants(matching: .any)["listings-map-pin"].firstMatch
+        XCTAssertTrue(pin.waitForExistence(timeout: 15), "with a pin per listing")
+        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "lotteries-map"; shot.lifetime = .keepAlways; add(shot)
+        pin.tap()
+        let card = app.buttons["listings-map-card"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 10), "a pin opens its card")
+        card.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["lottery-page"].firstMatch.waitForExistence(timeout: 10), "the card opens the lottery's page")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        // The Vouchers pane: its own map.
+        let vTab = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Vouchers'")).firstMatch
+        XCTAssertTrue(vTab.waitForExistence(timeout: 10)); vTab.tap()
+        XCTAssertTrue(app.staticTexts["vouchers-count"].waitForExistence(timeout: 10))
+        app.buttons["pill-Map"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Voucher listings"].waitForExistence(timeout: 15), "Vouchers opens the voucher map")
+        XCTAssertTrue(app.descendants(matching: .any)["listings-map-pin"].firstMatch.waitForExistence(timeout: 15))
+    }
+
     func testTappingALotteryOpensItsPage() throws {
         app.terminate()
         app.launchArguments = ["--no-launch-prompt", "--no-launch-splash"]

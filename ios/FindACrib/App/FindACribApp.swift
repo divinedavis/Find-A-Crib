@@ -166,6 +166,7 @@ enum Route: Hashable {
     case rerental(FeaturedListing)                 // the re-rental's own page (2026-11-19)
     case lottery(LotteryFeed.Lottery)              // a Housing Connect lottery's own page (2026-11-29)
     case voucher(VoucherFeed.Listing)              // a Section 8 listing's own page (2026-12-04)
+    case listingsMap(String, [ListingRef])         // a Lotteries pane on a map (2026-12-06)
 }
 
 @Observable @MainActor

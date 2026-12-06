@@ -65,7 +65,7 @@ struct RootView: View {
             nav.chromeProgress = 0
             nav.tabBarCompact = false
             switch (t, nav.searchPath.last, nav.lotteriesPath.last) {
-            case (.search, .building?, _), (.search, .rerental?, _), (.lotteries, _, .rerental?), (.lotteries, _, .lottery?), (.lotteries, _, .voucher?): nav.hideTabBar = true
+            case (.search, .building?, _), (.search, .rerental?, _), (.lotteries, _, .rerental?), (.lotteries, _, .lottery?), (.lotteries, _, .voucher?), (.lotteries, _, .listingsMap?): nav.hideTabBar = true
             default: nav.hideTabBar = false
             }
         }
@@ -128,6 +128,7 @@ struct RouteView: View {
         case .rerental(let f): RerentalDetailView(listing: f)
         case .lottery(let l): LotteryDetailView(lottery: l)
         case .voucher(let v): VoucherDetailView(listing: v)
+        case .listingsMap(let title, let items): ListingsMapView(title: title, items: items)
         }
     }
 }

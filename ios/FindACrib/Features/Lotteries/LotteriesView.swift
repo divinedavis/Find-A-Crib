@@ -87,7 +87,7 @@ struct LotteriesView: View {
         }) { which in
             switch which {
             case .alerts: AlertsSheet(showsBeds: true).onAppear { lastSheet = .alerts }
-            case .beds: LotteryBedsSheet().presentationDetents([.height(260)]).onAppear { lastSheet = .beds }
+            case .beds: LotteryBedsSheet().presentationDetents([.height(470)]).onAppear { lastSheet = .beds }
             // Apple and Google first, no keyboard until they pick email (owner, 2026-09-19).
             case .signIn: EmailSignInView(offersSocialSignIn: true, forAlerts: true).onAppear { lastSheet = .signIn }
             }
@@ -166,7 +166,9 @@ struct LotteriesView: View {
     /// renamed): a subscriber gets the alerts sheet with Beds on top, everyone
     /// else just Beds, no sign-in needed to narrow the list.
     private var filterButton: some View {
-        Button(beds.isEmpty ? String(localized: "Filter") : String(localized: "Filter (\(beds.count))")) {
+        // Counts what is set: bed sizes, and boroughs picked here by someone without alerts.
+        let set = beds.count + (feed.subscribed ? 0 : feed.pickedBoroughs.count)
+        return Button(set == 0 ? String(localized: "Filter") : String(localized: "Filter (\(set))")) {
             Analytics.shared.track("lotteries_filter", ["subscribed": feed.subscribed])
             sheet = feed.subscribed ? .alerts : .beds
         }
@@ -187,16 +189,73 @@ struct LotteriesView: View {
     }
     private var mapTitle: String {
         switch pane {
-        case .lotteries: String(localized: "NYC lotteries")
+        case .lotteries: String(localized: "Housing Connect lotteries")
         case .rerentals: String(localized: "Re-rentals")
         case .vouchers: String(localized: "Voucher listings")
         }
     }
 
+    @State private var refreshLotteries = PullRefreshState()
+    @State private var refreshRerentals = PullRefreshState()
+    @State private var refreshVouchers = PullRefreshState()
+    private func refreshState(_ p: Pane) -> PullRefreshState {
+        switch p {
+        case .lotteries: refreshLotteries
+        case .rerentals: refreshRerentals
+        case .vouchers: refreshVouchers
+        }
+    }
+    private func refreshWords(_ p: Pane) -> (prompt: String, checking: String) {
+        switch p {
+        case .lotteries: (String(localized: "Pull to check for new lotteries"), String(localized: "Checking Housing Connect…"))
+        case .rerentals: (String(localized: "Pull to check for new re-rentals"), String(localized: "Checking the agents' re-rentals…"))
+        case .vouchers: (String(localized: "Pull to check for new voucher listings"), String(localized: "Checking voucher listings…"))
+        }
+    }
+
+    /// A pull re-reads the pane on screen and says what it found. Re-rentals
+    /// re-read featured.json too (before 2026-12-06 a pull here only reloaded
+    /// lotteries and vouchers).
+    private func refreshPane(_ p: Pane) async -> PullRefreshOutcome {
+        Analytics.shared.track("lotteries_refresh", ["pane": "\(p)"])
+        switch p {
+        case .lotteries:
+            let before = Set(feed.all.map(\.id))
+            await feed.refresh()
+            guard feed.lastLoadOK else { return .unreachable }
+            return .found(before: before, after: lotteries.map(\.id), one: String(localized: "1 new lottery"),
+                          many: { String(localized: "\($0) new lotteries") }, current: String(localized: "Up to date · \(lotteries.count) open"))
+        case .rerentals:
+            let before = Set(store.featured.listings.map(\.href))
+            guard await Self.reaches("https://findacrib.com/featured.json") else { return .unreachable }
+            await store.refresh()
+            return .found(before: before, after: rerentals.map(\.href), one: String(localized: "1 new re-rental"),
+                          many: { String(localized: "\($0) new re-rentals") }, current: String(localized: "Up to date · \(rerentals.count) available"))
+        case .vouchers:
+            let before = Set(VoucherFeed.shared.all.map(\.id))
+            await VoucherFeed.shared.load()
+            guard VoucherFeed.shared.lastLoadOK else { return .unreachable }
+            return .found(before: before, after: vouchers.map(\.id), one: String(localized: "1 new voucher listing"),
+                          many: { String(localized: "\($0) new voucher listings") }, current: String(localized: "Up to date · \(vouchers.count) listings"))
+        }
+    }
+
+    /// Whether the server answers: the store's refresh can't say a fetch failed.
+    nonisolated private static func reaches(_ url: String) async -> Bool {
+        if CommandLine.arguments.contains("--lotteries-demo") { return true }
+        var req = URLRequest(url: URL(string: url)!, timeoutInterval: 8)
+        req.httpMethod = "HEAD"
+        req.cachePolicy = .reloadIgnoringLocalCacheData
+        guard let (_, resp) = try? await URLSession.shared.data(for: req) else { return false }
+        return (resp as? HTTPURLResponse).map { (200..<400).contains($0.statusCode) } ?? false
+    }
+
     /// One pane's list, its own scroll view under the shared header.
     private func paneScroll(_ p: Pane) -> some View {
+        ScrollViewReader { proxy in
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 12) {
+                PullRefreshRow(state: refreshState(p), prompt: refreshWords(p).prompt, checking: refreshWords(p).checking)
                 if p != .vouchers { alertsBanner }
                 switch p {
                 case .vouchers: voucherList
@@ -205,11 +264,21 @@ struct LotteriesView: View {
                 }
                 Color.clear.frame(height: 120)
             }
-            .padding(.top, 16)
+            .padding(.top, 4)   // + the refresh row's 12 pt of spacing = the old 16
+            .id("pane-top")
+        }
+        // The Lotteries tab button, tapped while this pane is on screen:
+        // back to the top (owner, 2026-12-06).
+        .onChange(of: nav.retap[.lotteries]) { _, _ in
+            guard p == pane else { return }
+            Analytics.shared.track("lotteries_retap_top", ["pane": "\(p)"])
+            withAnimation(.snappy(duration: 0.3)) { proxy.scrollTo("pane-top", anchor: .top) }
         }
         .contentMargins(.top, headerHeight, for: .scrollContent)
         .contentMargins(.top, headerHeight, for: .scrollIndicators)
-        .refreshable { await feed.refresh(); await VoucherFeed.shared.load() }
+        // The status pill in place of the spinner (owner, 2026-12-06).
+        .pullRefresh(refreshState(p)) { await refreshPane(p) }
+        }
         .hidesChromeOnScroll(height: headerHeight)
         .background(SE.canvas)
     }
@@ -281,7 +350,8 @@ struct LotteriesView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         // Three panes: "Lotteries (n)" no longer fits beside the other
                         // two on a 375 pt phone, and the header already says Lotteries.
-                        SEUnderlineTabs(options: [(Pane.lotteries, String(localized: "NYC (\(lotteries.count))")), (.rerentals, String(localized: "Re-rentals (\(rerentals.count))")),
+                        // "HC" = Housing Connect (owner, 2026-12-06; was "NYC").
+                        SEUnderlineTabs(options: [(Pane.lotteries, String(localized: "HC (\(lotteries.count))")), (.rerentals, String(localized: "Re-rentals (\(rerentals.count))")),
                                                   (.vouchers, String(localized: "Vouchers (\(vouchers.count))"))], selection: $pane)
                             .padding(.bottom, 10)
                     }
@@ -550,12 +620,48 @@ struct LotteryBedsPicker: View {
     }
 }
 
-/// Filter for someone without alerts: just Beds, no account needed.
+/// Boroughs for the tab's three panes, for someone without alerts (owner,
+/// 2026-12-06). A subscriber's Filter is the alerts sheet, whose boroughs
+/// drive both the alerts and the lists.
+struct LotteryBoroughPicker: View {
+    private var feed: LotteryFeed { LotteryFeed.shared }
+    var body: some View {
+        let picked = Set(feed.pickedBoroughs)
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Boroughs").font(.se(15, .bold)).foregroundStyle(SE.ink2).textCase(.uppercase)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), alignment: .leading, spacing: 8) {
+                ForEach(Borough.all, id: \.code) { b in
+                    let on = picked.contains(b.code)
+                    Button {
+                        var next = picked
+                        if on { next.remove(b.code) } else { next.insert(b.code) }
+                        feed.pick(boroughs: next)
+                        Analytics.shared.track("lotteries_boroughs", ["boroughs": feed.pickedBoroughs.isEmpty ? "all" : feed.pickedBoroughs.joined(separator: ",")])
+                    } label: {
+                        Text(b.name).font(.se(15, on ? .bold : .semibold)).lineLimit(1).minimumScaleFactor(0.75)
+                            .foregroundStyle(on ? SE.canvas : SE.ink)
+                            .frame(maxWidth: .infinity).frame(height: 44)
+                            .background(on ? SE.ink : Color(.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                    .accessibilityIdentifier("borough-\(b.code)")
+                }
+            }
+            Text("Lotteries, re-rentals and voucher listings in these boroughs. Leave all off for all five.")
+                .font(.se(14)).foregroundStyle(SE.ink3)
+        }
+    }
+}
+
+/// Filter for someone without alerts: Beds and Boroughs, no account needed.
 struct LotteryBedsSheet: View {
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         NavigationStack {
-            LotteryBedsPicker().padding(16).frame(maxHeight: .infinity, alignment: .top)
+            VStack(alignment: .leading, spacing: 22) { LotteryBedsPicker(); LotteryBoroughPicker() }
+                .padding(16).frame(maxHeight: .infinity, alignment: .top)
                 .navigationTitle("Filter").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }

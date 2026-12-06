@@ -173,6 +173,9 @@ enum Route: Hashable {
 final class AppNav {
     var tab: Tab = .search
     var hideTabBar = false
+    /// Goes up when the tab already on screen is tapped again: its list
+    /// scrolls back to the top (owner, 2026-12-06, the Lotteries tab).
+    var retap: [Tab: Int] = [:]
     /// How far a list's header has slid away: 0 showing, 1 gone. It follows
     /// the finger (YouTube-style, owner 2026-11-03/04); the tab bar stays put
     /// (owner, 2026-11-05).

@@ -138,6 +138,7 @@ struct RouteView: View {
 struct PillTabBar: View {
     @Binding var selected: Tab
     @Environment(DataStore.self) private var store
+    @Environment(AppNav.self) private var nav
     /// Lotteries is New York's: Housing Connect and the HPD marketing agents'
     /// re-rentals, matched to boroughs. In LA, SF or DC it would list another
     /// city's openings, so it is not offered there (owner, 2026-09-19).
@@ -160,7 +161,11 @@ struct PillTabBar: View {
         HStack(spacing: 0) {
             ForEach(tabs, id: \.self) { tab in
                 let on = selected == tab
-                Button { if selected != tab { Analytics.shared.track("tab", ["to": tab.rawValue]) }; selected = tab } label: {
+                Button {
+                    if selected != tab { Analytics.shared.track("tab", ["to": tab.rawValue]) }
+                    else { nav.retap[tab, default: 0] += 1 }
+                    selected = tab
+                } label: {
                     VStack(spacing: 4) {
                         Image(systemName: tab.icon).font(.system(size: 19, weight: on ? .semibold : .regular))
                         Text(tab.title).font(.se(10.5, .semibold)).lineLimit(1).minimumScaleFactor(0.7)

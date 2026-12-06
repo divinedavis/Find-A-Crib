@@ -386,3 +386,32 @@ final class RerentalPageTests: XCTestCase {
         XCTAssertNil(RerentalDetailView.unitsLeft([row(1, 2900, 1, nil)]), "no count printed: no chip")
     }
 }
+
+/// The pull-to-refresh pill's answer (owner, 2026-12-06, option 5).
+final class PullRefreshOutcomeTests: XCTestCase {
+    private func found(_ before: Set<Int>, _ after: [Int]) -> String {
+        PullRefreshOutcome.found(before: before, after: after, one: "1 new re-rental", many: { "\($0) new re-rentals" },
+                                 current: "Up to date · \(after.count) available").text
+    }
+    func testItCountsWhatIsNew() {
+        XCTAssertEqual(found([1, 2], [1, 2]), "Up to date · 2 available")
+        XCTAssertEqual(found([1, 2], [1, 2, 3]), "1 new re-rental")
+        XCTAssertEqual(found([1, 2], [2, 3, 4]), "2 new re-rentals", "one that left is not news")
+        XCTAssertEqual(found([], [1, 2, 3]), "Up to date · 3 available", "a list loading for the first time has nothing new")
+        XCTAssertFalse(PullRefreshOutcome.unreachable.good)
+    }
+}
+
+/// Boroughs picked in the Lotteries Filter (owner, 2026-12-06).
+final class LotteryBoroughFilterTests: XCTestCase {
+    func testWhichBoroughsTheTabShows() {
+        let all = Borough.all.map(\.code)
+        XCTAssertEqual(LotteryFeed.view(subscribed: false, alert: [], picked: []), all, "nothing picked is all five")
+        XCTAssertEqual(LotteryFeed.view(subscribed: false, alert: [], picked: ["Bk", "M"]), ["Bk", "M"])
+        XCTAssertEqual(LotteryFeed.view(subscribed: true, alert: ["Q"], picked: ["Bk"]), ["Q"], "a subscriber's alert boroughs come first")
+        XCTAssertEqual(LotteryFeed.view(subscribed: true, alert: [], picked: ["Bk"]), ["Bk"])
+        XCTAssertEqual(LotteryFeed.parseBoroughs("Bk,XX,M,"), ["M", "Bk"], "known codes only, in the app's order")
+        XCTAssertEqual(LotteryFeed.parseBoroughs(""), [])
+    }
+}
+

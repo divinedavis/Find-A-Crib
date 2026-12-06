@@ -75,7 +75,7 @@ extension FindACribUITests {
         app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--tab", "lotteries", "--lotteries-demo", "--vouchers-demo", "--reset-saved-listings"]
         app.launch()
         var frames: [String: CGRect] = [:]
-        for (pane, card, kind) in [("NYC", "lottery-card", "Housing Connect lottery"), ("Re-rentals", "rerental-card", "Re-rental"),
+        for (pane, card, kind) in [("HC", "lottery-card", "Housing Connect lottery"), ("Re-rentals", "rerental-card", "Re-rental"),
                                    ("Vouchers", "voucher-card", "Accepts Section 8")] {
             let tab = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", pane)).firstMatch
             for _ in 0..<6 where !(tab.exists && tab.isHittable) { app.swipeDown() }
@@ -93,7 +93,7 @@ extension FindACribUITests {
         let w = app.windows.firstMatch.frame.width
         for (pane, f) in frames {
             XCTAssertEqual(f.minX, 14, accuracy: 1, "\(pane): inset 14 pt")
-            XCTAssertEqual(f.width, frames["NYC"]!.width, accuracy: 1, "\(pane): as wide as a lottery card")
+            XCTAssertEqual(f.width, frames["HC"]!.width, accuracy: 1, "\(pane): as wide as a lottery card")
             XCTAssertLessThanOrEqual(f.maxX, w - 13)
         }
         // The heart saves from the list (the Vouchers pane is on screen).
@@ -151,10 +151,10 @@ extension FindACribUITests {
         app.launch()
         XCTAssertTrue(app.descendants(matching: .any)["lottery-card"].firstMatch.waitForExistence(timeout: 30))
         let mapButton = app.buttons["pill-Map"].firstMatch
-        XCTAssertTrue(mapButton.waitForExistence(timeout: 10), "the NYC pane has a Map button")
+        XCTAssertTrue(mapButton.waitForExistence(timeout: 10), "the HC pane has a Map button")
         mapButton.tap()
         XCTAssertTrue(app.descendants(matching: .any)["listings-map"].firstMatch.waitForExistence(timeout: 15), "Map opens the map")
-        XCTAssertTrue(app.navigationBars["NYC lotteries"].exists, "of the pane on screen")
+        XCTAssertTrue(app.navigationBars["Housing Connect lotteries"].exists, "of the pane on screen")
         let pin = app.descendants(matching: .any)["listings-map-pin"].firstMatch
         XCTAssertTrue(pin.waitForExistence(timeout: 15), "with a pin per listing")
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "lotteries-map"; shot.lifetime = .keepAlways; add(shot)
@@ -187,6 +187,87 @@ extension FindACribUITests {
         XCTAssertTrue(app.descendants(matching: .any)["voucher-page"].firstMatch.waitForExistence(timeout: 20),
                       "a shared voucher link should open its page")
         XCTAssertEqual(app.staticTexts["voucher-page-address"].label, "1089 Dumont Ave")
+    }
+
+    /// Pull to refresh shows a status pill with words, not a spinner (owner,
+    /// 2026-12-06, option 5): what a pull checks, "Checking …", then what it
+    /// found; the pill folds away and the list is still there.
+    func testPullingTheListShowsTheRefreshPill() throws {
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--tab", "lotteries", "--lotteries-demo", "--vouchers-demo"]
+        app.launch()
+        let card = app.descendants(matching: .any)["lottery-card"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 30))
+        let pill = app.descendants(matching: .any)["refresh-pill"].firstMatch
+        XCTAssertFalse(pill.exists, "nothing shows at rest")
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+        from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 260)), withVelocity: .slow, thenHoldForDuration: 0.6)
+        XCTAssertTrue(pill.waitForExistence(timeout: 5), "a pull shows the refresh pill")
+        let said = pill.label
+        XCTAssertTrue(said.hasPrefix("Checking") || said.hasPrefix("Up to date") || said.contains("new") || said.hasPrefix("Couldn't"),
+                      "the pill says what it is doing or what it found: \(said)")
+        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "refresh-pill"; shot.lifetime = .keepAlways; add(shot)
+        XCTAssertFalse(app.activityIndicators.firstMatch.exists, "no system spinner")
+        XCTAssertTrue(pill.waitForNonExistence(timeout: 15), "the pill folds away when it is done")
+        XCTAssertTrue(card.exists, "the list is still there")
+    }
+
+    /// The first pane is "HC" for Housing Connect (owner, 2026-12-06; was
+    /// "NYC"), and the Filter holds Boroughs for all three panes: picking
+    /// Manhattan narrows the voucher list and the header says so.
+    func testFilterPicksBoroughsForEveryPane() throws {
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--tab", "lotteries", "--vouchers-demo"]
+        app.launch()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'HC ('")).firstMatch.waitForExistence(timeout: 30), "the first pane reads HC")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'NYC ('")).firstMatch.exists)
+        let vTab = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Vouchers'")).firstMatch
+        vTab.tap()
+        let count = app.staticTexts["vouchers-count"]
+        XCTAssertTrue(count.waitForExistence(timeout: 15))
+        func openFilter() {
+            let f = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Filter'")).allElementsBoundByIndex.first { $0.isHittable }
+            f?.tap()
+            XCTAssertTrue(app.buttons["borough-M"].waitForExistence(timeout: 5), "the Filter offers Boroughs")
+        }
+        func unpickAll() {
+            for code in ["M", "Bk", "Q", "Bx", "SI"] {
+                let b = app.buttons["borough-\(code)"]
+                if b.exists && b.isSelected { b.tap() }
+            }
+        }
+        openFilter()
+        unpickAll()   // the choice is remembered between launches: start from none
+        XCTAssertTrue(app.buttons["segment-1"].exists, "Beds is still in the Filter")
+        app.buttons["borough-M"].tap()
+        let sheet = XCTAttachment(screenshot: app.screenshot()); sheet.name = "filter-sheet"; sheet.lifetime = .keepAlways; add(sheet)
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.staticTexts["Manhattan"].waitForExistence(timeout: 5), "the header names the borough picked")
+        XCTAssertTrue(count.label.hasPrefix("1 taking vouchers"), "only the Manhattan demo listing: \(count.label)")
+        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "filter-boroughs"; shot.lifetime = .keepAlways; add(shot)
+        openFilter()
+        unpickAll()
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.staticTexts["All five boroughs"].waitForExistence(timeout: 5), "none picked is all five")
+        XCTAssertTrue(count.label.hasPrefix("2 taking vouchers"), count.label)
+    }
+
+    /// Tapping the Lotteries tab button while on it scrolls the pane back to
+    /// the top (owner, 2026-12-06).
+    func testTappingTheLotteriesTabAgainScrollsToTheTop() throws {
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--tab", "lotteries", "--lotteries-demo"]
+        app.launch()
+        let panes = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Re-rentals'")).firstMatch
+        XCTAssertTrue(panes.waitForExistence(timeout: 30))
+        panes.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["rerental-card"].firstMatch.waitForExistence(timeout: 15))
+        app.swipeUp(velocity: .slow); app.swipeUp(velocity: .slow); app.swipeUp(velocity: .slow)
+        XCTAssertTrue(panes.waitForNonExistence(timeout: 5), "scrolled down: the pane tabs are away")
+        app.buttons["tab-Lotteries"].tap()
+        XCTAssertTrue(panes.waitForExistence(timeout: 5), "a tap on the tab brings the top back")
+        XCTAssertTrue(app.buttons["rerentals-filter"].waitForExistence(timeout: 5) && app.buttons["rerentals-filter"].isHittable,
+                      "the first row of the list is on screen again")
     }
 
     func testTappingALotteryOpensItsPage() throws {
@@ -225,7 +306,7 @@ extension FindACribUITests {
         let panes = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Re-rentals'")).firstMatch
         let tab = app.buttons["tab-Search"]
         XCTAssertTrue(panes.waitForExistence(timeout: 30))
-        // The Re-rentals pane: ~120 listings to scroll. The NYC pane follows
+        // The Re-rentals pane: ~120 listings to scroll. The HC pane follows
         // live Housing Connect and read "NYC (0)" in one full-suite run.
         panes.tap()
         XCTAssertTrue(app.descendants(matching: .any)["rerental-card"].firstMatch.waitForExistence(timeout: 15), "the list has re-rentals to scroll")

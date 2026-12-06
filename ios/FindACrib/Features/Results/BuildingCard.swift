@@ -250,7 +250,9 @@ struct CardRecordsButton: View {
                         .overlay(alignment: .topTrailing) {
                             if let n = text.split(separator: "(").last.flatMap({ Int($0.dropLast()) }) {
                                 Text("\(n)").font(.se(11, .bold)).foregroundStyle(.white)
-                                    .frame(minWidth: 18, minHeight: 18).background(SE.warnInk, in: Circle())
+                                    // SE.warn, not warnInk: the ink turns pale in dark mode
+                                    // and white on it measured 2.1:1 (ship audit, 2026-12-06).
+                                    .frame(minWidth: 18, minHeight: 18).background(SE.warn, in: Circle())
                                     .offset(x: 3, y: -3)
                             }
                         }

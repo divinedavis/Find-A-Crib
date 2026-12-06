@@ -61,6 +61,8 @@ final class VoucherFeed {
     private(set) var updated: Date?
     private(set) var loading = false
     private(set) var failed = false
+    /// Whether the last fetch reached the server (for the refresh pill).
+    private(set) var lastLoadOK = true
 
     func load() async {
         if CommandLine.arguments.contains("--vouchers-demo") { all = Self.demo; return }
@@ -69,8 +71,8 @@ final class VoucherFeed {
         req.cachePolicy = .reloadRevalidatingCacheData
         guard let (data, resp) = try? await URLSession.shared.data(for: req),
               (resp as? HTTPURLResponse)?.statusCode == 200,
-              let p = try? JSONDecoder().decode(Payload.self, from: data) else { failed = all.isEmpty; return }
-        all = p.listings; updated = p.updated.map { Date(timeIntervalSince1970: TimeInterval($0)) }; failed = false
+              let p = try? JSONDecoder().decode(Payload.self, from: data) else { failed = all.isEmpty; lastLoadOK = false; return }
+        all = p.listings; updated = p.updated.map { Date(timeIntervalSince1970: TimeInterval($0)) }; failed = false; lastLoadOK = true
     }
 
     /// In these boroughs, with any of these bedroom sizes (none picked = any).

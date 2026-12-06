@@ -108,7 +108,26 @@ final class LotteryFeed {
     /// The boroughs the tab shows: a subscriber's own, everyone else all five.
     /// Lotteries and re-rentals are for everyone (owner, 2026-09-30: "people
     /// should be able to see lotteries and rerentals"); alerts need an account.
-    var viewBoroughs: [String] { subscribed && !boroughs.isEmpty ? boroughs : Borough.all.map(\.code) }
+    var viewBoroughs: [String] { Self.view(subscribed: subscribed, alert: boroughs, picked: pickedBoroughs) }
+
+    /// Boroughs picked in the tab's Filter by someone without alerts (owner,
+    /// 2026-12-06: "I should be able to change the borough in this filter for
+    /// each tab"); none = all five. Kept on the phone. A subscriber's alert
+    /// boroughs, set in the same Filter, come first.
+    static let boroughsKey = "lotteries.boroughs"
+    private(set) var pickedBoroughs: [String] = LotteryFeed.parseBoroughs(UserDefaults.standard.string(forKey: LotteryFeed.boroughsKey) ?? "")
+    func pick(boroughs: Set<String>) {
+        pickedBoroughs = Borough.all.map(\.code).filter(boroughs.contains)
+        UserDefaults.standard.set(pickedBoroughs.joined(separator: ","), forKey: Self.boroughsKey)
+    }
+    nonisolated static func parseBoroughs(_ raw: String) -> [String] {
+        let got = Set(raw.split(separator: ",").map(String.init))
+        return Borough.all.map(\.code).filter(got.contains)
+    }
+    nonisolated static func view(subscribed: Bool, alert: [String], picked: [String]) -> [String] {
+        if subscribed && !alert.isEmpty { return alert }
+        return picked.isEmpty ? Borough.all.map(\.code) : picked
+    }
 
     /// Their alerts already cover a re-rental in this borough, so a card
     /// shouldn't offer to sign them up again (owner, 2026-10-29).
@@ -176,6 +195,10 @@ final class LotteryFeed {
         await loadLotteries()
     }
 
+    /// Whether the last fetch reached the server (the pull-to-refresh pill
+    /// says so; `loadFailed` is only for an empty list).
+    private(set) var lastLoadOK = true
+
     func loadLotteries() async {
         loading = true; defer { loading = false }
         // Both files at once; NJ's result lands whatever Housing Connect does.
@@ -186,8 +209,8 @@ final class LotteryFeed {
         if let j = await jersey { nj = j }
         guard let (data, resp) = got,
               (resp as? HTTPURLResponse)?.statusCode == 200,
-              let p = try? JSONDecoder().decode(Payload.self, from: data) else { loadFailed = all.isEmpty; return }
-        all = p.lotteries; loadFailed = false
+              let p = try? JSONDecoder().decode(Payload.self, from: data) else { loadFailed = all.isEmpty; lastLoadOK = false; return }
+        all = p.lotteries; loadFailed = false; lastLoadOK = true
     }
 
     /// NJ drawings; nil on any failure so a dropped connection keeps what we had.

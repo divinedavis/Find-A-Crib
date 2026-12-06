@@ -46,7 +46,7 @@ struct ProfileView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                header
+                header.retapTopAnchor()
                 topCard.padding(.top, 14)
                 if let e = auth.error, !auth.isSignedIn { Text(e).font(.se(14)).foregroundStyle(SE.badInk).padding(.horizontal, 20).padding(.top, 8) }
                 if kindFailed {
@@ -124,7 +124,7 @@ struct ProfileView: View {
 
     private var header: some View {
         HStack {
-            Text("Profile").font(.se(36, .bold)).foregroundStyle(SE.ink)
+            Text("Profile").font(.se(36, .bold)).foregroundStyle(SE.ink).accessibilityIdentifier("profile-title")
             Spacer()
             ZStack {
                 Circle().fill(RadialGradient(colors: [Color(hex: 0x9AA0A8), Color(hex: 0x4A4E55)], center: UnitPoint(x: 0.35, y: 0.3), startRadius: 2, endRadius: 30))

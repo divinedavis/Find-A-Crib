@@ -400,6 +400,14 @@ final class PullRefreshOutcomeTests: XCTestCase {
         XCTAssertEqual(found([], [1, 2, 3]), "Up to date · 3 available", "a list loading for the first time has nothing new")
         XCTAssertFalse(PullRefreshOutcome.unreachable.good)
     }
+    /// Your Crib's pull (2026-12-06): new 311 calls, else how many it has.
+    func testYourCribSaysWhatItsPullFound() {
+        XCTAssertEqual(CasaView.refreshOutcome(before: ["1", "2"], after: ["1", "2", "3"]).text, "1 new 311 call")
+        XCTAssertEqual(CasaView.refreshOutcome(before: ["1"], after: ["1", "2", "3"]).text, "2 new 311 calls")
+        XCTAssertEqual(CasaView.refreshOutcome(before: ["1", "2"], after: ["1", "2"]).text, "Up to date · 2 311 calls this year")
+        XCTAssertEqual(CasaView.refreshOutcome(before: ["1"], after: ["1"]).text, "Up to date · 1 311 call this year")
+        XCTAssertEqual(CasaView.refreshOutcome(before: [], after: []).text, "Up to date · no 311 calls this year")
+    }
 }
 
 /// Boroughs picked in the Lotteries Filter (owner, 2026-12-06).

@@ -25,6 +25,7 @@ struct MyActivityView: View {
                     Color.clear.frame(height: 120)
                 }
                 .readableColumn().padding(.top, 16)
+                .retapTopAnchor()
             }
             .background(SE.canvas)
         }

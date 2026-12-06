@@ -48,6 +48,9 @@ final class OpeningsFeed {
     private(set) var loaded = false
     private(set) var loadFailed = false
     private(set) var loading = false
+    /// Whether the last load reached the server: a failed refresh keeps the
+    /// list it had, so `loadFailed` alone can't say (the refresh pill asks).
+    private(set) var lastLoadOK = true
 
     func load() async {
         loading = true; defer { loading = false }
@@ -55,8 +58,8 @@ final class OpeningsFeed {
         req.cachePolicy = .reloadRevalidatingCacheData
         guard let (data, resp) = try? await URLSession.shared.data(for: req),
               (resp as? HTTPURLResponse)?.statusCode == 200,
-              let p = try? JSONDecoder().decode(Payload.self, from: data) else { loadFailed = all.isEmpty; return }
-        all = p.openings; loaded = true; loadFailed = false
+              let p = try? JSONDecoder().decode(Payload.self, from: data) else { loadFailed = all.isEmpty; lastLoadOK = false; return }
+        all = p.openings; loaded = true; loadFailed = false; lastLoadOK = true
     }
 
     // MARK: - Pure pieces (unit-tested)

@@ -63,6 +63,38 @@ final class FindACribUITests: XCTestCase {
         XCTAssertTrue(app.buttons["search-button"].waitForExistence(timeout: 5))
     }
 
+    /// Tapping the tab bar button of the tab on screen goes back to the top
+    /// (owner, 2026-12-06: "yes tap to top for others"; Lotteries has its own
+    /// test). My Activity starts empty, so there is nothing to scroll there.
+    func testTappingATabAgainScrollsToTheTop() throws {
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--casa-demo"]
+        app.launch()
+        func check(_ tab: String, top: XCUIElement, _ what: String) {
+            XCTAssertTrue(top.waitForExistence(timeout: 30), "\(what): the top of the page")
+            // By position, not isHittable: Search's form reported its City
+            // field hittable after it had scrolled off the top. A lazy list
+            // drops the row instead, which counts as scrolled too.
+            let rest = top.frame.minY
+            let scrolled = { !top.exists || top.frame.minY < rest - 80 }
+            for _ in 0..<3 where !scrolled() { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(scrolled(), "\(what): scrolled down")
+            app.buttons[tab].tap()
+            let until = Date().addingTimeInterval(5)
+            while Date() < until, !(top.exists && abs(top.frame.minY - rest) < 2) { usleep(150_000) }
+            XCTAssertTrue(top.exists && abs(top.frame.minY - rest) < 2, "\(what): a tap on its tab brings the top back")
+        }
+        check("tab-Search", top: app.descendants(matching: .any)["city-field"], "Search")
+        app.buttons["tab-Your Crib"].tap()
+        check("tab-Your Crib", top: app.staticTexts["casa-place"], "Your Crib")
+        app.buttons["tab-Profile"].tap()
+        check("tab-Profile", top: app.staticTexts["profile-title"], "Profile")
+        // Search results, a page deep on the Search tab.
+        app.buttons["tab-Search"].tap()
+        app.buttons["search-button"].tap()
+        check("tab-Search", top: app.staticTexts["results-count"], "Results")
+    }
+
     /// Search keeps its place (owner, 2026-10-20): scroll the results, visit
     /// My Activity, come back, and the same building is on screen, not the top.
     func testSearchTabKeepsItsScrollAfterAnotherTab() throws {

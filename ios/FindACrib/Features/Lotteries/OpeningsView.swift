@@ -31,6 +31,7 @@ struct OpeningsView: View {
     @State private var kinds: Set<String> = []
     @State private var area: String? = nil
     @State private var unitsNow = false
+    @State private var refresh = PullRefreshState()
     private var feed: OpeningsFeed { OpeningsFeed.shared }
     private var city: City { store.city }
 
@@ -71,6 +72,8 @@ struct OpeningsView: View {
             .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 10).background(SE.canvas)
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 12) {
+                    PullRefreshRow(state: refresh, prompt: String(localized: "Pull to check for new openings"),
+                                   checking: String(localized: "Checking \(city.name)'s listings…"))
                     HStack {
                         Text(loading && pool.isEmpty ? String(localized: "Loading…") : filtering ? String(localized: "\(count) of \(pool.count) open") : String(localized: "\(count) open"))
                             .font(.se(17, .bold)).foregroundStyle(SE.ink)
@@ -93,9 +96,12 @@ struct OpeningsView: View {
                     Text(footnote).font(.se(14)).foregroundStyle(SE.ink3).padding(.horizontal, 16).padding(.top, 4)
                     Color.clear.frame(height: 120)
                 }
-                .padding(.top, 16)
+                .padding(.top, 4)   // + the refresh row's 12 pt of spacing = the old 16
+                .retapTopAnchor()
             }
-            .refreshable { await reload() }
+            // The status pill in place of the spinner (owner, 2026-12-06).
+            .pullRefresh(refresh) { await refreshOpenings() }
+            .scrollsToTop(onRetap: .lotteries)
             .background(SE.canvas)
         }
         .background(SE.canvas)
@@ -176,6 +182,16 @@ struct OpeningsView: View {
 
     private func reload() async {
         await feed.load()
+    }
+
+    /// A pull re-reads the agencies' listings and says what it found.
+    private func refreshOpenings() async -> PullRefreshOutcome {
+        Analytics.shared.track("openings_refresh", ["city": city.id])
+        let before = Set(pool.map(\.id))
+        await feed.load()
+        guard feed.lastLoadOK else { return .unreachable }
+        return .found(before: before, after: pool.map(\.id), one: String(localized: "1 new opening"),
+                      many: { String(localized: "\($0) new openings") }, current: String(localized: "Up to date · \(pool.count) open"))
     }
 
     private var footnote: String {

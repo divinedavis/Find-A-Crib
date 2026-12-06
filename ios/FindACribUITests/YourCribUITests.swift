@@ -52,6 +52,34 @@ extension FindACribUITests {
 
     /// Each NYPD report under the crime chart (owner, 2026-11-06: the alert
     /// said "11 robberies" and Your Crib only had the chart).
+    /// Pulling Your Crib shows the status pill, not the system spinner
+    /// (owner, 2026-12-06: "yes replace the spinner"), and says what it found.
+    func testYourCribPullShowsTheRefreshPill() throws {
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--tab", "casa", "--casa-demo"]
+        app.launch()
+        if !app.descendants(matching: .any)["casa-pests"].waitForExistence(timeout: 10) {
+            app.buttons["tab-Your Crib"].tap()   // --tab may not know this tab
+        }
+        let pests = app.descendants(matching: .any)["casa-pests"]
+        XCTAssertTrue(pests.waitForExistence(timeout: 20), "the sample building opens")
+        let pill = app.descendants(matching: .any)["refresh-pill"].firstMatch
+        XCTAssertFalse(pill.exists, "nothing shows at rest")
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+        from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 260)), withVelocity: .slow, thenHoldForDuration: 0.6)
+        XCTAssertTrue(pill.waitForExistence(timeout: 5), "a pull shows the refresh pill")
+        // Read it at once and often: the answer shows for two seconds, and a
+        // once-a-second predicate wait missed it (2026-12-06).
+        var said = pill.label
+        let until = Date().addingTimeInterval(4)
+        while Date() < until, !said.hasPrefix("Up to date"), pill.exists { said = pill.label; usleep(100_000) }
+        XCTAssertTrue(said.hasPrefix("Up to date") && said.contains("4 311 calls"), "the pill says what the pull found: \(said)")
+        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "crib-refresh-pill"; shot.lifetime = .keepAlways; add(shot)
+        XCTAssertFalse(app.activityIndicators.firstMatch.exists, "no system spinner")
+        XCTAssertTrue(pill.waitForNonExistence(timeout: 15), "the pill folds away when it is done")
+        XCTAssertTrue(pests.exists, "the building is still there")
+    }
+
     func testYourCribListsEachCrimeReport() throws {
         app.terminate()
         app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--casa-demo", "--tab", "casa"]

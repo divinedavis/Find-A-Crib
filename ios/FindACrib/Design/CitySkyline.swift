@@ -957,7 +957,7 @@ struct SkylineScrollView<Content: View>: View {
     var body: some View {
         let scroll = ScrollView {
             VStack(spacing: 0) {
-                SkylineBand(scene: scene, onScreen: bandOnScreen)
+                SkylineBand(scene: scene, onScreen: bandOnScreen).retapTopAnchor()
                 content.background(SE.canvas)
             }
             .background(GeometryReader { g in

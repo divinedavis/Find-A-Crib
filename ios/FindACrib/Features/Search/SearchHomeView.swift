@@ -37,6 +37,7 @@ struct SearchHomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     HeroBanner(topInset: outer.safeAreaInsets.top)
+                        .retapTopAnchor()
                         .onGeometryChange(for: Bool.self) { g in
                             g.frame(in: .global).maxY > outer.safeAreaInsets.top
                         } action: { behind in

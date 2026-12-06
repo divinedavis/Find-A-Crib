@@ -18,7 +18,7 @@ struct RootView: View {
                 // .accessibilityHidden. SwiftUI drops a zero-opacity view from
                 // accessibility itself; an .accessibilityHidden(false) here
                 // would instead un-hide each screen's decorative views.
-                SearchHomeView().opacity(nav.tab == .search ? 1 : 0)
+                SearchHomeView().scrollsToTop(onRetap: .search).opacity(nav.tab == .search ? 1 : 0)
                     .navigationDestination(for: Route.self) { RouteView(route: $0).opacity(nav.tab == .search ? 1 : 0) }
             }
             .toolbar(.hidden, for: .navigationBar)
@@ -32,7 +32,7 @@ struct RootView: View {
                     EmptyView()
                 case .activity:
                     NavigationStack(path: $nav.activityPath) {
-                        MyActivityView().navigationDestination(for: Route.self) { RouteView(route: $0) }
+                        MyActivityView().scrollsToTop(onRetap: .activity).navigationDestination(for: Route.self) { RouteView(route: $0) }
                     }
                 case .lotteries:
                     NavigationStack(path: $nav.lotteriesPath) {
@@ -44,7 +44,7 @@ struct RootView: View {
                     }
                 case .profile:
                     NavigationStack(path: $nav.profilePath) {
-                        ProfileView().navigationDestination(for: Route.self) { RouteView(route: $0) }
+                        ProfileView().scrollsToTop(onRetap: .profile).navigationDestination(for: Route.self) { RouteView(route: $0) }
                     }
                 }
             }
@@ -117,7 +117,7 @@ struct RouteView: View {
         // .id(q): a destination keeps its identity by position in the path, so
         // rewriting `.results(old)` to `.results(new)` in place would otherwise
         // leave the old view — and its @State copy of the query — on screen.
-        case .results(let q): ResultsView(query: q).id(q)
+        case .results(let q): ResultsView(query: q).id(q).scrollsToTop(onRetap: .search)
         case .map(let q): MapResultsView(query: q).id(q)
         case .building(let bbl):
             if let b = store.byBBL[bbl] { BuildingDetailView(building: b) }

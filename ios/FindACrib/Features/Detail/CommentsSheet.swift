@@ -16,6 +16,7 @@ struct CommentsSheet: View {
     @Environment(\.colorScheme) private var scheme
     @State private var store = CommentsStore()
     @State private var draft = ""
+    @State private var refresh = PullRefreshState()
     @State private var replyTo: CommentsStore.Comment?
     @State private var showSignIn = false
     @State private var confirmDelete: CommentsStore.Comment?
@@ -103,6 +104,8 @@ struct CommentsSheet: View {
         VStack(spacing: 0) {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 18) {
+                    PullRefreshRow(state: refresh, prompt: String(localized: "Pull to check for new comments"),
+                                   checking: String(localized: "Checking for comments…"))
                     if store.loading && store.comments.isEmpty {
                         ProgressView().tint(SE.royalInk).frame(maxWidth: .infinity).padding(.top, 40)
                     } else if store.failed {
@@ -118,9 +121,18 @@ struct CommentsSheet: View {
                     }
                     Color.clear.frame(height: 12)
                 }
-                .padding(.horizontal, 16).padding(.top, 16)
+                .padding(.horizontal, 16)   // the refresh row's 18 pt of spacing stands in for the old 16 pt on top
             }
-            .refreshable { await store.load(bbl: building.bbl) }
+            // The status pill in place of the spinner (owner, 2026-12-06).
+            .pullRefresh(refresh) {
+                let before = Set(store.comments.map(\.id))
+                await store.load(bbl: building.bbl)
+                if store.failed { return .unreachable }
+                let n = store.comments.count
+                return .found(before: before, after: store.comments.map(\.id), one: String(localized: "1 new comment"),
+                              many: { String(localized: "\($0) new comments") },
+                              current: n == 0 ? String(localized: "Up to date · no comments yet") : String(localized: "Up to date · \(n) comments"))
+            }
             .scrollDismissesKeyboard(.interactively)
             composer
         }

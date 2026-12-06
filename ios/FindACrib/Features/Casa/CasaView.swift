@@ -52,6 +52,7 @@ struct CasaView: View {
     @State private var reportFilter: Casa.Where?
     @State private var editAlerts = false
     @State private var chatFor: Casa.Place?
+    @State private var refresh = PullRefreshState()
     @FocusState private var typing: Bool
     private var watch: CasaWatch { CasaWatch.shared }
     /// Signed out there is nothing to wait for; signed in, the alerts card
@@ -76,6 +77,9 @@ struct CasaView: View {
                     if typing || (place == nil && !suggestions.isEmpty) {
                         suggestionList
                     } else if let place {
+                        PullRefreshRow(state: refresh, prompt: String(localized: "Pull to check for new reports"),
+                                       checking: String(localized: "Checking 311 and NYPD…"))
+                            .padding(.bottom, -12)   // no height at rest: cancel the stack's spacing
                         results(place)
                     } else {
                         intro
@@ -83,11 +87,16 @@ struct CasaView: View {
                     Color.clear.frame(height: 120)
                 }
                 .padding(.top, 12)
+                .id(RetapToTop.anchor)
             }
             .scrollDismissesKeyboard(.immediately)
-            // Unstructured, so SwiftUI ending the refresh gesture can't cancel
-            // the lookup it started (a cancelled lookup read as "Offline").
-            .refreshable { if let p = place, !CommandLine.arguments.contains("--casa-demo") { await Task { await open(p) }.value } }
+            // The status pill in place of the spinner (owner, 2026-12-06).
+            .pullRefresh(refresh) { await refreshCrib() }
+            // The Your Crib tab button, tapped again: back to the top.
+            .onChange(of: nav.retap[.casa]) { _, _ in
+                Analytics.shared.track("retap_top", ["tab": Tab.casa.rawValue])
+                withAnimation(.snappy(duration: 0.3)) { proxy.scrollTo(RetapToTop.anchor, anchor: .top) }
+            }
             .background(SE.canvas)
             // The crime alert's button or notification lands on the list of
             // reports, not the top of the page (owner, 2026-11-06: "when
@@ -703,6 +712,29 @@ struct CasaView: View {
         olderLoading = true; defer { olderLoading = false }
         older = (try? await Casa.calls(bbl: p.bbl, since: nil, before: yearAgo)) ?? []
         Analytics.shared.track("casa_history", ["bbl": p.bbl, "n": older?.count ?? 0])
+    }
+
+    /// A pull looks the building up again and says what it found. The
+    /// lookup runs unstructured, so the pull ending can't cancel it (a
+    /// cancelled lookup read as "Offline").
+    private func refreshCrib() async -> PullRefreshOutcome {
+        // Mid-search a lookup would wipe what is being typed.
+        guard let p = place, !typing else { return PullRefreshOutcome(text: String(localized: "Type your address to start")) }
+        Analytics.shared.track("casa_refresh", ["bbl": p.bbl])
+        let before = Set(calls.map(\.id))
+        if !CommandLine.arguments.contains("--casa-demo") {
+            await Task { await open(p) }.value
+            if failed || offlineSince != nil || interrupted { return .unreachable }
+        }
+        return Self.refreshOutcome(before: before, after: calls.map(\.id))
+    }
+
+    nonisolated static func refreshOutcome(before: Set<String>, after: [String]) -> PullRefreshOutcome {
+        .found(before: before, after: after, one: String(localized: "1 new 311 call"),
+               many: { String(localized: "\($0) new 311 calls") },
+               current: after.isEmpty ? String(localized: "Up to date · no 311 calls this year")
+                    : after.count == 1 ? String(localized: "Up to date · 1 311 call this year")
+                    : String(localized: "Up to date · \(after.count) 311 calls this year"))
     }
 
     /// `--casa-demo` (UI tests, screenshots): a sample building with no network.

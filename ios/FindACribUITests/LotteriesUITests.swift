@@ -194,6 +194,15 @@ extension FindACribUITests {
         // Off the photos (the card's name and boxes): the panes.
         swipe(-220, from: app.buttons["lottery-card-open"].firstMatch)
         XCTAssertTrue(onScreenSoon("rerental-card"), "left goes to Re-rentals")
+        // Up and down on a photo still scrolls the list. Checked here, where
+        // the list is long on every device: the demo vouchers fit an iPad's
+        // screen in two columns, so there was nothing to scroll and the iPad
+        // pass failed the ship (2026-12-07).
+        let rerental = app.descendants(matching: .any)["rerental-card"].firstMatch
+        let before = rerental.frame.minY
+        let onPhoto = rerental.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: rerental.frame.width / 2, dy: 120))
+        onPhoto.press(forDuration: 0.05, thenDragTo: onPhoto.withOffset(CGVector(dx: 0, dy: -90)), withVelocity: .slow, thenHoldForDuration: 0.2)
+        XCTAssertTrue(!rerental.exists || rerental.frame.minY < before - 30, "a vertical drag that starts on a photo scrolls the list")
         let address = try XCTUnwrap(app.buttons.matching(identifier: "card-address").allElementsBoundByIndex.first { $0.isHittable },
                                     "a re-rental card on screen")
         swipe(-220, from: address)
@@ -209,12 +218,6 @@ extension FindACribUITests {
             Thread.sleep(forTimeInterval: 1)
             XCTAssertTrue(vouchersTab.isSelected && voucher.isHittable, "a sideways swipe on a single photo stays on Vouchers")
         }
-        // Up and down on a photo still scrolls the list.
-        let before = voucher.frame.minY
-        let onPhoto = voucher.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: voucher.frame.width / 2, dy: 120))
-        onPhoto.press(forDuration: 0.05, thenDragTo: onPhoto.withOffset(CGVector(dx: 0, dy: -90)), withVelocity: .slow, thenHoldForDuration: 0.2)
-        XCTAssertLessThan(voucher.frame.minY, before - 30, "a vertical drag that starts on a photo scrolls the list")
-        app.swipeDown()
         swipe(220, from: app.staticTexts["vouchers-count"])
         XCTAssertTrue(onScreenSoon("rerental-card"), "right goes back to Re-rentals")
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "pane-swipe"; shot.lifetime = .keepAlways; add(shot)

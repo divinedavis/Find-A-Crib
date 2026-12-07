@@ -171,12 +171,25 @@ extension FindACribUITests {
             for _ in 0..<20 { if onScreen(id) { return true }; Thread.sleep(forTimeInterval: 0.5) }
             return false
         }
-        // On a photo with more than one: the photos page, the pane stays.
+        // The thumb on a photo never changes the section (owner, 2026-12-06:
+        // "I shouldn't be able to swipe left or right between the
+        // sections/tabs if the thumb is on a photo"). With more photos to go
+        // to, the photos page; past the last one, nothing moves. Before, the
+        // swipe past the last photo fell through to the panes.
+        let hc = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'mode-HC'")).firstMatch
         let photos = lottery.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Photo 1 of'")).firstMatch
         if photos.exists {
+            let count = Int(photos.label.components(separatedBy: " ").last ?? "") ?? 3
             swipe(-200, from: photos)
             Thread.sleep(forTimeInterval: 1)
             XCTAssertTrue(lottery.isHittable, "a swipe on a card's photos stays on NYC")
+            let area = lottery.coordinate(withNormalizedOffset: .zero)
+            for _ in 0..<(count + 1) {   // to the last photo, then twice past it
+                let start = area.withOffset(CGVector(dx: lottery.frame.width * 0.8, dy: 95))
+                start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: -220, dy: 0)), withVelocity: .fast, thenHoldForDuration: 0.05)
+                Thread.sleep(forTimeInterval: 0.6)
+            }
+            XCTAssertTrue(hc.isSelected && lottery.isHittable, "swiping past a card's last photo stays on HC")
         }
         // Off the photos (the card's name and boxes): the panes.
         swipe(-220, from: app.buttons["lottery-card-open"].firstMatch)
@@ -185,6 +198,23 @@ extension FindACribUITests {
                                     "a re-rental card on screen")
         swipe(-220, from: address)
         XCTAssertTrue(onScreenSoon("vouchers-count"), "left again goes to Vouchers")
+        // A card with one photo (the demo vouchers show the street): a swipe
+        // on it, either way, goes nowhere. It used to change the section.
+        let voucher = app.descendants(matching: .any)["voucher-card"].firstMatch
+        XCTAssertTrue(voucher.waitForExistence(timeout: 10))
+        let vouchersTab = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'mode-Vouchers'")).firstMatch
+        for dx in [CGFloat(220), -220] {
+            let start = voucher.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: voucher.frame.width * (dx > 0 ? 0.2 : 0.8), dy: 95))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: dx, dy: 0)), withVelocity: .fast, thenHoldForDuration: 0.05)
+            Thread.sleep(forTimeInterval: 1)
+            XCTAssertTrue(vouchersTab.isSelected && voucher.isHittable, "a sideways swipe on a single photo stays on Vouchers")
+        }
+        // Up and down on a photo still scrolls the list.
+        let before = voucher.frame.minY
+        let onPhoto = voucher.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: voucher.frame.width / 2, dy: 120))
+        onPhoto.press(forDuration: 0.05, thenDragTo: onPhoto.withOffset(CGVector(dx: 0, dy: -90)), withVelocity: .slow, thenHoldForDuration: 0.2)
+        XCTAssertLessThan(voucher.frame.minY, before - 30, "a vertical drag that starts on a photo scrolls the list")
+        app.swipeDown()
         swipe(220, from: app.staticTexts["vouchers-count"])
         XCTAssertTrue(onScreenSoon("rerental-card"), "right goes back to Re-rentals")
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "pane-swipe"; shot.lifetime = .keepAlways; add(shot)

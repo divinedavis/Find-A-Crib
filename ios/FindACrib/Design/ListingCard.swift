@@ -49,6 +49,9 @@ struct ListingCard<Photo: View, Trailing: View>: View {
             // map point still has its photo area, tag and heart.
             ZStack { ImagePlaceholder(); photo }
                 .frame(height: Self.photoHeight).frame(maxWidth: .infinity).clipped()
+                // A sideways swipe on the photo stays on this section
+                // (owner, 2026-12-06); see PhotoSwipeGuard.
+                .background(PhotoSwipeGuard())
                 .overlay(alignment: .topLeading) { kindTag.padding(10) }
                 .overlay(alignment: .topTrailing) { heart.padding(4) }
             VStack(alignment: .leading, spacing: 0) {

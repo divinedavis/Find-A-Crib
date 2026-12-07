@@ -116,6 +116,7 @@
 		A7BC7233A9EE3F6D66EA20D7 /* AlertPushSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC6E06825A92B3E0685DA9A4 /* AlertPushSheet.swift */; };
 		A9D531537DD9B5581365FBFB /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CCFBDF3CE45EAFE74FADE6C4 /* Assets.xcassets */; };
 		AA818F2CAF355C2D26CEDCEE /* LaunchPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3EEF5834FCD3DDE360290CF /* LaunchPresentation.swift */; };
+		ABA0944F74DA8AC0E8C538A2 /* PhotoSwipeGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F71D40EA9E355525460AE62 /* PhotoSwipeGuard.swift */; };
 		AD0D5520554F07ECEE39F3C0 /* FastAnimations.swift in Sources */ = {isa = PBXBuildFile; fileRef = 734C7CC668EBF4DFC68A2444 /* FastAnimations.swift */; };
 		AF5B65F3D1D5608C930466A2 /* VoucherFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8F3A057C05A41FB2073B778 /* VoucherFeed.swift */; };
 		B111E02FFA19C4DE7A92BCBB /* Gunzip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F650FE59DC17EC3E4DC6591 /* Gunzip.swift */; };
@@ -206,6 +207,7 @@
 		18FD23E9A200B17C92436714 /* FindACrib.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FindACrib.entitlements; sourceTree = "<group>"; };
 		1D5E237FC32E172DDCE736B3 /* SearchDataTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchDataTests.swift; sourceTree = "<group>"; };
 		1F485D02A5570CFBB0B8EDA8 /* SearchEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchEngine.swift; sourceTree = "<group>"; };
+		1F71D40EA9E355525460AE62 /* PhotoSwipeGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoSwipeGuard.swift; sourceTree = "<group>"; };
 		26BE1211513496E6D8DC8A71 /* SavedListings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedListings.swift; sourceTree = "<group>"; };
 		26EBC1387B71D29CF7D63D1A /* RerentalUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RerentalUITests.swift; sourceTree = "<group>"; };
 		28EAAE7AF323924F72ADE632 /* housing_law_firms.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = housing_law_firms.json; sourceTree = "<group>"; };
@@ -342,7 +344,7 @@
 		F4EAE491E6B0AE7EF404FA62 /* HPDRecords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HPDRecords.swift; sourceTree = "<group>"; };
 		F77E8A7AB3C846D7A728B148 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		FAA77791FAD208C445611DEA /* Packet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Packet.swift; sourceTree = "<group>"; };
-		"TEMP_6F206107-ADFF-4AE6-B69D-688C2CA457A8" /* Secrets.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Secrets.xcconfig; sourceTree = "<group>"; };
+		"TEMP_8007D15A-F226-4789-AAC2-BB4C78A5DDBE" /* Secrets.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Secrets.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -580,6 +582,7 @@
 				7B5512A8263FE3576D115CC8 /* LetterSplash.swift */,
 				54BEF90B2293E74A28DCE2C0 /* ListingCard.swift */,
 				B53BF80EFB7312DF1267C30C /* PhotoGalleryView.swift */,
+				1F71D40EA9E355525460AE62 /* PhotoSwipeGuard.swift */,
 				D1FE30FA3D00EC8161B2BA2C /* PullRefresh.swift */,
 				BA23A26AF174BA1580234C1B /* PullToSave.swift */,
 				D6D726804DC998530DCF6B64 /* StatusBarStyle.swift */,
@@ -696,10 +699,10 @@
 			path = Models;
 			sourceTree = "<group>";
 		};
-		"TEMP_FB5B258C-5554-4B20-9FA9-7F9124B9FA99" /* ios */ = {
+		"TEMP_9DA6E417-0796-4081-A71A-645FD85F6898" /* ios */ = {
 			isa = PBXGroup;
 			children = (
-				"TEMP_6F206107-ADFF-4AE6-B69D-688C2CA457A8" /* Secrets.xcconfig */,
+				"TEMP_8007D15A-F226-4789-AAC2-BB4C78A5DDBE" /* Secrets.xcconfig */,
 			);
 			path = ios;
 			sourceTree = "<group>";
@@ -945,6 +948,7 @@
 				04D97E5CDE97B0E4A936D811 /* PaywallView.swift in Sources */,
 				08D6A13231D727354B66F3BD /* Perf.swift in Sources */,
 				416A9F8D3B70EF099D74C5E5 /* PhotoGalleryView.swift in Sources */,
+				ABA0944F74DA8AC0E8C538A2 /* PhotoSwipeGuard.swift in Sources */,
 				1D4842B47A65A9237090D64D /* PlusStore.swift in Sources */,
 				64498DC63C55C20134BBB5DE /* ProfileView.swift in Sources */,
 				ED72C0FB5C545B8E8D832EEB /* PullRefresh.swift in Sources */,
@@ -1148,7 +1152,7 @@
 		};
 		4A043B04EA1D2F1BD0250C61 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_6F206107-ADFF-4AE6-B69D-688C2CA457A8" /* Secrets.xcconfig */;
+			baseConfigurationReference = "TEMP_8007D15A-F226-4789-AAC2-BB4C78A5DDBE" /* Secrets.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -1190,7 +1194,7 @@
 		};
 		7B4EAA1664EF270AD8C579E8 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_6F206107-ADFF-4AE6-B69D-688C2CA457A8" /* Secrets.xcconfig */;
+			baseConfigurationReference = "TEMP_8007D15A-F226-4789-AAC2-BB4C78A5DDBE" /* Secrets.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;

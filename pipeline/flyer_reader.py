@@ -187,6 +187,40 @@ MONEY = ("rent", "income_min", "income_max")
 READER = f"{cf.HAIKU}/cents+filldown"
 
 
+def feed_rent(listing):
+    """[low, high] of the rent on the listing's feed row, None when it has none."""
+    if listing.get("money_kind") != "rent" or not listing.get("money_low"):
+        return None
+    return [listing["money_low"], listing.get("money_high") or listing["money_low"]]
+
+
+def outdated(listing, cached):
+    """A cached reading the listing has moved on from.
+
+    An agent re-uses a listing's link when the apartment at that address
+    changes: Tax Solute's 211 Nostrand Ave was a one-bedroom at $3,417 when it
+    was read on 2026-11-25 and a four-bedroom at $5,525 by 2026-12-07, at the
+    same link. The feed, scraped every day, had the new rent; the reading,
+    cached by link for 30 days, kept the old unit's table, so the page said
+    "Rent $5,525" over "1 bed · $3,417" and told a one-person household it
+    qualified (owner, 2026-12-07: "How is the rent $5k if the price is
+    $3400?"). Five listings were in that state.
+
+    The feed row is the signal. A reading records the feed's rent as it was
+    read ("feed_rent"); when today's differs, the listing changed. A reading
+    from before that was recorded is outdated when none of its rows has a rent
+    inside the feed's range. Recording it also means a flyer that honestly
+    disagrees with its feed row is read once more, not every night.
+    """
+    now = feed_rent(listing)
+    if now is None:
+        return False
+    if "feed_rent" in cached:
+        return cached["feed_rent"] != now
+    rents = [u["rent"] for u in cached.get("units") or [] if u.get("rent")]
+    return bool(rents) and not any(now[0] - 1 <= r <= now[1] + 1 for r in rents)
+
+
 EMPTY_HOW = re.compile(r"\s*((please\s+)?(click|tap)\s+(here|the link|below)\s+to\s+apply|download(\s+the)?\s+application(\s+form)?|apply\s+(here|now|online))[.!]?\s*", re.I)
 LINKS_CACHE = os.path.expanduser("~/.cache/findacrib/apply_links.json")
 LINKS_DAYS = 7
@@ -314,6 +348,7 @@ def read_one(listing):
     fill_down_rent(whole_dollars(out))
     out["verified"] = verified
     out["read_at"] = datetime.date.today().isoformat()
+    out["feed_rent"] = feed_rent(listing)
     out["model"] = cf.HAIKU
     out["reader"] = READER
     return out, usage
@@ -339,6 +374,11 @@ def main():
         # rows (2026-11-12) are re-read instead of served for 30 days, and
         # stay up until their re-read comes round (the nightly limit).
         cached = rows[0]["payload"] if rows else None
+        # ...and one the listing has moved on from is wrong, not just old: it
+        # is read again and, unlike the older model's, not served meanwhile.
+        if cached and outdated(l, cached):
+            print(f"  outdated {l.get('address', '')[:40]}: the feed's rent is now {feed_rent(l)}")
+            cached = None
         if cached and cached.get("reader") == READER:
             table[href] = cached
             continue

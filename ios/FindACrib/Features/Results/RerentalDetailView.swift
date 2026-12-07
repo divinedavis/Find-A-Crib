@@ -60,7 +60,7 @@ struct RerentalDetailView: View {
         }
         .ignoresSafeArea(edges: .top)
         // Pull the page down to save it (owner, 2026-12-01, option 6 of 10).
-        .pullToSave(isSaved: saves.isSaved(.rerental, listing.href)) {
+        .pullToSave(isSaved: saves.isSaved(.rerental, listing.href), photo: listing.imageURLs.first) {
             saves.save(.rerental, key: listing.href, title: listing.address,
                        subtitle: [listing.agent, listing.moneyLine?.text].compactMap { $0 }.joined(separator: " · "))
         } onUnsave: { saves.unsave(.rerental, key: listing.href) }

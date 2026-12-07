@@ -313,4 +313,34 @@ extension FindACribUITests {
         XCTAssertTrue(app.descendants(matching: .any)["rerental-page-apply"].firstMatch.isHittable, "Apply is not reachable")
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "rerental-page"; shot.lifetime = .keepAlways; add(shot)
     }
+
+    /// PREVIEW ONLY (branch pull-backdrops, 2026-12-07): the pull to save on
+    /// a re-rental's page as shipped (0) and with each of five backdrops. A
+    /// screen recording runs alongside; the marks in the log say where each
+    /// pull starts and ends.
+    func testPullBackdropClips() throws {
+        let data = try Data(contentsOf: URL(string: "https://findacrib.com/featured.json")!)
+        let all = ((try JSONSerialization.jsonObject(with: data) as? [String: Any])?["listings"] as? [[String: Any]]) ?? []
+        let pick = all.first { ($0["address"] as? String)?.contains("1215 Fulton") == true }
+            ?? all.first { (($0["images"] as? [Any])?.count ?? 0) > 1 }
+        guard let href = pick?["href"] as? String else { throw XCTSkip("no re-rental with photos") }
+        let enc = href.addingPercentEncoding(withAllowedCharacters: .alphanumerics)!
+        for n in 0...5 {
+            app.terminate()
+            app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--dark", "--reset-saved-listings", "--pull-backdrop", "\(n)"]
+            app.launch()
+            XCTAssertTrue(app.buttons["city-field"].waitForExistence(timeout: 30))
+            app.open(URL(string: "findacrib://rerental?href=\(enc)")!)
+            XCTAssertTrue(app.descendants(matching: .any)["rerental-page"].firstMatch.waitForExistence(timeout: 20))
+            sleep(3)   // the photo
+            let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            NSLog("PULLMARK start %d %.3f", n, Date().timeIntervalSince1970)
+            top.press(forDuration: 0.1, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 300)), withVelocity: .slow, thenHoldForDuration: 1.6)
+            Thread.sleep(forTimeInterval: 1.0)
+            // A second pull, on the saved listing, removes it.
+            top.press(forDuration: 0.1, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 300)), withVelocity: .slow, thenHoldForDuration: 1.2)
+            Thread.sleep(forTimeInterval: 0.8)
+            NSLog("PULLMARK end %d %.3f", n, Date().timeIntervalSince1970)
+        }
+    }
 }

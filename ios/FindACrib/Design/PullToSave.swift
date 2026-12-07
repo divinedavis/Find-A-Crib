@@ -20,7 +20,8 @@ struct PullToSaveHeader: View {
     var removing = false
     /// This pull has removed it.
     var removed = false
-    static let threshold: CGFloat = 90
+    /// 90 pt as shipped; with a backdrop, where the heart clears the photo.
+    static var threshold: CGFloat { PullBackdropStyle.chosen == .none ? 90 : PullBackdrop.threshold }
     private static let pink = Color(hex: 0xE0457B)
 
     var body: some View {
@@ -135,6 +136,8 @@ struct PullToSaveModifier: ViewModifier {
     let onSave: () -> Void
     /// Pulling a saved listing's page removes it (owner, 2026-12-05).
     let onUnsave: () -> Void
+    /// The listing's lead photo, for the backdrop that reuses it.
+    var photo: URL? = nil
     @State private var pull: CGFloat = 0
     @State private var fired = false
     @State private var burst = 0
@@ -157,8 +160,13 @@ struct PullToSaveModifier: ViewModifier {
         // few points of pull; nothing is drawn (or hit) at rest.
         .overlay(alignment: .top) {
             if pull > 0 {
-                PullToSaveHeader(pull: pull, saved: isSaved, burst: burst,
-                                 removing: startedSaved, removed: startedSaved && fired)
+                if PullBackdropStyle.chosen == .none {
+                    PullToSaveHeader(pull: pull, saved: isSaved, burst: burst,
+                                     removing: startedSaved, removed: startedSaved && fired)
+                } else {
+                    PullBackdrop(style: PullBackdropStyle.chosen, pull: pull, saved: isSaved, burst: burst,
+                                 removing: startedSaved, removed: startedSaved && fired, photo: photo)
+                }
             }
         }
     }
@@ -185,7 +193,7 @@ struct PullToSaveModifier: ViewModifier {
     }
 }
 extension View {
-    func pullToSave(isSaved: Bool, onSave: @escaping () -> Void, onUnsave: @escaping () -> Void) -> some View {
-        modifier(PullToSaveModifier(isSaved: isSaved, onSave: onSave, onUnsave: onUnsave))
+    func pullToSave(isSaved: Bool, photo: URL? = nil, onSave: @escaping () -> Void, onUnsave: @escaping () -> Void) -> some View {
+        modifier(PullToSaveModifier(isSaved: isSaved, onSave: onSave, onUnsave: onUnsave, photo: photo))
     }
 }

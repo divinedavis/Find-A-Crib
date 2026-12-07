@@ -96,7 +96,7 @@ struct LotteryDetailView: View {
             nav.hideTabBar = true
             Analytics.shared.track("lottery_page_view", ["id": lottery.id, "borough": lottery.borough, "photos": urls.count])
         }
-        .onDisappear { nav.hideTabBar = false }
+        .onDisappear { nav.settleTabBar() }
         // A container, so the page's id doesn't overwrite its buttons' ids.
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("lottery-page")

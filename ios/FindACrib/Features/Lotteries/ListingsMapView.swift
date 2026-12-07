@@ -37,13 +37,30 @@ enum ListingRef: Hashable, Identifiable {
         case .voucher(let v): [Borough.name(v.borough), v.bedsText].compactMap { $0 }.joined(separator: " · ")
         }
     }
-    /// The pin's label: the rent, or a short word when there is none.
-    var price: String {
-        let short = { (n: Int) in n >= 1000 ? String(format: "$%.1fk", Double(n) / 1000).replacingOccurrences(of: ".0k", with: "k") : "$\(n)" }
+    /// "$1.9k", "$950".
+    static func short(_ n: Int) -> String {
+        n >= 1000 ? String(format: "$%.1fk", Double(n) / 1000).replacingOccurrences(of: ".0k", with: "k") : "$\(n)"
+    }
+    /// The pin's label: the lowest rent, or nil when none is published.
+    ///
+    /// A re-rental's rent is in the feed for about two in three; for the rest
+    /// it is the cheapest row of the listing's unit table, as on its card.
+    /// Before 2026-12-07 those pins said "Re-rental" (owner: "I should see
+    /// prices, not the text rerentals").
+    func price(units: [String: Qualify.Table]) -> String? {
         switch self {
-        case .lottery(let l): return l.rent_low.map(short) ?? String(localized: "Lottery")
-        case .rerental(let f): return f.moneyKind == "rent" ? (f.moneyLow.map(short) ?? "Re-rental") : String(localized: "Re-rental")
-        case .voucher(let v): return short(v.rent_low)
+        case .lottery(let l): return l.rent_low.map(Self.short)
+        case .rerental(let f):
+            if f.moneyKind == "rent", let lo = f.moneyLow { return Self.short(lo) }
+            return units[f.href]?.units.compactMap(\.rent).min().map(Self.short)
+        case .voucher(let v): return Self.short(v.rent_low)
+        }
+    }
+    /// What the pin says when no rent is published.
+    var noPriceWord: String {
+        switch self {
+        case .lottery: String(localized: "Lottery")
+        default: String(localized: "Ask agent")
         }
     }
     var photo: URL? {
@@ -72,6 +89,7 @@ struct ListingsMapView: View {
     @Environment(AppNav.self) private var nav
     @State private var selected: ListingRef?
     @State private var camera: MapCameraPosition = .automatic
+    private var qualify: Qualify { Qualify.shared }
 
     private var pins: [(ref: ListingRef, at: CLLocationCoordinate2D)] {
         items.compactMap { r in r.coordinate.map { (r, $0) } }
@@ -84,8 +102,10 @@ struct ListingsMapView: View {
         })) {
             ForEach(pins, id: \.ref.id) { p in
                 Annotation(p.ref.title, coordinate: p.at, anchor: .bottom) {
-                    Text(p.ref.price)
-                        .font(.se(13, .bold)).foregroundStyle(selected?.id == p.ref.id ? .white : SE.ink)
+                    // No published rent: a quieter pin, so the prices lead.
+                    let price = p.ref.price(units: qualify.units)
+                    Text(price ?? p.ref.noPriceWord)
+                        .font(.se(13, .bold)).foregroundStyle(selected?.id == p.ref.id ? .white : (price == nil ? SE.ink2 : SE.ink))
                         .padding(.horizontal, 8).padding(.vertical, 5)
                         .background(selected?.id == p.ref.id ? SE.royal : SE.surface, in: Capsule())
                         .overlay(Capsule().strokeBorder(SE.lineSoft, lineWidth: 0.5))
@@ -116,11 +136,13 @@ struct ListingsMapView: View {
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.visible, for: .navigationBar)
+        // The unit tables hold the rent for a re-rental whose feed row has none.
+        .task { await qualify.loadUnits() }
         .onAppear {
             nav.hideTabBar = true
             Analytics.shared.track("listings_map_view", ["pins": pins.count])
         }
-        .onDisappear { nav.hideTabBar = false }
+        .onDisappear { nav.settleTabBar() }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("listings-map")
     }
@@ -137,7 +159,7 @@ struct ListingsMapView: View {
                 }
                 .frame(width: 96, height: 96).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(r.price).font(.se(19, .bold)).foregroundStyle(SE.ink)
+                    Text(r.price(units: qualify.units) ?? String(localized: "Rent not listed")).font(.se(19, .bold)).foregroundStyle(SE.ink)
                     Text(r.title).font(.se(16, .bold)).foregroundStyle(SE.ink).lineLimit(2)
                     Text(r.subtitle).font(.se(14)).foregroundStyle(SE.ink2).lineLimit(1)
                 }

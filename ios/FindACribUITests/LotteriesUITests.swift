@@ -243,7 +243,28 @@ extension FindACribUITests {
         XCTAssertTrue(card.waitForExistence(timeout: 10), "a pin opens its card")
         card.tap()
         XCTAssertTrue(app.descendants(matching: .any)["lottery-page"].firstMatch.waitForExistence(timeout: 10), "the card opens the lottery's page")
+        // Back on the map the tab bar stays away: it used to come back and
+        // sit on the card (owner, 2026-12-07).
         app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(card.waitForExistence(timeout: 10), "back on the map, the card still up")
+        sleep(1)
+        XCTAssertFalse(app.buttons["tab-Lotteries"].exists, "no tab bar over the map's card after a listing's page")
+        let back = XCTAttachment(screenshot: app.screenshot()); back.name = "map-after-page"; back.lifetime = .keepAlways; add(back)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["tab-Lotteries"].waitForExistence(timeout: 10), "and it returns with the list")
+        // The Re-rentals pane: its pins are rents, never the word "Re-rental"
+        // (owner, 2026-12-07); the unit tables fill in what the feed lacks.
+        let rTab = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Re-rentals'")).firstMatch
+        XCTAssertTrue(rTab.waitForExistence(timeout: 10)); rTab.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["rerental-card"].firstMatch.waitForExistence(timeout: 30))
+        app.buttons["pill-Map"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Re-rentals"].waitForExistence(timeout: 15), "Re-rentals opens the re-rental map")
+        let pins = app.descendants(matching: .any).matching(identifier: "listings-map-pin")
+        XCTAssertTrue(pins.firstMatch.waitForExistence(timeout: 15))
+        sleep(3)   // the unit tables
+        XCTAssertEqual(pins.matching(NSPredicate(format: "label == 'Re-rental'")).count, 0, "no pin says Re-rental")
+        XCTAssertGreaterThan(pins.matching(NSPredicate(format: "label BEGINSWITH '$'")).count, 0, "the pins are rents")
+        let rr = XCTAttachment(screenshot: app.screenshot()); rr.name = "rerentals-map"; rr.lifetime = .keepAlways; add(rr)
         app.navigationBars.buttons.firstMatch.tap()
         // The Vouchers pane: its own map.
         let vTab = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Vouchers'")).firstMatch

@@ -104,7 +104,7 @@ struct RerentalDetailView: View {
             var p = Analytics.tileProps(listing, slot: -1); p["photos"] = listing.imageURLs.count
             Analytics.shared.track("rerental_page_view", p)
         }
-        .onDisappear { nav.hideTabBar = false }
+        .onDisappear { nav.settleTabBar() }
         // A container, so the page's id doesn't overwrite its buttons' ids.
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("rerental-page")

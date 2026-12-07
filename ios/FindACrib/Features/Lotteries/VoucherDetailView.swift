@@ -76,7 +76,7 @@ struct VoucherDetailView: View {
             nav.hideTabBar = true
             Analytics.shared.track("voucher_page_view", ["borough": listing.borough, "photos": urls.count, "stabilized": listing.stabilized == true])
         }
-        .onDisappear { nav.hideTabBar = false }
+        .onDisappear { nav.settleTabBar() }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("voucher-page")
     }

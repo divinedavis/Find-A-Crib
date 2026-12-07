@@ -11,6 +11,21 @@ final class RerentalFeedTests: XCTestCase {
         FeaturedListing(agent: "Agent \(i)", address: "\(i) Main St", borough: boro, href: "https://example.com/\(i)")
     }
 
+    /// A re-rental's map pin is a price: the feed's rent, else the cheapest
+    /// row of its unit table; nil (the pin says "Ask agent") only when the
+    /// agent published no rent at all (owner, 2026-12-07).
+    func testARerentalPinShowsItsLowestRent() throws {
+        let table = try JSONDecoder().decode(Qualify.Table.self, from: Data(#"{"units":[{"beds":1,"rent":2450},{"beds":0,"rent":1920},{"beds":2}]}"#.utf8))
+        let fromFeed = FeaturedListing(agent: "A", address: "1 Main St", borough: "Brooklyn", href: "https://example.com/1", moneyKind: "rent", moneyLow: 2800)
+        let incomeOnly = FeaturedListing(agent: "A", address: "4 Main St", borough: "Brooklyn", href: "https://example.com/4", moneyKind: "income", moneyLow: 76350)
+        let units = ["https://example.com/1": table, "https://example.com/2": table]
+        XCTAssertEqual(ListingRef.rerental(fromFeed).price(units: units), "$2.8k", "the feed's rent comes first")
+        XCTAssertEqual(ListingRef.rerental(f(2)).price(units: units), "$1.9k", "else the unit table's cheapest row")
+        XCTAssertNil(ListingRef.rerental(f(3)).price(units: units), "no rent anywhere: no price")
+        XCTAssertNil(ListingRef.rerental(incomeOnly).price(units: units), "an income floor is not a rent")
+        XCTAssertEqual(ListingRef.rerental(f(3)).noPriceWord, "Ask agent")
+    }
+
     func testFirstTileIsThirdThenEvery8To15NeverAdjacent() {
         for seed: UInt64 in [1, 7, 99, 12345, .max] {
             let slots = RerentalFeed.slots(tiles: 400, seed: seed)

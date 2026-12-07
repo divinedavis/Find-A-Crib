@@ -187,7 +187,7 @@ struct BuildingDetailView: View {
             async let c = NearbyPlaces.cafes(near: b.coordinate)
             (legalNearby, cafesNearby) = await (l, c)
         }
-        .onDisappear { Perf.mark("detail onDisappear"); nav.hideTabBar = false }
+        .onDisappear { Perf.mark("detail onDisappear"); nav.settleTabBar() }
         // Handoff (owner, 2026-10-13): pick this building up on a Mac or iPad
         // at findacrib.com, and find it again in Spotlight.
         .userActivity(ActivityType.building) { a in

@@ -202,6 +202,24 @@ final class AppNav {
         case .profile: profilePath.append(r)
         }
     }
+    /// For a page that hides the tab bar, as it leaves: the bar comes back
+    /// unless the screen now on top hides it too. A listing's page opened
+    /// from the Lotteries map hands back to the map, and the map's own
+    /// onAppear may run before the page's onDisappear; setting the bar to
+    /// showing there left it over the map's card (owner, 2026-12-07).
+    func settleTabBar() {
+        let top: Route? = switch tab {
+        case .search: searchPath.last
+        case .lotteries: lotteriesPath.last
+        case .activity: activityPath.last
+        case .casa: casaPath.last
+        case .profile: profilePath.last
+        }
+        switch top {
+        case .building?, .rerental?, .lottery?, .voucher?, .listingsMap?: hideTabBar = true
+        default: hideTabBar = false
+        }
+    }
     /// Opened by the Profile screen; set by the --paywall launch argument.
     var showPaywall = false
     /// Opened by the Profile screen (after sign-in if needed); set by the

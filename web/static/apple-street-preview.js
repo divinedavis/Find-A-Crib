@@ -57,6 +57,20 @@
   // someone asked for, does not wait.
   const SETTLE_MS = 500;
   let settleTimer = null;
+  // A phone starts a preview only once the list has stopped moving, and not
+  // straight after tearing one down half-built (2026-12-07). One iPhone's
+  // page died three times in six minutes on 12/6, twice within a second of a
+  // "la:mount 1/0" that came 3-4 ms after another preview was cancelled
+  // mid-load: its visitor was scrolling the results, a card sat in view half
+  // a second, its preview started, the card scrolled away, the half-built
+  // MapKit document was destroyed and the next one began in the same task.
+  // Nothing was live either time, so the count of previews was not the
+  // problem; starting one on top of a teardown, mid-scroll, was. The detail
+  // sheet's one photo skips the scroll wait (someone asked for it) but not
+  // the pause after a teardown.
+  const STILL_MS = 600, COOL_MS = 1500;
+  let lastScroll = 0, lastAbort = 0, calmTimer = null;
+  if (TOUCH) addEventListener('scroll', () => { lastScroll = Date.now(); }, {capture:true, passive:true});
   let touchMounts = [], budgetTimer = null;
   const observers = new Map();
   // Steps for index.html's crash trace: how many previews were live when a
@@ -65,6 +79,7 @@
   const live = () => [...records.values()].filter(r => r.view).length;
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function destroy(record) {
+    if (record.loading && record.view) lastAbort = Date.now();
     record.cancel?.();
     try { record.view?.destroy(); } catch (_) {}
     record.view = null;
@@ -199,6 +214,16 @@
         if (!settleTimer) settleTimer = setTimeout(() => { settleTimer = null; drain(); },
           SETTLE_MS - (now - record.shownAt) + 20);
         break;
+      }
+      if (TOUCH) {
+        const cool = COOL_MS - (now - lastAbort), still = record.root ? STILL_MS - (now - lastScroll) : 0;
+        if (cool > 0 || still > 0) {
+          if (!calmTimer) {
+            if (cool > 0) trace('la:cool ' + live());
+            calmTimer = setTimeout(() => { calmTimer = null; drain(); }, Math.max(cool, still) + 20);
+          }
+          break;
+        }
       }
       touchMounts = touchMounts.filter(t => now - t < TOUCH_WINDOW);
       if (touchMounts.length >= TOUCH_BUDGET) {

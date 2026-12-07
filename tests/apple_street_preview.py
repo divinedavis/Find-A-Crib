@@ -173,7 +173,36 @@ def main():
     mounts=tp.evaluate("steps.filter(s=>s.startsWith('la:mount')).length")
     assert mounts<=2, f'a phone should start at most 2 previews in 15 s (2026-11-30), got {mounts}: {tp.evaluate("steps")}'
     assert tp.evaluate("steps.some(s=>s.startsWith('la:budget'))"), tp.evaluate('steps')
+    # A phone does not start a preview while the list is moving (2026-12-07:
+    # one iPhone's page died three times in six minutes, each time as a
+    # preview started mid-scroll). The card is on screen the whole time.
+    def phone_page():
+     t=phone.new_page();t.route('http://localhost/**',app);t.route('https://cdn.apple-mapkit.com/**',sdk)
+     t.add_init_script("window.APPLE_MAPS_TOKEN='test.web.token'")
+     t.goto('http://localhost/?photos=apple')
+     t.evaluate("()=>{window.steps=[];window.facTrace=s=>steps.push([Date.now(),s]);}")
+     return t
+    ts=phone_page()
+    ts.evaluate("""()=>{document.body.insertAdjacentHTML('beforeend','<div id="grid" style="height:400px;overflow:auto"><div class="tile">'+AppleStreetPreview.html({lat:40.5,lng:-73,a:'Moving list'})+'</div><div style="height:3000px"></div></div>');
+      const grid=document.getElementById('grid');window.moving=setInterval(()=>{grid.scrollTop=(grid.scrollTop+2)%40;},100);AppleStreetPreview.watch(grid);}""")
+    ts.wait_for_timeout(1300)
+    assert not ts.evaluate("steps.some(s=>s[1].startsWith('la:mount'))"), f'a preview started while the list was scrolling: {ts.evaluate("steps")}'
+    ts.evaluate("clearInterval(window.moving)")
+    ts.wait_for_function("steps.some(s=>s[1].startsWith('la:mount'))",timeout=3000)
+    ts.close()
+    # ...and not straight after one was torn down half-built: the two deaths
+    # came 3-4 ms after such a teardown. The next start waits 1.5 s.
+    tc=phone_page()
+    tc.evaluate("""()=>{const host=document.getElementById('tiles');host.innerHTML='<div class="tile">'+AppleStreetPreview.html({lat:41,lng:-73,a:'Slow one'})+'</div>';AppleStreetPreview.watch(host);}""")
+    tc.wait_for_function("steps.some(s=>s[1].startsWith('la:mount')) && document.querySelector('iframe')")
+    tc.wait_for_timeout(150)
+    torn=tc.evaluate("""()=>{const host=document.getElementById('tiles');host.innerHTML='<div class="tile">'+AppleStreetPreview.html({lat:40.77,lng:-73,a:'Next one'})+'</div>';AppleStreetPreview.watch(host);return Date.now();}""")
+    tc.wait_for_function("steps.filter(s=>s[1].startsWith('la:mount')).length===2",timeout=5000)
+    second=tc.evaluate("steps.filter(s=>s[1].startsWith('la:mount'))[1][0]")
+    assert second-torn>=1400, f'the next preview started {second-torn} ms after a mid-load teardown: {tc.evaluate("steps")}'
+    assert tc.evaluate("steps.some(s=>s[1].startsWith('la:cool'))"), tc.evaluate('steps')
+    tc.close()
     phone.close()
-   print(f'PASS {name}: token setup, isolated frames, lazy initialization, concurrency, settle + per-building remounts, cleanup, coverage errors, hostname gating{", phone mount budget" if phone else ""}',flush=True)
+   print(f'PASS {name}: token setup, isolated frames, lazy initialization, concurrency, settle + per-building remounts, cleanup, coverage errors, hostname gating{", phone mount budget, still list, pause after a teardown" if phone else ""}',flush=True)
    browser.close()
 if __name__=='__main__':main()

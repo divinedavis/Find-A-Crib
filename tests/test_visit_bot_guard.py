@@ -45,6 +45,22 @@ class DatabaseGuard(unittest.TestCase):
         self.assertIn("('72.14.192.0/18', 'google')", self.sql)
 
 
+class NotAnRpcEndpoint(unittest.TestCase):
+    """Supabase's weekly check, 2026-12-07: the trigger function could be
+    called through /rest/v1/rpc. A new function is executable by everyone
+    until that is taken away; the trigger fires without it (db/0084)."""
+    sql = read("db", "0084_visit_bot_guard_no_rpc.sql")
+
+    def test_neither_function_can_be_called_from_outside(self):
+        for fn in ("visits_bot_guard()", "visit_bot_reason(text, text)"):
+            self.assertIn(f"revoke execute on function public.{fn} from public, anon, authenticated;", self.sql)
+
+    def test_the_guard_still_runs_as_its_owner(self):
+        guard = read("db", "0083_visit_bot_guard.sql")
+        self.assertIn("returns trigger language plpgsql security definer set search_path = public", guard,
+                      "as owner it can still call visit_bot_reason and write bot_visit_drops")
+
+
 class CountedOnceTouched(unittest.TestCase):
     def test_main_page(self):
         s = read("web", "index.html")

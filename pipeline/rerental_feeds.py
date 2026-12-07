@@ -132,6 +132,8 @@ def borough(name):
 # board itself; the flyer is a document, not a page you apply on, and the
 # featured tiles already refuse PDFs as a listing link for that reason.
 HDC_API = "https://www.nychdc.com/api/re-rentals?current-page={page}"
+# The lowest rent taken on trust as the bottom of a range HDC prints.
+HDC_RANGE_FLOOR = 200
 HDC_PAGE = "https://www.nychdc.com/find-re-rentals"
 HDC_HOST = "https://www.nychdc.com"
 HDC_MAX_PAGES = 8            # 3 today; a bound, not a guess at the count
@@ -207,6 +209,13 @@ def hdc_records(rows, agent, page_url=HDC_PAGE):
         # it still goes through classify_money: magnitude decides, and a figure
         # that could not be a monthly rent is dropped rather than printed.
         kind, low, high = fr.classify_money(amounts, "Monthly rent " + rent_copy)
+        # A range's top vouches for its bottom. Bronx Commons is "$372 -
+        # $3,760": $372 is a real 30% AMI rent but under the floor that keeps
+        # a stray "$154" off a tile, so only the top survived and the page
+        # said "Rent $3,760" over a flyer whose one-bedroom is $1,464 (found
+        # 2026-12-07). A lone small figure is still dropped.
+        if kind == "rent" and len(amounts) > 1 and HDC_RANGE_FLOOR <= min(amounts) < low:
+            low = min(amounts)
         zm = fr.ZIP.search(address)
         boro = borough(row.get("borough")) or fr.borough_of(address, "", zm.group(1) if zm else None)
         beds_copy = text(row.get("bedrooms_copy"), 80)

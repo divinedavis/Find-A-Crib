@@ -81,6 +81,15 @@ class HdcRecords(unittest.TestCase):
         (r,) = F.hdc_records([row], AGENT)
         self.assertEqual(r["money_kind"], "income")
 
+    def test_a_range_keeps_its_low_end(self):
+        # Bronx Commons, 2026-12-07: "$372 - $3,760" published as "$3,760".
+        row = dict(FIXTURE["page1"]["json"][0], nid="9101", rent_range="$372 - $3,760")
+        (r,) = F.hdc_records([row], AGENT)
+        self.assertEqual((r["money_kind"], r["money_low"], r["money_high"]), ("rent", 372, 3760))
+        row = dict(row, rent_range="$154 - $3,760")       # too low even for a range's bottom
+        (r,) = F.hdc_records([row], AGENT)
+        self.assertEqual((r["money_low"], r["money_high"]), (3760, 3760))
+
     def test_borough_names_match_the_rest_of_the_feed(self):
         self.assertEqual(self.by_key["hdc 8767"]["borough"], "Bronx")   # "The Bronx"
         self.assertEqual(self.by_key["hdc 9001"]["borough"], "Staten Island")

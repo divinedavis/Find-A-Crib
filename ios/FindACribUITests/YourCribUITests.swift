@@ -91,10 +91,23 @@ extension FindACribUITests {
         XCTAssertEqual(rows.count, 5, "five, then the rest on a tap")
         XCTAssertTrue(rows.firstMatch.label.contains("Robbery"), rows.firstMatch.label)
         let more = app.buttons["casa-reports-more"]
-        for _ in 0..<3 where !more.isHittable { app.swipeUp() }
+        // Clear of the floating tab bar before the tap. "Hittable" is true
+        // for a button the bar covers, and a tap there goes to the bar: the
+        // ship's full iPhone pass failed twice in a row here with no reports
+        // left on screen 0.4 s after the tap (2026-12-07), while the test
+        // alone passed. Small drags, so the button is not flung past.
+        let bar = app.buttons["tab-Your Crib"]
+        for _ in 0..<6 where !more.isHittable || more.frame.maxY > bar.frame.minY - 16 {
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -140)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+        XCTAssertLessThanOrEqual(more.frame.maxY, bar.frame.minY - 16, "Show all sits above the tab bar")
         more.tap()
+        let until = Date().addingTimeInterval(5)
+        while Date() < until, rows.count != 6 { usleep(200_000) }
+        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "crime-reports-all"; shot.lifetime = .keepAlways; add(shot)
+        XCTAssertTrue(title.exists, "still on Your Crib's reports after the tap")
         XCTAssertEqual(rows.count, 6, "Show all lists every report")
-        add(XCTAttachment(screenshot: app.screenshot()))
     }
 
     /// Option 2 (owner, 2026-12-03): chips filter both lists.

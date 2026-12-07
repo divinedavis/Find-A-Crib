@@ -90,6 +90,7 @@ struct ListingsMapView: View {
     @State private var selected: ListingRef?
     @State private var camera: MapCameraPosition = .automatic
     private var qualify: Qualify { Qualify.shared }
+    private let style = MapCardStyle.chosen
 
     private var pins: [(ref: ListingRef, at: CLLocationCoordinate2D)] {
         items.compactMap { r in r.coordinate.map { (r, $0) } }
@@ -104,13 +105,19 @@ struct ListingsMapView: View {
                 Annotation(p.ref.title, coordinate: p.at, anchor: .bottom) {
                     // No published rent: a quieter pin, so the prices lead.
                     let price = p.ref.price(units: qualify.units)
-                    Text(price ?? p.ref.noPriceWord)
-                        .font(.se(13, .bold)).foregroundStyle(selected?.id == p.ref.id ? .white : (price == nil ? SE.ink2 : SE.ink))
-                        .padding(.horizontal, 8).padding(.vertical, 5)
-                        .background(selected?.id == p.ref.id ? SE.royal : SE.surface, in: Capsule())
-                        .overlay(Capsule().strokeBorder(SE.lineSoft, lineWidth: 0.5))
-                        .shadow(color: .black.opacity(0.2), radius: 3, y: 1)
-                        .accessibilityIdentifier("listings-map-pin")
+                    VStack(spacing: 5) {
+                        if style == .bubble, selected?.id == p.ref.id {
+                            MapCardBubble(ref: p.ref) { nav.push(p.ref.route) }
+                                .transition(.scale(scale: 0.6, anchor: .bottom).combined(with: .opacity))
+                        }
+                        Text(price ?? p.ref.noPriceWord)
+                            .font(.se(13, .bold)).foregroundStyle(selected?.id == p.ref.id ? .white : (price == nil ? SE.ink2 : SE.ink))
+                            .padding(.horizontal, 8).padding(.vertical, 5)
+                            .background(selected?.id == p.ref.id ? SE.royal : SE.surface, in: Capsule())
+                            .overlay(Capsule().strokeBorder(SE.lineSoft, lineWidth: 0.5))
+                            .shadow(color: .black.opacity(0.2), radius: 3, y: 1)
+                            .accessibilityIdentifier("listings-map-pin")
+                    }
                 }
                 .tag(p.ref.id)
                 .annotationTitles(.hidden)
@@ -119,10 +126,7 @@ struct ListingsMapView: View {
         .mapControls { MapUserLocationButton(); MapCompass() }
         .overlay(alignment: .bottom) {
             if let s = selected {
-                SwipeAwayCallout(onGone: { selected = nil }) { callout(s) }
-                    .id(s.id)
-                    .padding(.horizontal, 14).padding(.bottom, 24)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                card(s).transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
         .animation(.snappy(duration: 0.25), value: selected?.id)
@@ -143,8 +147,52 @@ struct ListingsMapView: View {
             Analytics.shared.track("listings_map_view", ["pins": pins.count])
         }
         .onDisappear { nav.settleTabBar() }
+        .onChange(of: selected?.id) { _, _ in
+            // The carousel and the bubble move the map to the listing.
+            if style == .carousel || style == .bubble, let c = selected?.coordinate { withAnimation(.snappy) { look(at: c) } }
+        }
+        .task {
+            guard MapCardStyle.focus else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            let pick = pins.first { $0.ref.title.contains("584 Gates") } ?? pins.first { $0.ref.photos.count >= 3 } ?? pins.first
+            guard let pick else { return }
+            look(at: pick.at)
+            selected = pick.ref
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("listings-map")
+    }
+
+    /// Centre the map so the pin clears its card: above a bottom card, below a bubble.
+    private func look(at c: CLLocationCoordinate2D) {
+        let span = 0.034
+        let shift = style == .bubble ? span * 0.22 : -span * 0.16
+        camera = .region(MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: c.latitude + shift, longitude: c.longitude),
+                                            span: MKCoordinateSpan(latitudeDelta: span, longitudeDelta: span)))
+    }
+
+    /// The selected pin's card, in the look `--map-card` asked for.
+    @ViewBuilder private func card(_ s: ListingRef) -> some View {
+        let open = { nav.push(s.route) }
+        switch style {
+        case .current:
+            SwipeAwayCallout(onGone: { selected = nil }) { callout(s) }
+                .id(s.id).padding(.horizontal, 14).padding(.bottom, 24)
+        case .glassBar:
+            SwipeAwayCallout(onGone: { selected = nil }) { MapCardGlassBar(ref: s, open: open) }
+                .id(s.id).padding(.horizontal, 14).padding(.bottom, 20)
+        case .poster:
+            SwipeAwayCallout(onGone: { selected = nil }) { MapCardPoster(ref: s, open: open, close: { selected = nil }) }
+                .id(s.id).padding(.horizontal, 14).padding(.bottom, 20)
+        case .peekSheet:
+            SwipeAwayCallout(onGone: { selected = nil }) { MapCardPeek(ref: s, open: open, close: { selected = nil }) }
+                .id(s.id)
+        case .carousel:
+            MapCardCarousel(items: pins.map(\.ref), selected: $selected) { nav.push($0.route) }
+                .padding(.bottom, 16)
+        case .bubble:
+            EmptyView()
+        }
     }
 
     private func callout(_ r: ListingRef) -> some View {

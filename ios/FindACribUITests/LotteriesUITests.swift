@@ -577,4 +577,22 @@ extension FindACribUITests {
         XCTAssertTrue(app.staticTexts["vouchers-count"].exists)
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "lotteries-vouchers"; shot.lifetime = .keepAlways; add(shot)
     }
+
+    /// PREVIEW ONLY (branch map-card-options, 2026-12-07): the map's card in
+    /// today's look (0) and the five the owner is choosing from.
+    func testMapCardOptions() throws {
+        for n in 0...5 {
+            app.terminate()
+            app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--tab", "lotteries", "--lotteries-demo", "--dark",
+                                   "--map-card", "\(n)", "--map-card-focus"]
+            app.launch()
+            XCTAssertTrue(app.descendants(matching: .any)["lottery-card"].firstMatch.waitForExistence(timeout: 30))
+            let mapButton = app.buttons["pill-Map"].firstMatch
+            XCTAssertTrue(mapButton.waitForExistence(timeout: 10)); mapButton.tap()
+            XCTAssertTrue(app.descendants(matching: .any)["listings-map"].firstMatch.waitForExistence(timeout: 15))
+            XCTAssertTrue(app.descendants(matching: .any)["listings-map-card"].firstMatch.waitForExistence(timeout: 20), "look \(n) shows its card")
+            sleep(7)   // photos and map tiles
+            let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "map-card-\(n)"; shot.lifetime = .keepAlways; add(shot)
+        }
+    }
 }

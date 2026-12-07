@@ -26,6 +26,27 @@ final class RerentalFeedTests: XCTestCase {
         XCTAssertEqual(ListingRef.rerental(f(3)).noPriceWord, "Ask agent")
     }
 
+    /// The map's card says what the list's card leads with (owner,
+    /// 2026-12-07: "I want a little more info on the cards"): the rent in
+    /// full, the sizes, the income, and a lottery's days left.
+    func testTheMapCardCarriesRentSizeIncomeAndDaysLeft() throws {
+        let j = #"{"id":7,"name":"584 Gates Avenue Phase II","borough":"Brooklyn","neighborhood":"Bushwick","rent_low":1878,"rent_high":2400,"income_min":73000,"income_max":198000,"beds":["Studio","2 BR"],"closes":"2026-12-29"}"#
+        let lottery = ListingRef.lottery(try JSONDecoder().decode(LotteryFeed.Lottery.self, from: Data(j.utf8)))
+        XCTAssertEqual(lottery.rent(units: [:]), "$1,878+")
+        XCTAssertEqual(lottery.size(units: [:]), "Studio–2 bed")
+        XCTAssertEqual(lottery.income(units: [:]), "Income $73k–$198k")
+        XCTAssertEqual(LotteryFeed.daysLeft("2026-12-29", today: "2026-12-07"), 22)
+
+        // A re-rental with nothing in its feed row: all three from its unit table.
+        let table = try JSONDecoder().decode(Qualify.Table.self, from: Data(#"{"units":[{"beds":1,"rent":2450,"income_max":95000},{"beds":0,"rent":1920}]}"#.utf8))
+        let bare = ListingRef.rerental(f(2)), units = ["https://example.com/2": table]
+        XCTAssertEqual(bare.rent(units: units), "$1,920+")
+        XCTAssertEqual(bare.size(units: units), "Studio–1 bed")
+        XCTAssertEqual(bare.income(units: units), "Income up to $95k", "a ceiling reads as part of the line")
+        XCTAssertNil(bare.rent(units: [:])); XCTAssertNil(bare.income(units: [:]))
+        XCTAssertNil(bare.leftWord, "only a lottery has a deadline chip")
+    }
+
     func testFirstTileIsThirdThenEvery8To15NeverAdjacent() {
         for seed: UInt64 in [1, 7, 99, 12345, .max] {
             let slots = RerentalFeed.slots(tiles: 400, seed: seed)

@@ -225,6 +225,8 @@ extension FindACribUITests {
 
     /// Each pane's own listings on a map (owner, 2026-12-06): Map opens the
     /// pane on screen as price pins; a pin's card opens the listing's page.
+    /// The cards are a row (owner, 2026-12-07): a pin brings up its own, a
+    /// swipe sideways goes to the next listing, a pull down puts them away.
     func testEachPaneOpensItsOwnMap() throws {
         app.terminate()
         app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--tab", "lotteries", "--lotteries-demo", "--vouchers-demo"]
@@ -235,12 +237,38 @@ extension FindACribUITests {
         mapButton.tap()
         XCTAssertTrue(app.descendants(matching: .any)["listings-map"].firstMatch.waitForExistence(timeout: 15), "Map opens the map")
         XCTAssertTrue(app.navigationBars["Housing Connect lotteries"].exists, "of the pane on screen")
-        let pin = app.descendants(matching: .any)["listings-map-pin"].firstMatch
+        let pins = app.descendants(matching: .any).matching(identifier: "listings-map-pin")
+        let pin = pins.firstMatch
         XCTAssertTrue(pin.waitForExistence(timeout: 15), "with a pin per listing")
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "lotteries-map"; shot.lifetime = .keepAlways; add(shot)
         pin.tap()
         let card = app.buttons["listings-map-card"].firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 10), "a pin opens its card")
+        sleep(1)
+        let one = XCTAttachment(screenshot: app.screenshot()); one.name = "map-cards"; one.lifetime = .keepAlways; add(one)
+        // Pins overlap where lotteries cluster, so the map may pick the one on
+        // top of the pin tapped: the card must be the picked pin's.
+        let picked = pins.matching(NSPredicate(format: "selected == true")).firstMatch
+        XCTAssertTrue(picked.waitForExistence(timeout: 5), "the tap picks a pin")
+        let tapped = picked.value as? String ?? ""
+        XCTAssertTrue(!tapped.isEmpty && card.label.contains(tapped), "the card in the middle is the picked pin's: \(tapped) in \(card.label)")
+        XCTAssertTrue(card.label.contains("$") && card.label.contains("Income"), "with its rent and income on it: \(card.label)")
+        XCTAssertGreaterThan(card.frame.midY, app.frame.height * 0.6, "the cards sit at the bottom of the map")
+        // Sideways: the next listing's card, and the map's pick goes with it.
+        func settled(not old: String) -> String {
+            let until = Date().addingTimeInterval(5)
+            while Date() < until, !card.exists || card.label == old { usleep(200_000) }
+            usleep(600_000)
+            return card.exists ? card.label : ""
+        }
+        let first = card.label
+        card.swipeLeft()
+        if settled(not: first) == first { card.swipeRight(); _ = settled(not: first) }   // the tapped pin was the last card
+        XCTAssertNotEqual(card.label, first, "a swipe sideways goes to another listing's card")
+        XCTAssertTrue(picked.waitForExistence(timeout: 5), "a swipe picks the next listing's pin")
+        let name = picked.value as? String ?? ""
+        XCTAssertTrue(!name.isEmpty && name != tapped && card.label.contains(name), "and its card is in the middle: \(name) in \(card.label)")
+        let two = XCTAttachment(screenshot: app.screenshot()); two.name = "map-cards-swiped"; two.lifetime = .keepAlways; add(two)
         card.tap()
         XCTAssertTrue(app.descendants(matching: .any)["lottery-page"].firstMatch.waitForExistence(timeout: 10), "the card opens the lottery's page")
         // Back on the map the tab bar stays away: it used to come back and
@@ -250,6 +278,11 @@ extension FindACribUITests {
         sleep(1)
         XCTAssertFalse(app.buttons["tab-Lotteries"].exists, "no tab bar over the map's card after a listing's page")
         let back = XCTAttachment(screenshot: app.screenshot()); back.name = "map-after-page"; back.lifetime = .keepAlways; add(back)
+        // A pull down puts the cards away; the pins stay.
+        let grab = card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+        grab.press(forDuration: 0.05, thenDragTo: grab.withOffset(CGVector(dx: 0, dy: 130)), withVelocity: .slow, thenHoldForDuration: 0.05)
+        XCTAssertTrue(card.waitForNonExistence(timeout: 5), "a pull down puts the cards away")
+        XCTAssertTrue(app.navigationBars["Housing Connect lotteries"].exists && pin.exists, "and leaves the map, not a listing's page")
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(app.buttons["tab-Lotteries"].waitForExistence(timeout: 10), "and it returns with the list")
         // The Re-rentals pane: its pins are rents, never the word "Re-rental"
@@ -259,12 +292,16 @@ extension FindACribUITests {
         XCTAssertTrue(app.descendants(matching: .any)["rerental-card"].firstMatch.waitForExistence(timeout: 30))
         app.buttons["pill-Map"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Re-rentals"].waitForExistence(timeout: 15), "Re-rentals opens the re-rental map")
-        let pins = app.descendants(matching: .any).matching(identifier: "listings-map-pin")
         XCTAssertTrue(pins.firstMatch.waitForExistence(timeout: 15))
         sleep(3)   // the unit tables
         XCTAssertEqual(pins.matching(NSPredicate(format: "label == 'Re-rental'")).count, 0, "no pin says Re-rental")
         XCTAssertGreaterThan(pins.matching(NSPredicate(format: "label BEGINSWITH '$'")).count, 0, "the pins are rents")
         let rr = XCTAttachment(screenshot: app.screenshot()); rr.name = "rerentals-map"; rr.lifetime = .keepAlways; add(rr)
+        pins.firstMatch.tap()
+        XCTAssertTrue(card.waitForExistence(timeout: 10), "a re-rental pin opens its card")
+        XCTAssertTrue(card.label.contains("$") || card.label.contains("Rent not listed"), "with the rent, or that none is listed: \(card.label)")
+        sleep(1)
+        let rc = XCTAttachment(screenshot: app.screenshot()); rc.name = "rerentals-cards"; rc.lifetime = .keepAlways; add(rc)
         app.navigationBars.buttons.firstMatch.tap()
         // The Vouchers pane: its own map.
         let vTab = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Vouchers'")).firstMatch
@@ -272,7 +309,12 @@ extension FindACribUITests {
         XCTAssertTrue(app.staticTexts["vouchers-count"].waitForExistence(timeout: 10))
         app.buttons["pill-Map"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Voucher listings"].waitForExistence(timeout: 15), "Vouchers opens the voucher map")
-        XCTAssertTrue(app.descendants(matching: .any)["listings-map-pin"].firstMatch.waitForExistence(timeout: 15))
+        XCTAssertTrue(pins.firstMatch.waitForExistence(timeout: 15))
+        pins.firstMatch.tap()
+        XCTAssertTrue(card.waitForExistence(timeout: 10), "a voucher pin opens its card")
+        XCTAssertTrue(card.label.contains("$") && card.label.contains("Accepts Section 8"), "with its rent and that it takes vouchers: \(card.label)")
+        sleep(1)
+        let vc = XCTAttachment(screenshot: app.screenshot()); vc.name = "vouchers-cards"; vc.lifetime = .keepAlways; add(vc)
     }
 
     /// A shared voucher link opens the listing's page in the app (owner,

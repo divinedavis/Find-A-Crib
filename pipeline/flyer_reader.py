@@ -278,6 +278,39 @@ def attach_links(table, listings, fetch=None, now=None):
     return found
 
 
+def agent_tables(table, fetch=None, limit=40):
+    """Unit rows from an agent's own structured record, where one exists.
+
+    iAfford NY publishes each listing's table as data (rerental_feeds.
+    iafford_units). Those rows replace the read ones: they are the agent's
+    numbers with no reading in between, and they carry the income floor the
+    page reader missed on 2337 Bedford Ave (owner, 2026-12-08). A listing
+    whose record cannot be fetched, or has no rows, keeps what it had. The
+    text fields (deadline, first come first served, how to apply) stay the
+    reader's: the record does not carry them. Returns how many changed.
+    """
+    import rerental_feeds as rf
+    changed = asked = 0
+    for href, entry in table.items():
+        m = rf.IAFFORD_HREF.match(href or "")
+        if not m or asked >= limit:
+            continue
+        asked += 1
+        try:
+            rows = rf.iafford_units(rf.iafford_detail(m.group(1), fetch))
+        except rf.FeedError as e:
+            print(f"  ! agent table {m.group(1)}: {str(e)[:80]}")
+            continue
+        if not rows:
+            continue
+        if rows != entry.get("units"):
+            changed += 1
+        entry["units"] = rows
+        entry["units_source"] = "iafford_record"
+        entry["verified"] = True
+    return changed
+
+
 def whole_dollars(out):
     for u in out.get("units") or []:
         for k in MONEY:
@@ -431,6 +464,10 @@ def main():
         entry["flags"] = flags
         flagged += bool(flags)
     print(f"flyer_reader: {flagged} listings flagged by the scam rules")
+    # The agent's own table where the agent publishes one as data (cached
+    # readings too: the record is live, the reading up to 30 days old).
+    if not a.dry_run:
+        print(f"flyer_reader: {agent_tables(table)} listing(s) took the agent's own unit table")
     # One row per household size where a flyer's "1–3 people" row tops out
     # at the largest household's limit (ami_limits.py, 2026-11-29).
     print(f"flyer_reader: {ami_limits.split_table(table)} listings split by household size (HPD {ami_limits.YEAR} limits)")

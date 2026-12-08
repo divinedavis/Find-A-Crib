@@ -667,6 +667,74 @@ def iafford_records(rows, agent, page_url):
     return out
 
 
+# One listing's own record: the same call iaffordny.com/re-rentals/<id> makes.
+# Its "ami_grid" is the listing's unit table as data, a row per household size
+# with the income floor and ceiling. The page reader missed the floor on 2337
+# Bedford Ave 5F (owner, 2026-12-08: "I need to see starting ranges too"; the
+# page showed "Up to $199k" and "up to $154,440" while this record had
+# income_min 79394). On 12 of the 13 listings that day the grid and the read
+# table were the same numbers, so the grid is used as it stands: nothing here
+# is computed or read by a model.
+IAFFORD_DETAIL = "https://api.iafford.webaryco.com/v2/projects/mini_lotteries/{id}/"
+IAFFORD_HREF = re.compile(r"^https://iaffordny\.com/re-rentals/(\d{1,12})/?\Z")
+_IAFFORD_SIZE = re.compile(r"(?i)^\s*(studio|(\d{1,2})\s*bed(?:room)?s?)\s*$")
+
+
+def iafford_detail(listing_id, fetch=None):
+    """The agent's record for one listing id (digits only), or FeedError."""
+    if not str(listing_id).isdigit():
+        raise FeedError("iAfford: listing id is not a number")
+    d = (fetch or fetch_json)(IAFFORD_DETAIL.format(id=listing_id))
+    rec = ((d or {}).get("data") or {}).get("record") if isinstance(d, dict) else None
+    if not isinstance(rec, dict):
+        raise FeedError(f"iAfford: no record for listing {listing_id}")
+    return rec
+
+
+def _whole(v, low, high):
+    """v as a whole number inside [low, high], else None. Bools are not numbers."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or v != v:
+        return None
+    n = int(v + 0.5)
+    return n if low <= n <= high else None
+
+
+def iafford_units(record):
+    """Unit rows (flyer_reader's shape) from one record's ami_grid.
+
+    One row per household size of each apartment group, in the grid's own
+    order. A row is left out when its household size or both its incomes are
+    missing or make no sense (a floor above its ceiling), and nothing is
+    filled in for it: a short table is honest, an invented number is not.
+    """
+    grid = record.get("ami_grid") if isinstance(record, dict) else None
+    if not isinstance(grid, dict):
+        return []
+    out = []
+    for pct, groups in grid.items():
+        percent = int(pct) if str(pct).isdigit() and 10 <= int(pct) <= 250 else None
+        for g in groups if isinstance(groups, list) else []:
+            if not isinstance(g, dict):
+                continue
+            m = _IAFFORD_SIZE.match(str(g.get("unit_size") or ""))
+            beds = None if not m else (0 if m.group(1).lower() == "studio" else int(m.group(2)))
+            rent = _whole(g.get("monthly_rent"), 100, 30000)
+            count = _whole(g.get("unit_count"), 1, 999)
+            for h in g.get("households") if isinstance(g.get("households"), list) else []:
+                if not isinstance(h, dict):
+                    continue
+                size = _whole(h.get("size"), 1, 12)
+                lo, hi = _whole(h.get("income_min"), 1, 2000000), _whole(h.get("income_max"), 1, 2000000)
+                if size is None or (lo is None and hi is None) or (lo and hi and lo > hi):
+                    continue
+                out.append({"beds": beds, "rent": rent, "units_available": count,
+                            "household_size_min": size, "household_size_max": size,
+                            "income_min": lo, "income_max": hi, "ami_percent": percent})
+            if len(out) >= 200:          # a board, not one listing: stop
+                return out[:200]
+    return out
+
+
 FEEDS = {
     "hdc": {"fetch": hdc_fetch, "records": hdc_records},
     "iafford": {"fetch": iafford_fetch, "records": iafford_records},

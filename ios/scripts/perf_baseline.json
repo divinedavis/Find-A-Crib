@@ -1,61 +1,61 @@
 {
   "PerformanceTests/testLaunch() :: Duration (ApplicationFirstFramePresentationResponsive)": {
     "history": [
-      0.9281,
       0.9248,
       0.9292,
       0.9268,
-      0.9295
+      0.9295,
+      0.9602
     ],
     "unit": "s"
   },
   "PerformanceTests/testLaunchToSearchReady() :: Clock Monotonic Time": {
     "history": [
-      5.2126,
       5.1887,
       5.1963,
       5.1306,
-      5.1806
+      5.1806,
+      5.2161
     ],
     "unit": "s"
   },
   "PerformanceTests/testResultsScroll() :: Absolute Memory Physical (findacrib)": {
     "history": [
-      353520.256,
       353438.336,
       383961.752,
       388385.408,
-      353929.832
+      353929.832,
+      355961.496
     ],
     "unit": "kB"
   },
   "PerformanceTests/testResultsScroll() :: Duration (Scroll_Deceleration)": {
     "history": [
-      2.4174,
       2.4175,
       2.4183,
       2.4176,
-      2.4174
+      2.4174,
+      2.4186
     ],
     "unit": "s"
   },
   "PerformanceTests/testResultsScroll() :: Memory Peak Physical (findacrib)": {
     "history": [
-      358713.984,
       359139.968,
       389352.088,
       388434.56,
-      356174.44
+      356174.44,
+      359664.28
     ],
     "unit": "kB"
   },
   "PerformanceTests/testResultsScroll() :: Memory Physical (findacrib)": {
     "history": [
-      245.76,
       -98.304,
       311.296,
       196.608,
-      212.992
+      212.992,
+      -147.456
     ],
     "unit": "kB"
   }

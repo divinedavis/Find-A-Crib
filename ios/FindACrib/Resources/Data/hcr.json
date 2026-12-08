@@ -1,38 +1,8 @@
 {
-"updated": 1796691903,
-"updated_iso": "2026-12-08T01:05:03+00:00",
-"count": 53,
+"updated": 1796717103,
+"updated_iso": "2026-12-08T08:05:03+00:00",
+"count": 52,
 "listings": [
-{
-"id": "a0Ycs000028W6CjEAK",
-"name": "Luna Green",
-"kind": "Lottery",
-"status": "Open",
-"ptype": "Rental",
-"boro": "Bk",
-"county": "Kings (Brooklyn)",
-"min_income": null,
-"max_income": 67850,
-"due": "12/7/2026",
-"fee": null,
-"phone": "7183874448",
-"url": "https://housingsearch.hcr.ny.gov/housing/s/waitlist/a0Ycs000028W6CjEAK/detail",
-"info": "https://residenewyork.com/property/luna-green/   Luna Green is a senior housing development. To qualify, the head of household or co-head of household must be 62 years of age or older.\r\n\r\nIf you or another member of your household meets the age requirement, we invite you to apply for the opportunity to enjoy spacious living, valuable amenities, and a welcoming community near the beach at Luna Green.\r\nResidents are responsible for paying electricity and electric stove\" \"tenant rent portion is based on 30% of the adjusted gross income and min income doesn't apply\" Asset limits may apply",
-"desc": "Apply for Senior Housing at Luna Green. Applicants applying receive a NYCHA Section 8 project based voucher. Discover comfortable seaside living at Luna Green, a thoughtfully designed senior housing development located at 3027 West 21st Street, just steps from the beach. With beautiful views, spacious apartment layouts, welcoming common areas, and a variety of convenient on-site amenities, Luna Gr",
-"image": "https://nyshcr.my.site.com/housing/file-asset/069cs00002HcLdQAAV?oid=00D8y0000008f2FEAQ",
-"senior": true,
-"accessible": false,
-"approx": false,
-"buildings": [
-{
-"street": "3027 West 21st Street",
-"zip": "11224",
-"bbl": null,
-"lat": 40.57303,
-"lng": -73.9868
-}
-]
-},
 {
 "id": "a0Ycs00002P4ldfEAB",
 "name": "1919 Cornaga Avenue",

@@ -407,6 +407,34 @@ final class VoucherFeedTests: XCTestCase {
         XCTAssertEqual(on(1, true), 100, "saved: every window is on")
     }
 
+    /// A photo its own server no longer has leaves the listing's set on the
+    /// card, the page and the gallery alike (owner, 2026-12-07: a voucher
+    /// page showed a grey box where its card showed the street; the one
+    /// photo was a 404 at the agency). A server that is only busy keeps it.
+    func testAPhotoItsServerDoesNotHaveIsGone() {
+        XCTAssertTrue(RemotePhotos.isGone(status: 404, decoded: false))
+        XCTAssertTrue(RemotePhotos.isGone(status: 403, decoded: false), "refused for good")
+        XCTAssertTrue(RemotePhotos.isGone(status: 200, decoded: false), "a page where the picture should be")
+        XCTAssertFalse(RemotePhotos.isGone(status: 200, decoded: true))
+        XCTAssertFalse(RemotePhotos.isGone(status: 503, decoded: false), "a broken server may have it next time")
+        XCTAssertFalse(RemotePhotos.isGone(status: 429, decoded: false))
+    }
+
+    @MainActor func testAGonePhotoDropsOutOfTheSet() {
+        func u(_ s: String) -> URL { URL(string: "https://photos.example/\(s).jpg")! }
+        let gone = GonePhotos(all: false)
+        XCTAssertEqual(gone.live([u("a"), u("b"), u("c")]), [u("a"), u("b"), u("c")])
+        gone.add(u("b"))
+        XCTAssertEqual(gone.live([u("a"), u("b"), u("c")]), [u("a"), u("c")], "the rest keep their order")
+        let pair = gone.live([u("a"), u("b"), u("c")], sharp: [nil, u("b-large"), u("c-large")])
+        XCTAssertEqual(pair.urls, [u("a"), u("c")])
+        XCTAssertEqual(pair.sharp, [nil, u("c-large")], "each sharper copy stays with its photo")
+        XCTAssertEqual(gone.live([u("b")]), [], "none left: the page shows the street")
+        XCTAssertTrue(gone.has(u("b")))
+        XCTAssertFalse(gone.has(u("a")))
+        XCTAssertEqual(GonePhotos(all: true).live([u("a")]), [], "--photos-gone, for the UI tests")
+    }
+
     /// Pull to save keeps vouchers by their listing id, beside re-rentals and lotteries.
     @MainActor func testSavedVoucherRoundTrips() {
         let d = UserDefaults(suiteName: "voucher-saves-\(UUID())")!

@@ -25,6 +25,8 @@ struct RerentalCard: View {
     @Environment(AuthService.self) private var auth
     @Environment(AppNav.self) private var nav
     @State private var photo = 0
+    /// The photos still on the agent's server (see GonePhotos).
+    private var photos: [URL] { GonePhotos.shared.live(listing.imageURLs) }
     @State private var showAlerts = false
     @State private var showSignIn = false
     @State private var sheet: CardAction?
@@ -155,7 +157,7 @@ struct RerentalCard: View {
                     .overlay {
                         ZStack {
                             ImagePlaceholder()
-                            let urls = f.imageURLs
+                            let urls = photos
                             if urls.count > 1 {
                                 // Swipe through the building's photos (owner,
                                 // 2026-10-04); page dots show where you are.
@@ -183,9 +185,9 @@ struct RerentalCard: View {
                     }
                     .frame(height: lotteryStyle ? 190 : compact ? 140 : 226).frame(maxWidth: .infinity).clipped().contentShape(Rectangle())
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(f.imageURLs.count > 1 ? String(localized: "Photo \(photo + 1) of \(f.imageURLs.count)") : String(localized: "Photo of the building"))
+                    .accessibilityLabel(photos.count > 1 ? String(localized: "Photo \(photo + 1) of \(photos.count)") : String(localized: "Photo of the building"))
                     .accessibilityAdjustableAction { dir in
-                        let n = f.imageURLs.count
+                        let n = photos.count
                         guard n > 1 else { return }
                         photo = dir == .increment ? min(photo + 1, n - 1) : max(photo - 1, 0)
                     }

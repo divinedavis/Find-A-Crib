@@ -321,7 +321,7 @@ struct ListingsMapCards: View {
         return VStack(alignment: .leading, spacing: 0) {
             ZStack {
                 ImagePlaceholder()
-                if let u = r.photo { RemoteImage(url: u) }
+                if let u = r.photo, !GonePhotos.shared.has(u) { RemoteImage(url: u) }
                 else if let c = r.coordinate {
                     BuildingImage(building: Building(bbl: "map-" + r.id, b: "", a: "", z: nil, lat: c.latitude, lng: c.longitude))
                 }

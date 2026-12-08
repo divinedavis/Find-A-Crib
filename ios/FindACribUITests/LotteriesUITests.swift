@@ -17,6 +17,40 @@ extension FindACribUITests {
     /// 2026-12-04): photo + address open it; the page has the photos, rent,
     /// what Section 8 means here, ⋯ with Directions and Share, View listing,
     /// and pull to save lands it in My Activity.
+    /// A listing whose photos are gone from the agent's server shows the
+    /// street on its page, as its card does, and has no gallery to open
+    /// (owner, 2026-12-07: "do you know why the first apartment doesn't show
+    /// a photo?"). `--photos-gone` stands in for the dead links.
+    func testAVoucherWhosePhotosAreGoneShowsTheStreet() throws {
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--photos-gone"]
+        app.launch()
+        let tab = app.buttons["tab-Lotteries"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 20))
+        tab.tap()
+        let vTab = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Vouchers'")).firstMatch
+        XCTAssertTrue(vTab.waitForExistence(timeout: 15))
+        vTab.tap()
+        let open = app.buttons["voucher-card-open"].firstMatch
+        guard open.waitForExistence(timeout: 30) else {
+            XCTAssertTrue(app.descendants(matching: .any)["lotteries-empty"].firstMatch.exists, "no voucher cards and no empty message")
+            return
+        }
+        XCTAssertTrue(app.descendants(matching: .any)["voucher-card-photo"].firstMatch.exists, "the card still has its photo area")
+        for _ in 0..<4 where !open.isHittable { app.swipeUp() }
+        open.tap()
+        let page = app.descendants(matching: .any)["voucher-page"].firstMatch
+        XCTAssertTrue(page.waitForExistence(timeout: 10), "the card did not open its page")
+        let photo = app.descendants(matching: .any)["voucher-page-photos"].firstMatch
+        XCTAssertTrue(photo.waitForExistence(timeout: 5))
+        XCTAssertEqual(photo.label, "Photo of the building", "no count: there is no set to page through")
+        Thread.sleep(forTimeInterval: 2.5)      // the street photo renders
+        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "voucher-page-street"; shot.lifetime = .keepAlways; add(shot)
+        photo.tap()
+        XCTAssertFalse(app.buttons["gallery-close"].waitForExistence(timeout: 2), "a tap opened an empty gallery")
+        XCTAssertTrue(page.exists, "the page stays")
+    }
+
     func testTappingAVoucherOpensItsPage() throws {
         app.terminate()
         app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--reset-saved-listings"]

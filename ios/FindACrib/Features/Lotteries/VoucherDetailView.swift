@@ -18,7 +18,8 @@ struct VoucherDetailView: View {
     @State private var showGallery = false
 
     static let heroHeight: CGFloat = 340
-    private var urls: [URL] { listing.photoURLs }
+    /// The photos still on the agent's server (see GonePhotos).
+    private var urls: [URL] { GonePhotos.shared.live(listing.photoURLs) }
     private var listingURL: URL? {
         URL(string: listing.url).flatMap { ["http", "https"].contains($0.scheme?.lowercased() ?? "") ? $0 : nil }
     }
@@ -97,7 +98,7 @@ struct VoucherDetailView: View {
                     } else if let u = urls.first {
                         RemoteImage(url: u)
                     } else if let lat = listing.lat, let lng = listing.lng {
-                        BuildingImage(building: Building(bbl: "v-" + listing.id, b: "", a: "", z: nil, lat: lat, lng: lng))
+                        BuildingImage(building: Building(bbl: "lot-v-" + listing.id, b: "", a: "", z: nil, lat: lat, lng: lng))
                     }
                 }
             }
@@ -133,6 +134,8 @@ struct VoucherDetailView: View {
                 photo = dir == .increment ? min(photo + 1, urls.count - 1) : max(photo - 1, 0)
             }
             .accessibilityIdentifier("voucher-page-photos")
+            // A photo that turned out not to be there left the set: stay inside it.
+            .onChange(of: urls.count) { _, n in photo = min(photo, max(0, n - 1)) }
     }
 
     private func setGallery(_ on: Bool) {

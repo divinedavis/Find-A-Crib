@@ -96,7 +96,8 @@ struct RerentalDetailView: View {
         }
         // The gallery fades itself in and out, so the cover's own slide is off.
         .fullScreenCover(isPresented: $showGallery) {
-            PhotoGalleryView(urls: listing.imageURLs, sharp: listing.largeImageURLs, index: $photo) { setGallery(false) }
+            let live = GonePhotos.shared.live(listing.imageURLs, sharp: listing.largeImageURLs)
+            PhotoGalleryView(urls: live.urls, sharp: live.sharp, index: $photo) { setGallery(false) }
         }
         .task { await qualify.loadUnits() }
         .onAppear {
@@ -113,7 +114,8 @@ struct RerentalDetailView: View {
     // MARK: Photo
 
     private var hero: some View {
-        let urls = listing.imageURLs
+        // The photos still on the agent's server (see GonePhotos).
+        let urls = GonePhotos.shared.live(listing.imageURLs)
         return Color.clear
             .overlay {
                 ZStack {
@@ -167,6 +169,8 @@ struct RerentalDetailView: View {
                 photo = dir == .increment ? min(photo + 1, urls.count - 1) : max(photo - 1, 0)
             }
             .accessibilityIdentifier("rerental-page-photos")
+            // A photo that turned out not to be there left the set: stay inside it.
+            .onChange(of: urls.count) { _, n in photo = min(photo, max(0, n - 1)) }
     }
 
     private func setGallery(_ on: Bool) {

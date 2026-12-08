@@ -19,8 +19,8 @@ struct LotteryDetailView: View {
 
     private var urls: [URL] {
         let all = lottery.imageURLs
-        if !all.isEmpty { return all }
-        return lottery.image.flatMap(URL.init(string:)).map { [$0] } ?? []
+        // The photos still on Housing Connect's server (see GonePhotos).
+        return GonePhotos.shared.live(all.isEmpty ? (lottery.image.flatMap(URL.init(string:)).map { [$0] } ?? []) : all)
     }
 
     var body: some View {
@@ -118,7 +118,7 @@ struct LotteryDetailView: View {
                     } else if let u = urls.first {
                         RemoteImage(url: u)
                     } else if let lat = lottery.lat, let lng = lottery.lng {
-                        BuildingImage(building: Building(bbl: "hc-\(lottery.id)", b: "", a: "", z: nil, lat: lat, lng: lng))
+                        BuildingImage(building: Building(bbl: "lot-hc-\(lottery.id)", b: "", a: "", z: nil, lat: lat, lng: lng))
                     }
                 }
             }
@@ -154,6 +154,8 @@ struct LotteryDetailView: View {
                 photo = dir == .increment ? min(photo + 1, urls.count - 1) : max(photo - 1, 0)
             }
             .accessibilityIdentifier("lottery-page-photos")
+            // A photo that turned out not to be there left the set: stay inside it.
+            .onChange(of: urls.count) { _, n in photo = min(photo, max(0, n - 1)) }
     }
 
     private func setGallery(_ on: Bool) {

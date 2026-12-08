@@ -23,6 +23,9 @@ struct LotteryPhoto: View {
     @State private var page = 0
 
     var body: some View {
+        // The photos still on their server; the lead is the first of them.
+        let urls = GonePhotos.shared.live(self.urls)
+        let url = urls.first ?? self.url.flatMap { GonePhotos.shared.has($0) ? nil : $0 }
         if urls.count > 1 {
             TabView(selection: $page) {
                 ForEach(Array(urls.enumerated()), id: \.offset) { i, u in
@@ -119,7 +122,11 @@ final class RemotePhotos: @unchecked Sendable {
         let t: Task<UIImage?, Never> = lock.withLock {
             if let t = inFlight[url] { return t }
             let t = Task<UIImage?, Never>(priority: .userInitiated) {
-                await Self.load(url, maxPixels: maxPixels, session: session)
+                let (img, gone) = await Self.load(url, maxPixels: maxPixels, session: session)
+                // Told before the photo is handed back, so the views waiting
+                // on it draw the street the first time round.
+                if gone { await GonePhotos.shared.add(url) }
+                return img
             }
             inFlight[url] = t
             return t
@@ -142,7 +149,7 @@ final class RemotePhotos: @unchecked Sendable {
 
     func sharp(_ url: URL) async -> UIImage? {
         if let hit = sharpCache.object(forKey: url as NSURL) { return hit }
-        let img = await Self.load(url, maxPixels: 2400, session: session)
+        let img = await Self.load(url, maxPixels: 2400, session: session).image
         if let img { sharpCache.setObject(img, forKey: url as NSURL) }
         return img
     }
@@ -155,23 +162,67 @@ final class RemotePhotos: @unchecked Sendable {
         }
     }
 
-    private static func load(_ url: URL, maxPixels: Int, session: URLSession) async -> UIImage? {
+    /// The photo, or whether its server says there is none (see `isGone`).
+    private static func load(_ url: URL, maxPixels: Int, session: URLSession) async -> (image: UIImage?, gone: Bool) {
         let req = URLRequest(url: url, cachePolicy: .returnCacheDataElseLoad, timeoutInterval: 20)
-        guard let (data, resp) = try? await session.data(for: req),
-              (resp as? HTTPURLResponse)?.statusCode == 200,
-              let src = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
-        let opts: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
-                                     kCGImageSourceCreateThumbnailWithTransform: true,
-                                     kCGImageSourceShouldCacheImmediately: true,
-                                     kCGImageSourceThumbnailMaxPixelSize: maxPixels]
-        guard let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else { return nil }
-        return UIImage(cgImage: cg)
+        // No answer at all (offline, a timeout): nothing is known about the photo.
+        guard let (data, resp) = try? await session.data(for: req), let status = (resp as? HTTPURLResponse)?.statusCode else { return (nil, false) }
+        var image: UIImage?
+        if status == 200, let src = CGImageSourceCreateWithData(data as CFData, nil) {
+            let opts: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                         kCGImageSourceCreateThumbnailWithTransform: true,
+                                         kCGImageSourceShouldCacheImmediately: true,
+                                         kCGImageSourceThumbnailMaxPixelSize: maxPixels]
+            image = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary).map { UIImage(cgImage: $0) }
+        }
+        return (image, isGone(status: status, decoded: image != nil))
+    }
+
+    /// Whether a server's answer means the photo is not there and asking
+    /// again will not help: a 404 and its kin, or a page where the picture
+    /// should be. A busy or broken server (429, 5xx) may have it next time.
+    static func isGone(status: Int, decoded: Bool) -> Bool {
+        switch status {
+        case 200: !decoded
+        case 408, 429: false
+        case 400..<500: true
+        default: false
+        }
     }
 }
 
 private extension UIImage {
     /// Decoded size in bytes, the NSCache cost.
     var cost: Int { cgImage.map { $0.bytesPerRow * $0.height } ?? 1 }
+}
+
+/// The listing photos their own servers no longer have (owner, 2026-12-07:
+/// "do you know why the first apartment doesn't show a photo?"). A voucher
+/// listing's one photo was a 404 at AffordableHousing.com: its card fell back
+/// to the street, its page showed the grey placeholder, and a tap opened an
+/// empty gallery. About one listing in forty had a dead lead photo that day.
+///
+/// Every card, page and gallery now asks here for the photos that are still
+/// there, so a dead one drops out of the set everywhere at once and a listing
+/// left with none shows the street at its address.
+@MainActor @Observable final class GonePhotos {
+    static let shared = GonePhotos()
+    private(set) var urls: Set<URL> = []
+    /// `--photos-gone`: no agency photo is there, for the UI tests.
+    private let all: Bool
+
+    init(all: Bool = CommandLine.arguments.contains("--photos-gone")) { self.all = all }
+
+    func add(_ url: URL) { if !urls.contains(url) { urls.insert(url) } }
+    func has(_ url: URL) -> Bool { all || urls.contains(url) }
+    /// The photos of a set that are still there, in order.
+    func live(_ list: [URL]) -> [URL] { all ? [] : (urls.isEmpty ? list : list.filter { !urls.contains($0) }) }
+    /// The same for a set with a sharper copy of each photo, kept in step.
+    func live(_ list: [URL], sharp: [URL?]) -> (urls: [URL], sharp: [URL?]) {
+        guard sharp.count == list.count else { return (live(list), []) }
+        let kept = list.indices.filter { !has(list[$0]) }
+        return (kept.map { list[$0] }, kept.map { sharp[$0] })
+    }
 }
 
 /// A remote photo through RemotePhotos — downsampled, decoded off the main

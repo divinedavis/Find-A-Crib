@@ -271,17 +271,30 @@ struct RerentalDetailView: View {
         return lo == hi ? n(lo) : "\(n(lo))–\(n(hi))"
     }
 
-    /// What a household must earn: "$104k+" from the lowest minimum, else
-    /// "Up to $154k" from the ceiling.
+    /// What a household must earn, both ends when the listing gives both:
+    /// "$79k–$199k" (owner, 2026-12-08: "I need to see starting ranges too";
+    /// the tile said "$104k+" or "Up to $199k", never the two together).
+    /// One end alone still reads "$104k+" or "Up to $154k".
     private var earnText: String? {
+        Self.earnText(table: Qualify.incomeRange(rows: rows), moneyKind: listing.moneyKind,
+                      moneyLow: listing.moneyLow, moneyHigh: listing.moneyHigh, onePersonMax: listing.income1pMax)
+    }
+
+    static func earnText(table: (low: Int?, high: Int?)?, moneyKind: String?, moneyLow: Int?, moneyHigh: Int?, onePersonMax: Int?) -> String? {
         let k = { (v: Int) in "$\(Int((Double(v) / 1000).rounded()))k" }
-        if let r = Qualify.incomeRange(rows: rows) {
-            if let lo = r.low { return k(lo) + "+" }
-            if let hi = r.high { return String(localized: "Up to \(k(hi))") }
+        // A floor of $0 is no floor: The Bridge's flyer prints "$0.00 to
+        // $56,700", which read "$0k+" here.
+        let said = { (lo: Int?, hi: Int?) -> String? in
+            switch (lo.flatMap { $0 > 0 ? $0 : nil }, hi) {
+            case let (lo?, hi?) where hi > lo: "\(k(lo))–\(k(hi))"
+            case let (lo?, _): k(lo) + "+"
+            case let (nil, hi?): String(localized: "Up to \(k(hi))")
+            default: nil
+            }
         }
-        if listing.moneyKind == "income", let lo = listing.moneyLow { return k(lo) + "+" }
-        if let hi = listing.income1pMax { return String(localized: "Up to \(k(hi))") }
-        return nil
+        if let table, let text = said(table.low, table.high) { return text }
+        if moneyKind == "income", let lo = moneyLow { return said(lo, moneyHigh) }
+        return said(nil, onePersonMax)
     }
 
     @ViewBuilder private var tiles: some View {

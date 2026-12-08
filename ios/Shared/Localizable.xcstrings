@@ -16415,6 +16415,40 @@
         }
       }
     },
+    "Income %@–%@ · 1 person" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Income %1$@–%2$@ · 1 person"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingresos %1$@–%2$@ · 1 persona"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "소득 %1$@–%2$@ · 1인"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收入 %1$@–%2$@ · 1 人"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收入 %1$@–%2$@ · 1 人"
+          }
+        }
+      }
+    },
     "Income above the limit" : {
       "localizations" : {
         "es" : {

@@ -463,6 +463,44 @@ final class RerentalPageTests: XCTestCase {
         XCTAssertEqual(RerentalDetailView.unitsLeft([row(0, 2500, 1, 2), row(1, 2900, 1, 1), row(1, 2900, 2, 1)]), 3)
         XCTAssertNil(RerentalDetailView.unitsLeft([row(1, 2900, 1, nil)]), "no count printed: no chip")
     }
+
+    /// The tile says where the income band starts and where it ends (owner,
+    /// 2026-12-08: "I need to see starting ranges too"). 2337 Bedford Ave
+    /// read "Up to $199k"; a listing with a floor read "$104k+" and hid its
+    /// ceiling.
+    func testTheIncomeTileShowsBothEndsWhenTheListingGivesBoth() {
+        let earn = { (lo: Int?, hi: Int?) in RerentalDetailView.earnText(table: (lo, hi), moneyKind: "rent", moneyLow: 2126, moneyHigh: 2126, onePersonMax: nil) }
+        XCTAssertEqual(earn(79_394, 198_510), "$79k–$199k")
+        XCTAssertEqual(earn(104_000, nil), "$104k+", "a floor alone")
+        XCTAssertEqual(earn(nil, 198_510), "Up to $199k", "a ceiling alone")
+        XCTAssertEqual(earn(100_000, 100_000), "$100k+", "one figure is not a range")
+        XCTAssertEqual(earn(0, 64_800), "Up to $65k", "a printed floor of $0 is no floor")
+        XCTAssertNil(earn(0, nil))
+        // No table: the feed's own income line, then its one-person ceiling.
+        XCTAssertEqual(RerentalDetailView.earnText(table: nil, moneyKind: "income", moneyLow: 98_366, moneyHigh: 176_410, onePersonMax: nil), "$98k–$176k")
+        XCTAssertEqual(RerentalDetailView.earnText(table: nil, moneyKind: "income", moneyLow: 98_366, moneyHigh: nil, onePersonMax: nil), "$98k+")
+        XCTAssertEqual(RerentalDetailView.earnText(table: nil, moneyKind: "rent", moneyLow: 2126, moneyHigh: nil, onePersonMax: 154_440), "Up to $154k")
+        XCTAssertNil(RerentalDetailView.earnText(table: nil, moneyKind: "rent", moneyLow: 2126, moneyHigh: nil, onePersonMax: nil), "a rent is not an income")
+    }
+
+    /// A card that leads with the one-person ceiling starts the band at the
+    /// table's one-person floor, and at nothing else.
+    func testOnePersonFloorComesOnlyFromOnePersonRows() throws {
+        let rows = try JSONDecoder().decode([Qualify.Row].self, from: Data(#"""
+        [{"beds":1,"rent":2515,"household_size_min":1,"household_size_max":1,"income_min":94869,"income_max":154440},
+         {"beds":0,"rent":2300,"household_size_min":1,"household_size_max":2,"income_min":88000,"income_max":176410},
+         {"beds":1,"rent":2515,"household_size_min":2,"household_size_max":2,"income_min":70000,"income_max":176410},
+         {"beds":1,"rent":2515,"income_min":60000,"income_max":198510}]
+        """#.utf8))
+        XCTAssertEqual(Qualify.onePersonFloor(rows: rows), 88_000, "the two-person and the unsized rows do not count")
+        XCTAssertNil(Qualify.onePersonFloor(rows: Array(rows.dropFirst(2))))
+        // The map's card: the band when the table has a one-person floor.
+        var capped = FeaturedListing(agent: "A", address: "9 Main St", borough: "Brooklyn", href: "https://example.com/9", moneyKind: "rent", moneyLow: 2515)
+        capped.income1pMax = 154_440
+        let table = try JSONDecoder().decode(Qualify.Table.self, from: Data(#"{"units":[{"beds":1,"rent":2515,"household_size_min":1,"household_size_max":1,"income_min":94869,"income_max":154440}]}"#.utf8))
+        XCTAssertEqual(ListingRef.rerental(capped).income(units: ["https://example.com/9": table]), "Income $94k–$154k")
+        XCTAssertEqual(ListingRef.rerental(capped).income(units: [:]), "Income up to $154k", "no table: the ceiling alone, as before")
+    }
 }
 
 /// The pull-to-refresh pill's answer (owner, 2026-12-06, option 5).

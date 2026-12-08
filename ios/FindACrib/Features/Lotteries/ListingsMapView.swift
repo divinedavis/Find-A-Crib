@@ -108,7 +108,7 @@ enum ListingRef: Hashable, Identifiable {
         let range: String? = switch self {
         case .lottery(let l): CardText.income(l.income_min, l.income_max)
         case .rerental(let f):
-            if let cap = f.income1pMax { CardText.income(nil, cap) }
+            if let cap = f.income1pMax { CardText.income(Qualify.onePersonFloor(rows: units[f.href]?.units ?? []).flatMap { $0 < cap ? $0 : nil }, cap) }
             else if f.moneyKind == "income" { CardText.income(f.moneyLow, f.moneyHigh) }
             else { Qualify.incomeRange(rows: units[f.href]?.units ?? []).flatMap { CardText.income($0.low, $0.high) } }
         case .voucher: nil

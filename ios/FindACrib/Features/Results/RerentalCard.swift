@@ -384,7 +384,14 @@ struct RerentalCard: View {
     private var lotteryIncome: String? {
         let f = listing
         let k = { (n: Int) in n >= 1000 ? "$\(n / 1000)k" : "$\(n)" }
-        if let cap = f.income1pMax { return String(localized: "Income up to \(k(cap)) · 1 person") }
+        if let cap = f.income1pMax {
+            // Where the one-person band starts, when the listing's table says
+            // (owner, 2026-12-08: "I need to see starting ranges too").
+            if let lo = Qualify.onePersonFloor(rows: Qualify.shared.units[f.href]?.units ?? []), lo < cap {
+                return String(localized: "Income \(k(lo))–\(k(cap)) · 1 person")
+            }
+            return String(localized: "Income up to \(k(cap)) · 1 person")
+        }
         if f.moneyKind == "income", let lo = f.moneyLow, let hi = f.moneyHigh { return String(localized: "Income \(k(lo))–\(k(hi))") }
         guard let rows = Qualify.shared.units[f.href]?.units, let r = Qualify.incomeRange(rows: rows) else { return nil }
         switch (r.low, r.high) {

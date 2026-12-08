@@ -112,6 +112,14 @@ final class Qualify {
         return lo == nil && hi == nil ? nil : (lo, hi)
     }
 
+    /// The least a one-person household may earn, from the table's rows for
+    /// exactly one person; nil when it has none. A card that leads with the
+    /// one-person ceiling says where that band starts too (owner, 2026-12-08:
+    /// "I need to see starting ranges too").
+    nonisolated static func onePersonFloor(rows: [Row]) -> Int? {
+        rows.filter { $0.household_size_min == 1 && ($0.household_size_max ?? 1) >= 1 }.compactMap(\.income_min).min()
+    }
+
     /// "$54,960–$68,040/yr" for a card, from its unit table.
     func incomeLine(for f: FeaturedListing) -> String? {
         guard let rows = units[f.href]?.units, let r = Self.incomeRange(rows: rows) else { return nil }

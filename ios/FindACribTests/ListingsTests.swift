@@ -393,6 +393,20 @@ final class VoucherFeedTests: XCTestCase {
         XCTAssertNil(try JSONDecoder().decode(VoucherFeed.Listing.self, from: Data(old.utf8)).bbl, "yesterday's file has no bbl")
     }
 
+    /// The skyline behind the photo (owner, 2026-12-07): the pull saves where
+    /// the heart, in the top bar's row, is clear of the photo; the windows
+    /// come on with the pull and the last of them only with the save.
+    func testThePullSkylineSavesWhereTheHeartIsInView() {
+        XCTAssertEqual(PullSkyline.threshold(safeTop: 62), 112, "an iPhone with a Dynamic Island")
+        XCTAssertEqual(PullSkyline.threshold(safeTop: 24), 74, "an iPad")
+        let orders = stride(from: 0.0, to: 1.0, by: 0.01)
+        let on = { (q: Double, saved: Bool) in orders.filter { PullSkyline.windowLit(order: $0, q: q, saved: saved) }.count }
+        XCTAssertEqual(on(0, false), 0, "dark at rest")
+        XCTAssertTrue(on(0.3, false) < on(0.6, false) && on(0.6, false) < on(1, false), "more windows the further the pull")
+        XCTAssertLessThan(on(1, false), 100, "a full pull that has not saved leaves some dark")
+        XCTAssertEqual(on(1, true), 100, "saved: every window is on")
+    }
+
     /// Pull to save keeps vouchers by their listing id, beside re-rentals and lotteries.
     @MainActor func testSavedVoucherRoundTrips() {
         let d = UserDefaults(suiteName: "voucher-saves-\(UUID())")!

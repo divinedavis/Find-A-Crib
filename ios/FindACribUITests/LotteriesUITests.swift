@@ -271,6 +271,18 @@ extension FindACribUITests {
         let two = XCTAttachment(screenshot: app.screenshot()); two.name = "map-cards-swiped"; two.lifetime = .keepAlways; add(two)
         card.tap()
         XCTAssertTrue(app.descendants(matching: .any)["lottery-page"].firstMatch.waitForExistence(timeout: 10), "the card opens the lottery's page")
+        // On the page the tab bar is gone, and stays gone when a swipe back
+        // is started and let go: the map underneath appears and disappears
+        // again, and used to bring the bar back over the Apply bar (owner's
+        // recording, 2026-12-07).
+        Thread.sleep(forTimeInterval: 1.0)
+        XCTAssertFalse(app.buttons["tab-Lotteries"].exists, "no tab bar on a page opened from the map")
+        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.55))
+        edge.press(forDuration: 0.05, thenDragTo: edge.withOffset(CGVector(dx: 90, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0.8)
+        Thread.sleep(forTimeInterval: 1.0)
+        XCTAssertTrue(app.descendants(matching: .any)["lottery-page"].firstMatch.exists, "a swipe back let go early stays on the page")
+        XCTAssertFalse(app.buttons["tab-Lotteries"].exists, "and the tab bar stays off the Apply bar")
+        let held = XCTAttachment(screenshot: app.screenshot()); held.name = "page-after-cancelled-swipe"; held.lifetime = .keepAlways; add(held)
         // Back on the map the tab bar stays away: it used to come back and
         // sit on the card (owner, 2026-12-07).
         app.navigationBars.buttons.firstMatch.tap()

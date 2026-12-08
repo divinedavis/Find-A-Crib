@@ -570,6 +570,35 @@
   .geo-chip button.geo-x { background: transparent; color: var(--ink-2); padding: 4px 6px; font-size: 14px; }
   @media (max-width: 900px) { .geo-chip { top: auto; bottom: calc(76px + env(safe-area-inset-bottom) + var(--ad-h, 0px)); font-size: 12px; padding-left: 10px; gap: 6px; }
     .geo-chip .geo-src { display: none; } }
+  /* Alert sign-up card (2026-12-08): shown over the map once a search has
+     landed somewhere. Top-centre on a laptop, above the List button on a
+     phone, and never under the sticky ad (--ad-h). */
+  .alert-ask { position: absolute; left: 50%; transform: translateX(-50%); top: 12px; z-index: 1001;
+    width: min(500px, calc(100% - 24px)); box-sizing: border-box; background: var(--surface); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px 11px; box-shadow: 0 6px 22px rgba(0,0,0,.2);
+    text-align: left; cursor: auto; }
+  .alert-ask[hidden] { display: none; }
+  .aa-title { font-size: 14.5px; font-weight: 700; line-height: 1.3; padding-right: 28px; }
+  .aa-sub { font-size: 12.5px; line-height: 1.4; color: var(--ink-2); margin: 3px 0 9px; }
+  .aa-row { display: flex; gap: 8px; }
+  /* 16px: anything smaller makes iPhone Safari zoom the page on focus. */
+  .aa-row input[type=email] { flex: 1 1 auto; min-width: 0; font: inherit; font-size: 16px; padding: 8px 12px;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); }
+  .aa-go { flex: none; border: 0; background: var(--blue-solid); color: #fff; border-radius: 10px; padding: 9px 14px;
+    font: inherit; font-size: 14px; font-weight: 700; line-height: 1.4; cursor: pointer; text-decoration: none; white-space: nowrap; }
+  .aa-go[disabled] { opacity: .6; cursor: default; }
+  .aa-x { position: absolute; top: 5px; right: 5px; border: 0; background: transparent; color: var(--ink-2);
+    font-size: 15px; line-height: 1; padding: 7px 9px; cursor: pointer; }
+  .aa-err { font-size: 12.5px; color: var(--bad-ink, #b42318); margin-top: 7px; }
+  .aa-err[hidden] { display: none; }
+  .aa-fine { font-size: 11px; color: var(--ink-2); margin-top: 7px; }
+  /* Three selectors deep on purpose: the card sits in the map, and Leaflet
+     colours every link in there (.leaflet-container a). */
+  .alert-ask a.aa-go { color: #fff; }
+  .alert-ask .aa-fine a, .alert-ask a.aa-app { color: var(--blue); }
+  .aa-app { display: inline-block; font-size: 13px; font-weight: 700; text-decoration: none; }
+  .aa-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+  @media (max-width: 900px) { .alert-ask { top: auto; bottom: calc(76px + env(safe-area-inset-bottom) + var(--ad-h, 0px)); } }
   .folder-toast .ft-opts { display: flex; flex-wrap: wrap; gap: 6px; }
   .folder-toast .ft-opts button { padding: 6px 11px; border-radius: 14px; border: 1px solid #46536a;
     background: #2a3346; color: #fff; font-size: 12.5px; cursor: pointer; }
@@ -6314,6 +6343,8 @@ function favActive() {
       filters: activeFilterCount(),
       suggest: searchState.suggest.slice(0, 3),
     });
+    // A typed search that settled on a place (nobody picked a suggestion).
+    if (['area', 'exact', 'street'].includes(searchState.tier) && filtered.length) alertAsk.offer(boroOf(filtered));
   }
 
   // #2 post-search narrowing: a broad neighborhood/ZIP search returns hundreds
@@ -6654,6 +6685,7 @@ function favActive() {
     if (m.type === 'area') {
       qInput.value = ''; qInput.blur();
       selectArea(m.area);
+      alertAsk.offer(m.area.boros.size === 1 ? [...m.area.boros][0] : '');
       return;
     }
     if (m.type === 'org') {
@@ -6673,16 +6705,19 @@ function favActive() {
       applyFilters();
       renderSearchHelper(m.zip);
       fitTo(filtered);
+      alertAsk.offer(boroOf(filtered));
       return;
     }
     if (m.type === 'borough') {
       qInput.value = ''; qInput.blur();
       selectBorough(m.code);
+      alertAsk.offer(m.code);
       return;
     }
     if (m.type === 'neighborhood') {
       qInput.value = ''; qInput.blur();
       selectNeighborhood(m.name, m.boro);
+      alertAsk.offer(m.boro);
       return;
     }
     const mk = markerFor(m.rec.bbl);
@@ -6691,6 +6726,7 @@ function favActive() {
     qInput.blur();
     map.setView([m.rec.lat, m.rec.lng], Math.max(map.getZoom(), 16), { animate: false });
     openDetail(m.rec);
+    alertAsk.offer(m.rec.b);
   });
 
   // ---------- filter / refresh ----------
@@ -7206,14 +7242,14 @@ function favActive() {
     });
   }
   async function loadAlertSub() {
-    if (!authUser || !supaClient) { ALERT_SUB = null; repaintAlertLinks(); return; }
+    if (!authUser || !supaClient) { ALERT_SUB = null; repaintAlertLinks(); alertAsk.sync(); return; }
     try {
       const tok = (await supaClient.auth.getSession()).data.session.access_token;
       const r = await fetch('/api/alerts/prefs', { headers: { Authorization: 'Bearer ' + tok } });
       const j = r.ok ? await r.json() : null;
       ALERT_SUB = j ? { subscribed: !!(j.exists && !j.unsubscribed) } : null;
     } catch (e) { ALERT_SUB = null; }
-    repaintAlertLinks();
+    repaintAlertLinks();    alertAsk.sync();
   }
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-rt]'); if (!t) return;
@@ -7224,6 +7260,130 @@ function favActive() {
     track('realtime_upsell_dismiss', {});
     repaintAlertLinks();
   }, true);
+
+  // ---------- alert sign-up card (2026-12-08) ----------
+  // Of 2,050 people who found the site in the 30 days to 2026-12-08, 4.5% came
+  // back the next day, and about 3% signed up for alerts: the sign-up sat
+  // behind a chip, an account and a form. People who set an alert in the app
+  // on day one came back the next day 21% of the time. So once a search has
+  // landed somewhere, one card over the map offers the same daily 8 AM email
+  // for the borough just searched, with an email address and nothing else.
+  //
+  // It is offered once per page load and only after a search: nothing asks
+  // for anything on arrival. Closing it holds it back for 14 days; signing up
+  // (here or anywhere else) ends it.
+  //
+  // ALERT_ASK_EMAIL false = the account rule of 2026-09-08 again: the card
+  // then carries one button that goes through the sign-up modal to /alerts/.
+  const ALERT_ASK_EMAIL = true;
+  const ALL_BOROS = ['M', 'Bk', 'Q', 'Bx', 'SI'];
+  // The borough most of a result set is in, or '' when it is spread out.
+  function boroOf(recs) {
+    if (!recs || !recs.length) return '';
+    const n = {};
+    for (const r of recs) n[r.b] = (n[r.b] || 0) + 1;
+    const top = Object.keys(n).sort((x, y) => n[y] - n[x])[0];
+    return BORO_LONG[top] && n[top] >= recs.length * 0.7 ? top : '';
+  }
+  const alertAsk = (() => {
+    const KEY = 'fac.alertAsk';            // 'done', or when it was last closed
+    const SNOOZE_MS = 14 * 864e5;
+    let el = null, code = '', state = '';   // state: '' (never shown) | ask | busy | done | closed
+    const stored = () => { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } };
+    const store = v => { try { localStorage.setItem(KEY, v); } catch (e) {} };
+    const where = () => (code ? BORO_LONG[code] : 'NYC');       // "the Bronx"
+    const boro = () => (code ? BORO_NAME[code] : 'NYC');        // "Bronx", as an adjective
+    const blocked = () => {
+      if (!IS_NYC || favActive() || sharedFolder) return true;
+      if (ALERT_SUB && ALERT_SUB.subscribed) return true;
+      const s = stored();
+      return s === 'done' || (+s > 0 && Date.now() - +s < SNOOZE_MS);
+    };
+    const X = '<button type="button" class="aa-x" data-aa="x" aria-label="Close">✕</button>';
+    function paintAsk() {
+      const head = `<div class="aa-title" id="aa-title">🔔 New ${esc(boro())} listings by email</div>
+        <div class="aa-sub">Lotteries and re-rentals, at 8 AM on days one opens.</div>`;
+      const href = `/alerts/?boro=${code}&kind=lottery&src=ask`;
+      el.innerHTML = X + head + (ALERT_ASK_EMAIL && !authUser
+        ? `<form class="aa-row" novalidate>
+             <input type="email" name="email" placeholder="you@example.com" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="254" aria-labelledby="aa-title" required>
+             <input type="text" name="website" class="aa-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+             <button type="submit" class="aa-go">Get alerts</button>
+           </form>
+           <div class="aa-err" role="alert" hidden></div>
+           <div class="aa-fine">Plus a Tuesday round-up. One tap stops it. <a href="/privacy/" target="_blank" rel="noopener">Privacy</a></div>`
+        : `<div class="aa-row"><a class="aa-go" href="${href}">${authUser ? 'Turn on alerts' : 'Get alerts'}</a></div>`);
+    }
+    function paintDone(email) {
+      state = 'done';
+      el.innerHTML = X + `<div class="aa-title">✓ You’re on the list for ${esc(where())}</div>
+        <div class="aa-sub">We’ll email ${esc(email)} at 8 AM on days something opens. One tap in any email stops it.</div>
+        <a class="aa-app" href="https://apps.apple.com/us/app/find-a-crib/id6807549249?ct=alert-ask" target="_blank" rel="noopener">📲 Get them as notifications in the iPhone app</a>`;
+    }
+    function fail(msg) {
+      state = 'ask';
+      const btn = el.querySelector('.aa-go'), err = el.querySelector('.aa-err');
+      if (btn) { btn.disabled = false; btn.textContent = 'Get alerts'; }
+      if (err) { err.textContent = msg; err.hidden = false; }
+    }
+    async function submit(form) {
+      if (state !== 'ask') return;
+      const email = form.email.value.trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 254) { fail('That email address doesn’t look right.'); return; }
+      state = 'busy';
+      const btn = form.querySelector('.aa-go'); btn.disabled = true; btn.textContent = 'Saving…';
+      let status = 0;
+      try {
+        const r = await fetch('/api/alerts/quick', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, boroughs: code ? [code] : ALL_BOROS, website: form.website.value }) });
+        status = r.status;
+      } catch (e) {}
+      track('alert_ask_submit', { boro: code || 'all', ok: status === 200, status });
+      if (status === 200) { store('done'); paintDone(email); return; }
+      fail(status === 400 ? 'That email address doesn’t look right.'
+         : status === 429 ? 'Too many sign-ups from this connection. Try again in an hour.'
+         : 'That didn’t save. Check your connection and try again.');
+    }
+    function mount() {
+      el = document.createElement('div');
+      el.className = 'alert-ask'; el.id = 'alert-ask';
+      el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Email alerts');
+      // The map under it must not pan, zoom or drop a pin when the card is used.
+      if (window.L && L.DomEvent) { L.DomEvent.disableClickPropagation(el); L.DomEvent.disableScrollPropagation(el); }
+      el.addEventListener('submit', e => { e.preventDefault(); submit(e.target); });
+      el.addEventListener('click', e => {
+        if (e.target.closest('[data-aa="x"]')) {
+          if (state !== 'done') { store(String(Date.now())); track('alert_ask_dismiss', { boro: code || 'all' }); }
+          state = 'closed'; el.hidden = true;
+        } else if (e.target.closest('a.aa-go')) track('alert_ask_submit', { boro: code || 'all', ok: null, status: 0 });
+      });
+      document.getElementById('map').appendChild(el);
+    }
+    return {
+      // Called when a search has landed: `b` is the borough it landed in.
+      offer(b) {
+        if (state === 'done' || state === 'closed' || state === 'busy' || blocked()) return;
+        const next = BORO_LONG[b] ? b : '';
+        if (state === 'ask') {                      // a second search: follow it, keep what was typed
+          if (next === code) return;
+          code = next;
+          const typed = el.querySelector('input[name=email]')?.value || '';
+          paintAsk();
+          const box = el.querySelector('input[name=email]'); if (box) box.value = typed;
+          return;
+        }
+        code = next; state = 'ask';
+        mount(); paintAsk();
+        track('alert_ask_view', { boro: code || 'all', signed: !!authUser, form: ALERT_ASK_EMAIL && !authUser });
+      },
+      // Signing in or out, or learning they already get alerts, changes the card.
+      sync() {
+        if (!el || state !== 'ask') return;
+        if (blocked()) { state = 'closed'; el.hidden = true; return; }
+        paintAsk();
+      },
+    };
+  })();
 
   // ---------- NYC Housing Connect lotteries ----------
   // A separate feed and a separate badge from the re-rental tiles above, on

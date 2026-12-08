@@ -608,6 +608,75 @@ def alerts_subscribe():
                    plus_required=plus_required)
 
 
+@app.route("/alerts/quick", methods=["POST"])
+def alerts_quick():
+    """Email-only alert sign-up from the card over the map (owner, 2026-12-08).
+
+    The one alerts route that takes an address from the body, because the
+    person typing it has no account. That makes the address UNVERIFIED, so
+    this route can only ever ADD a subscription: lottery_alerts_subscribe_new
+    leaves an address that is already on the list exactly as it is (its
+    boroughs, its filters, and above all its unsubscribe). Nobody can change
+    or switch back on someone else's alerts from here; the worst a stranger
+    can do with someone's address is one welcome email carrying a one-tap
+    unsubscribe. /alerts/subscribe keeps taking the session's address only.
+
+    The reply never says whether the address was new, for the same reason
+    /alerts/subscribe does not: it would tell anyone who is on the list."""
+    if rate_limited("alerts_quick", 4, 3600):          # a household, not a script
+        return _too_many()
+    if not request.is_json:                             # blocks cross-site form posts
+        return jsonify(error="json_required"), 415
+    body = request.get_json(silent=True) or {}
+    if not isinstance(body, dict):
+        return jsonify(error="invalid_email"), 400
+    # The hidden field no person can see: a filled one is a form-filling bot.
+    # It is told the same thing as everyone else and nothing is stored.
+    if body.get("website"):
+        return jsonify(ok=True)
+    email = body.get("email")
+    email = email.strip().lower() if isinstance(email, str) else ""
+    if len(email) > 254 or not EMAIL_RE.match(email):
+        return jsonify(error="invalid_email"), 400
+    boros = sorted({b for b in (body.get("boroughs") or [])
+                    if isinstance(b, str) and b in ALERT_BOROS})
+    if not boros:
+        return jsonify(error="no_borough"), 400
+    # One address, a few tries a day, whoever is asking and from wherever.
+    if _quick_email_limited(email):
+        return jsonify(ok=True)
+    try:
+        res = rpc("lottery_alerts_subscribe_new", {"p_email": email, "p_boroughs": boros}) or {}
+    except Exception:
+        return jsonify(error="temporarily_unavailable"), 503
+    if not res.get("ok"):
+        reason = res.get("reason", "signup_failed")
+        return jsonify(error=reason), (429 if reason == "signup_cap" else 400)
+    return jsonify(ok=True)
+
+
+_QUICK_EMAIL_HITS = defaultdict(deque)
+
+
+def _quick_email_limited(email, max_hits=3, window_sec=86400):
+    """True once an address has been submitted max_hits times in a day. Keyed
+    on the address alone, not the IP: rotating connections must not turn one
+    inbox into a target. Only a hash of the address is held."""
+    key = hashlib.sha256(email.encode()).hexdigest()[:20]
+    now = time.time()
+    with _RL_LOCK:
+        if len(_QUICK_EMAIL_HITS) > 5000:
+            for k in [k for k, d in _QUICK_EMAIL_HITS.items() if not d or d[-1] < now - window_sec]:
+                _QUICK_EMAIL_HITS.pop(k, None)
+        dq = _QUICK_EMAIL_HITS[key]
+        while dq and dq[0] < now - window_sec:
+            dq.popleft()
+        if len(dq) >= max_hits:
+            return True
+        dq.append(now)
+        return False
+
+
 def _session_user():
     """{id, email} of the Supabase session in the Authorization header, or
     None. Verified server-side (GET /auth/v1/user) — the client's own claims

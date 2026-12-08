@@ -761,6 +761,75 @@ class Runner:
         self.click(page, '#map .leaflet-marker-icon'); time.sleep(1.5)
         self.ok(page.evaluate(PINS) != n0 or page.evaluate(BPINS) > 0, 'tapping a pill should zoom in and change the pins', j)
 
+    def j_alert_ask(self, page, j, device):
+        """The alert card over the map (owner, 2026-12-08): nothing on arrival,
+        the card once a search lands, an email address and nothing else, and a
+        closed card stays closed. The sign-up call is always answered here, so
+        this journey never writes a subscription, on local or on live."""
+        ASK = "document.getElementById('alert-ask')"
+        sent = []
+
+        def quick(route):
+            sent.append(json.loads(route.request.post_data or '{}'))
+            route.fulfill(status=200, content_type='application/json', body='{"ok":true}')
+        page.route(LIVE + '/api/alerts/quick', quick)
+        self.boot(page)
+        page.evaluate("localStorage.removeItem('fac.alertAsk')")
+        self.ok(page.evaluate(f"!{ASK}"), 'no alert card before anyone has searched', j)
+        self.typeq(page, 'Bronx')
+        self.pick_first(page)
+        self.ok(self.wait_until(page, f"{ASK} && !{ASK}.hidden", 8000), 'the alert card should appear once a search lands', j)
+        title = page.evaluate(f"{ASK}.querySelector('.aa-title').innerText")
+        self.ok('Bronx' in title and 'email' in title, f'the card should name the borough searched: {title!r}', j)
+        self.ok('free' not in page.evaluate(f"{ASK}.innerText").lower(), 'the card must not say "free"', j)
+        # Inside the map, clear of the List button on a phone and of the ad.
+        page.evaluate("document.documentElement.style.setProperty('--ad-h', '90px')")
+        box = page.evaluate(f"""(()=>{{const r={ASK}.getBoundingClientRect(), m=document.getElementById('map').getBoundingClientRect(),
+          f=document.getElementById('mobile-fab').getBoundingClientRect();
+          const adh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ad-h')) || 0;
+          return {{l:r.left, r:r.right, t:r.top, b:r.bottom, ml:m.left, mr:m.right, mt:m.top, mb:m.bottom, fab:f.height ? f.top : null, lim: innerHeight - adh,
+                   font: parseFloat(getComputedStyle({ASK}.querySelector('input[name=email]')).fontSize)}}}})()""")
+        self.ok(box['l'] >= box['ml'] and box['r'] <= box['mr'] + 1 and box['t'] >= box['mt'] and box['b'] <= box['mb'] + 1, f'the card should sit inside the map: {box}', j)
+        if device == 'phone':
+            self.ok(box['fab'] is not None and box['b'] <= box['fab'] and box['b'] <= box['lim'], f'on a phone the card should clear the List button and the ad: {box}', j)
+        self.ok(box['font'] >= 16, f'the email box must be 16px or an iPhone zooms the page: {box["font"]}', j)
+        page.evaluate("document.documentElement.style.removeProperty('--ad-h')")
+        # A wrong address is caught on the page and never sent.
+        page.fill('#alert-ask input[name=email]', 'not-an-email')
+        page.evaluate(f"{ASK}.querySelector('.aa-go').click()"); time.sleep(0.4)
+        self.ok(not sent and not page.evaluate(f"{ASK}.querySelector('.aa-err').hidden"), 'a bad address should show an error and send nothing', j)
+        # A second search moves the card to the new borough and keeps what was typed.
+        page.fill('#alert-ask input[name=email]', 'renter@example.com')
+        self.typeq(page, 'Brooklyn')
+        self.pick_first(page)
+        t2 = page.evaluate(f"{ASK}.querySelector('.aa-title').innerText")
+        kept = page.evaluate(f"{ASK}.querySelector('input[name=email]').value")
+        self.ok('Brooklyn' in t2 and kept == 'renter@example.com', f'a second search should rename the card and keep the address: {t2!r} {kept!r}', j)
+        page.evaluate(f"{ASK}.querySelector('.aa-go').click()")
+        self.ok(self.wait_until(page, f"/on the list/.test({ASK}.innerText)", 8000), 'a sign-up should end on the confirmation', j)
+        self.ok(len(sent) == 1 and sent[0].get('email') == 'renter@example.com' and sent[0].get('boroughs') == ['Bk'] and not sent[0].get('website'),
+                f'one sign-up should be sent, for the borough on the card: {sent}', j)
+        self.ok(page.evaluate("localStorage.getItem('fac.alertAsk')") == 'done', 'a sign-up should be remembered', j)
+        self.ok('apps.apple.com' in (page.evaluate(f"({ASK}.querySelector('.aa-app')||{{}}).href || ''")), 'the confirmation should offer the iPhone app', j)
+        # Signed up: never asked again.
+        self.boot(page)
+        self.typeq(page, 'Bronx'); self.pick_first(page); time.sleep(1)
+        self.ok(page.evaluate(f"!{ASK}"), 'someone who signed up should not be asked again', j)
+        # Closed: held back (14 days), and nothing is sent.
+        page.evaluate("localStorage.removeItem('fac.alertAsk')")
+        self.boot(page)
+        self.typeq(page, 'Bronx'); self.pick_first(page)
+        self.wait_until(page, f"{ASK} && !{ASK}.hidden", 8000)
+        page.evaluate(f"{ASK}.querySelector('.aa-x').click()"); time.sleep(0.3)
+        closed = page.evaluate(f"[{ASK}.hidden, +localStorage.getItem('fac.alertAsk') > 0]")
+        self.ok(closed == [True, True], f'the X should close the card and remember when: {closed}', j)
+        self.boot(page)
+        self.typeq(page, 'Bronx'); self.pick_first(page); time.sleep(1)
+        self.ok(page.evaluate(f"!{ASK}") and len(sent) == 1, 'a closed card should stay away on the next visit', j)
+        self.ok(not page.evaluate("document.documentElement.scrollWidth > innerWidth"), 'page must not scroll sideways', j)
+        page.evaluate("localStorage.removeItem('fac.alertAsk')")
+        j.notes.append(f'card {round(box["r"] - box["l"])}x{round(box["b"] - box["t"])}')
+
     def j_search_zip_and_miss(self, page, j, device):
         self.boot(page)
         self.typeq(page, '10001')
@@ -2929,7 +2998,7 @@ class Runner:
             if supabase_admin('GET', f'users/{uid}')[0] == 200:
                 supabase_admin('DELETE', f'users/{uid}')
 
-    JOURNEYS = ['land', 'search_address', 'search_area', 'search_zip_and_miss', 'search_intents', 'ads_later_on_phones', 'pin_and_list',
+    JOURNEYS = ['land', 'search_address', 'search_area', 'alert_ask', 'search_zip_and_miss', 'search_intents', 'ads_later_on_phones', 'pin_and_list',
                 'filters_and_save', 'deep_links_and_view', 'city_pages', 'city_records', 'no_signed_out_flash', 'no_chip_row_flash', 'memory', 'alerts_page', 'casa_page', 'signin_modal', 'app_chip', 'app_qr_menu', 'boot_is_usable', 'city_chip', 'crash_trace_throttled', 'rerental_deal',
                 'ad_tiles', 'list_follows_zoom', 'plus_no_ads', 'building_page_link', 'remove_ads_chip', 'overlays_clear_ad', 'portal_button', 'outbound_links', 'status_chips', 'referral_gate',
                 'retired_pages', 'platform', 'web_push', 'legal_pages', 'comments_gate', 'nearby_places', 'landlords_gate', 'consent_mode', 'account_delete', 'plus_billing', 'plus_gates', 'resume_search', 'ai_features', 'qualify', 'rerentals_chip', 'rerental_share_link', 'tools', 'renter_tools']

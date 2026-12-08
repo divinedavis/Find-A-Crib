@@ -70,9 +70,15 @@ final class MarketingCapture: XCTestCase {
         let atlantic = "3002840015"
         let only = ProcessInfo.processInfo.environment["MARKETING_ONLY"].flatMap { $0.isEmpty ? nil : Set($0.split(separator: ",").map(String.init)) }
         func want(_ n: String) -> Bool { only?.contains(n) ?? true }
-        if want("home") { launch([]); shot("home", wait: 8) }
+        // The Plus banner (2026-12-03) is an offer, not the app: put it away
+        // before the panels. Its ✕ hides it on Search and Lotteries for a week.
+        func dismissPlus(_ id: String) {
+            let x = app.buttons[id]
+            if x.waitForExistence(timeout: 6), x.isHittable { x.tap() }
+        }
+        if want("home") { launch([]); dismissPlus("search-plus-dismiss"); shot("home", wait: 8) }
         if want("map") { launch(["--route", "map"]); shot("map", wait: 8) }
-        if want("detail") { launch(["--route", "detail:\(atlantic)"]); shot("detail", wait: 8) }
+        if want("detail") { launch(["--route", "detail:\(atlantic)"]); shot("detail", wait: 14) }
         if want("agent") { launch(["--route", "detail-agent:\(atlantic)"]); shot("agent", wait: 8); redactOfficer("agent") }
         if want("violations") { launch(["--route", "hpd:\(atlantic)"]); shot("violations", wait: 8) }
         if want("results") { launch(["--route", "results"]); shot("results", wait: 8) }
@@ -81,6 +87,7 @@ final class MarketingCapture: XCTestCase {
             // The panel is the lotteries themselves, not the Plus banner over them.
             let upsell = app.buttons["realtime-upsell-dismiss"]
             if upsell.waitForExistence(timeout: 8) { upsell.tap() }
+            dismissPlus("lotteries-plus-dismiss")
             shot("lotteries", wait: 4)
         }
         if want("casa") { launch(["--casa-demo", "--tab", "casa"]); shot("casa", wait: 8) }

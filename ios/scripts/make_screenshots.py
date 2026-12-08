@@ -164,7 +164,7 @@ PHONE = [
     ("results",   ["know the", "rent before", "you call"],   "estimated rents, units and open violations",  "look inside →"),
     ("detail",    ["know the", "building", "first"],         "open violations, complaints and pests",       "who runs it? →"),
     ("agent",     ["find who", "runs it"],                   "the managing agent and owner, from HPD",      "apply for a lottery →"),
-    ("lotteries", ["lotteries in", "your", "boroughs"],      "Housing Connect lotteries, re-rentals & NJ",  "already have a place? →"),
+    ("lotteries", ["lotteries in", "your", "boroughs"],      "Housing Connect lotteries, re-rentals & vouchers",  "already have a place? →"),
     ("casa",      ["watch your", "block"],                   "311 calls on your building and crime nearby", "know your rights →"),
     ("rights",    ["know your", "rights"],                   "NYC tenant law in plain words",               "lease ending? →"),
     ("renewal",   ["plan your", "renewal"],                  "your legal increase + an email to negotiate", "something broken? →"),

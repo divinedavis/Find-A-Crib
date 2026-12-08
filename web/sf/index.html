@@ -7273,9 +7273,11 @@ function favActive() {
   // for anything on arrival. Closing it holds it back for 14 days; signing up
   // (here or anywhere else) ends it.
   //
-  // ALERT_ASK_EMAIL false = the account rule of 2026-09-08 again: the card
-  // then carries one button that goes through the sign-up modal to /alerts/.
-  const ALERT_ASK_EMAIL = true;
+  // Email only, no account (owner, 2026-12-08: "lets do a"). That sets aside
+  // the account rule of 2026-09-08 for this card alone: the address goes to
+  // /api/alerts/quick, which can add a subscription and do nothing else.
+  // Someone signed in already has a verified address, so they get one button
+  // to the alerts page instead.
   const ALL_BOROS = ['M', 'Bk', 'Q', 'Bx', 'SI'];
   // The borough most of a result set is in, or '' when it is spread out.
   function boroOf(recs) {
@@ -7304,7 +7306,7 @@ function favActive() {
       const head = `<div class="aa-title" id="aa-title">🔔 New ${esc(boro())} listings by email</div>
         <div class="aa-sub">Lotteries and re-rentals, at 8 AM on days one opens.</div>`;
       const href = `/alerts/?boro=${code}&kind=lottery&src=ask`;
-      el.innerHTML = X + head + (ALERT_ASK_EMAIL && !authUser
+      el.innerHTML = X + head + (!authUser
         ? `<form class="aa-row" novalidate>
              <input type="email" name="email" placeholder="you@example.com" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="254" aria-labelledby="aa-title" required>
              <input type="text" name="website" class="aa-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -7312,7 +7314,7 @@ function favActive() {
            </form>
            <div class="aa-err" role="alert" hidden></div>
            <div class="aa-fine">Plus a Tuesday round-up. One tap stops it. <a href="/privacy/" target="_blank" rel="noopener">Privacy</a></div>`
-        : `<div class="aa-row"><a class="aa-go" href="${href}">${authUser ? 'Turn on alerts' : 'Get alerts'}</a></div>`);
+        : `<div class="aa-row"><a class="aa-go" href="${href}">Turn on alerts</a></div>`);
     }
     function paintDone(email) {
       state = 'done';
@@ -7374,7 +7376,7 @@ function favActive() {
         }
         code = next; state = 'ask';
         mount(); paintAsk();
-        track('alert_ask_view', { boro: code || 'all', signed: !!authUser, form: ALERT_ASK_EMAIL && !authUser });
+        track('alert_ask_view', { boro: code || 'all', signed: !!authUser });
       },
       // Signing in or out, or learning they already get alerts, changes the card.
       sync() {

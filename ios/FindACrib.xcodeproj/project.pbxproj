@@ -54,6 +54,7 @@
 		404538B4A51B8B7155229E4E /* PrivateStorageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEB75D955C24F7FCD5B5B08E /* PrivateStorageTests.swift */; };
 		416A9F8D3B70EF099D74C5E5 /* PhotoGalleryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B53BF80EFB7312DF1267C30C /* PhotoGalleryView.swift */; };
 		4392AB92BF2A7ADBE5E3A2B9 /* s8.json in Resources */ = {isa = PBXBuildFile; fileRef = C2015DADE5A5CCF0E92E6795 /* s8.json */; };
+		43A972091C62357B26C0A3B8 /* PullBackdrops.swift in Sources */ = {isa = PBXBuildFile; fileRef = F98899360CCBC31AB7F9DEFE /* PullBackdrops.swift */; };
 		450DC06AD2CF3E94D61F2252 /* PacketView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AFD7E8CAEB3FACB26CA9C38 /* PacketView.swift */; };
 		4615F4CEFBAC495EBAA9C81E /* EmailCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = C129B8E38CC7D7BB2E998606 /* EmailCheck.swift */; };
 		485DA3E559D8568E0A9F380A /* LotteryFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDC2C16DFF4D97DB0D222348 /* LotteryFeed.swift */; };
@@ -343,8 +344,9 @@
 		EFD73F478D420E114F0C82CB /* FiltersSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FiltersSheet.swift; sourceTree = "<group>"; };
 		F4EAE491E6B0AE7EF404FA62 /* HPDRecords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HPDRecords.swift; sourceTree = "<group>"; };
 		F77E8A7AB3C846D7A728B148 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		F98899360CCBC31AB7F9DEFE /* PullBackdrops.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PullBackdrops.swift; sourceTree = "<group>"; };
 		FAA77791FAD208C445611DEA /* Packet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Packet.swift; sourceTree = "<group>"; };
-		"TEMP_E4E1A453-E3BF-44E8-91A0-AC385F96F4AC" /* Secrets.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Secrets.xcconfig; sourceTree = "<group>"; };
+		"TEMP_0A2AE126-E60D-4FF0-BD52-4C9B19C9CB5A" /* Secrets.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Secrets.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -583,6 +585,7 @@
 				54BEF90B2293E74A28DCE2C0 /* ListingCard.swift */,
 				B53BF80EFB7312DF1267C30C /* PhotoGalleryView.swift */,
 				1F71D40EA9E355525460AE62 /* PhotoSwipeGuard.swift */,
+				F98899360CCBC31AB7F9DEFE /* PullBackdrops.swift */,
 				D1FE30FA3D00EC8161B2BA2C /* PullRefresh.swift */,
 				BA23A26AF174BA1580234C1B /* PullToSave.swift */,
 				D6D726804DC998530DCF6B64 /* StatusBarStyle.swift */,
@@ -699,10 +702,10 @@
 			path = Models;
 			sourceTree = "<group>";
 		};
-		"TEMP_2C97DB30-43D1-4534-A63D-7A9DF1E8BC18" /* ios */ = {
+		"TEMP_546EF4E7-9357-4241-9FAE-624E1FF16634" /* ios */ = {
 			isa = PBXGroup;
 			children = (
-				"TEMP_E4E1A453-E3BF-44E8-91A0-AC385F96F4AC" /* Secrets.xcconfig */,
+				"TEMP_0A2AE126-E60D-4FF0-BD52-4C9B19C9CB5A" /* Secrets.xcconfig */,
 			);
 			path = ios;
 			sourceTree = "<group>";
@@ -951,6 +954,7 @@
 				ABA0944F74DA8AC0E8C538A2 /* PhotoSwipeGuard.swift in Sources */,
 				1D4842B47A65A9237090D64D /* PlusStore.swift in Sources */,
 				64498DC63C55C20134BBB5DE /* ProfileView.swift in Sources */,
+				43A972091C62357B26C0A3B8 /* PullBackdrops.swift in Sources */,
 				ED72C0FB5C545B8E8D832EEB /* PullRefresh.swift in Sources */,
 				F9C671F131B02F6E6B7232AC /* PullToSave.swift in Sources */,
 				BD828B5AEA9205924F48103A /* PushService.swift in Sources */,
@@ -1152,7 +1156,7 @@
 		};
 		4A043B04EA1D2F1BD0250C61 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_E4E1A453-E3BF-44E8-91A0-AC385F96F4AC" /* Secrets.xcconfig */;
+			baseConfigurationReference = "TEMP_0A2AE126-E60D-4FF0-BD52-4C9B19C9CB5A" /* Secrets.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -1194,7 +1198,7 @@
 		};
 		7B4EAA1664EF270AD8C579E8 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_E4E1A453-E3BF-44E8-91A0-AC385F96F4AC" /* Secrets.xcconfig */;
+			baseConfigurationReference = "TEMP_0A2AE126-E60D-4FF0-BD52-4C9B19C9CB5A" /* Secrets.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;

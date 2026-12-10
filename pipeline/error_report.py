@@ -296,7 +296,12 @@ _RESIZE_STEP = re.compile(r"(vv-resize|win-resize|map-resize) ")
 # every boot, not something the visitor did; anything else still reports.
 # grid:later (2026-11-22): on a phone with the list sheet shut the redraw now
 # waits for the sheet, so the same boot ends "grid:feeds, grid 12, grid:later".
-_BOOT_FEED_STEP = re.compile(r"grid:feeds$|grid \d+$|grid:build \d+$|grid:done$|grid:same$|grid:later$")
+# sheet-transitionend (2026-12-10): a shared re-rental link (/?rr=...) opens
+# the list sheet as part of its boot, so its shadow ends one step later still.
+# That digest's "death" was a tab from the day before that Safari reloaded at
+# midnight: sheet open at 0.4 s, no tick, no visit row (those are sent at 2 s),
+# and its visitor not back for ten hours.
+_BOOT_FEED_STEP = re.compile(r"grid:feeds$|grid \d+$|grid:build \d+$|grid:done$|grid:same$|grid:later$|sheet-transitionend$")
 
 
 def _shadow_tail(labels):
@@ -327,6 +332,88 @@ def visitor_kept_going(key, visitor, booted):
         "select": "id", "visitor_id": f"eq.{visitor}", "limit": "1",
         "event": "in.(" + ",".join(INTERACTION_EVENTS) + ")",
         "and": f"(created_at.gte.{lo.isoformat()},created_at.lt.{hi.isoformat()})"})
+    try:
+        req = urllib.request.Request(f"{SUPABASE_URL}/rest/v1/events?{q}", headers={
+            "apikey": key, "Authorization": f"Bearer {key}"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return bool(json.load(r))
+    except Exception:
+        return None
+
+
+# The trace stopped short of the page (2026-12-10). A browser saves
+# localStorage to disk some seconds behind the page (Chrome batches the writes,
+# five seconds apart at best and further apart the more is written), so when
+# the whole browser goes away, swiped off the recents list or reclaimed by
+# Android in the background, the end of the trace goes with it, pagehide
+# included. That digest's "setPins 47165" was an Android Chrome page whose
+# saved trace ended 3.9 s after boot, while the same page went on to report an
+# older trace and open the Plus paywall three seconds later: both come after
+# the "pins" step that follows setPins, and that step was not in the trace. The
+# removal of the older trace's key was lost the same way, so it was reported
+# twice. A page that writes a step every second and logs an event seconds
+# after its "last" step did not die at that step, and what became of it later
+# is not in the trace. Such a trace is dropped: it cannot say where to look.
+TRACE_GAP = datetime.timedelta(seconds=2.5)
+TRACE_WRAP_MS = 10_000_000     # steps carry Date.now() % 1e7
+
+
+def _trace_end(p, steps, until):
+    """When the trace's last step happened, by the visitor's clock, or None.
+    Steps wrap every 2.8 hours; of the moments the last step could be, this is
+    the latest one before `until` (the reporting page's boot), so a page that
+    lived for hours is never credited with events from before its real end."""
+    booted = _ts(p.get("booted"))
+    try:
+        last = int(steps[-1][0])
+    except (TypeError, ValueError, IndexError):
+        return None
+    if not booted or not until or until <= booted:
+        return None
+    boot_ms = int(booted.timestamp() * 1000)
+    end = booted + datetime.timedelta(milliseconds=(last - boot_ms) % TRACE_WRAP_MS)
+    wrap = datetime.timedelta(milliseconds=TRACE_WRAP_MS)
+    while end + wrap < until:
+        end += wrap
+    return end if end < until else None
+
+
+def page_went_on(key, row):
+    """True when the dead page itself logged an event more than TRACE_GAP after
+    its trace's last step: the trace was cut short, so its last step is not
+    where the page ended. None when it cannot be told; then the trace is kept.
+
+    A trace from 2026-12-10 on names its own sitting (`tsid`) and carries the
+    reporting page's boot and send times by the visitor's clock (`rboot`,
+    `now`), which lines that clock up with the server's. An older one is
+    matched to any sitting other than the reporting one."""
+    p = row.get("props") or {}
+    visitor, created = row.get("visitor_id"), _ts(row.get("created_at"))
+    steps = p.get("steps")
+    if not key or not visitor or not created or not isinstance(steps, list) or not steps:
+        return None
+    sent = _ts(p.get("now"))
+    skew = (created - sent) if sent else datetime.timedelta(0)     # server clock minus the visitor's
+    if abs(skew) > datetime.timedelta(hours=1):
+        return None                                                # a clock that far out says nothing
+    rboot = _ts(p.get("rboot"))
+    until = rboot if rboot else created - skew - datetime.timedelta(seconds=4)   # the report waits 4 s after boot
+    end = _trace_end(p, steps, until)
+    if end is None:
+        return None
+    lo, hi = end + TRACE_GAP + skew, until + skew
+    if lo >= hi:
+        return False
+    tsid, rsid = p.get("tsid"), p.get("sid")
+    if tsid:
+        sitting = f"eq.{tsid}"
+    elif rsid:
+        sitting = f"neq.{rsid}"
+    else:
+        return None
+    q = urllib.parse.urlencode({
+        "select": "id", "visitor_id": f"eq.{visitor}", "limit": "1", "props->>sid": sitting,
+        "and": f"(created_at.gt.{lo.isoformat()},created_at.lt.{hi.isoformat()})"})
     try:
         req = urllib.request.Request(f"{SUPABASE_URL}/rest/v1/events?{q}", headers={
             "apikey": key, "Authorization": f"Bearer {key}"})
@@ -392,11 +479,16 @@ def _frozen_auth_echo(steps):
     return gap > FROZEN_TAB_MS
 
 
-def crashes(rows, key=None, kept_going=visitor_kept_going, found=None, max_lookups=SHADOW_LOOKUPS):
+def crashes(rows, key=None, kept_going=visitor_kept_going, found=None, max_lookups=SHADOW_LOOKUPS,
+            cut_short=None):
     """Traces that look like the page died mid-work (see the module docstring).
     `found`, a list, also collects each counted (row, last step): the owner
     dashboard's Crashes page lists them one by one (2026-10-25)."""
     lookups = 0
+    # Both lookups read the events table. A caller that stands in for one
+    # (the tests, offline) gets no network from the other either.
+    if cut_short is None:
+        cut_short = page_went_on if kept_going is visitor_kept_going else (lambda key, row: None)
     out = defaultdict(lambda: {"n": 0, "people": set(), "uas": Counter(), "last": ""})
     boot_only = defaultdict(list)
     quiet_shadows = defaultdict(list)
@@ -481,6 +573,12 @@ def crashes(rows, key=None, kept_going=visitor_kept_going, found=None, max_looku
                 continue
             if went_on is False and _shadow_tail(labels):
                 quiet_shadows[r.get("visitor_id")].append((r, last))
+                continue
+        # The page logged events after the trace's last step: the trace was
+        # cut short when the browser went away, and names the wrong moment.
+        if lookups < max_lookups:
+            lookups += 1
+            if cut_short(key, r):
                 continue
         count(r, last)
     for traces in quiet_shadows.values():

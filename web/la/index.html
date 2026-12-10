@@ -2769,14 +2769,22 @@ function favActive() {
   // clock rides along as `at`; error_report.py drops stale ones.
   const TRACE_AT = Date.now();
   const TR = [];
+  // Which sitting wrote the trace (2026-12-10). A browser saves localStorage
+  // to disk some seconds behind the page, so when the whole browser goes away
+  // the end of the trace goes with it, and the trace then names a step the
+  // page had long passed. error_report.py looks for events this same sitting
+  // logged after the trace's "last" step; it needs the sitting's id to do it.
+  let TRACE_SID = null;
   function tr(step) {
     try {
       TR.push([Date.now() % 10000000, step]);
+      // sessionId() is not ready for the first steps of a boot; null until it is.
+      if (!TRACE_SID) { try { TRACE_SID = sessionId(); } catch (_) {} }
       // Anything but the once-a-second tick is the page working; the phone
       // ad loader in <head> waits for that to stop.
       if (step !== 'tick') window.__facBusyAt = Date.now();
       if (TR.length > 80) TR.shift();
-      localStorage.setItem(TRACE_KEY, JSON.stringify({ at: TRACE_AT, s: TR }));
+      localStorage.setItem(TRACE_KEY, JSON.stringify({ at: TRACE_AT, sid: TRACE_SID, s: TR }));
     } catch (_) {}
   }
   try {
@@ -2824,7 +2832,11 @@ function favActive() {
           if (labels.indexOf('pagehide') >= 0 || IDLE_STEPS.indexOf(last) >= 0) continue;
           // `last` rides along so the report groups by what the page was doing
           // when it died, instead of unpacking the steps array every time.
-          track('crash_trace', { last: last, steps: prev.slice(-50), ua: navigator.userAgent.slice(0, 140), mem: navigator.deviceMemory || null, sw: screen.width, sh: screen.height, booted: rec.at ? new Date(rec.at).toISOString() : null });
+          track('crash_trace', { last: last, steps: prev.slice(-50), ua: navigator.userAgent.slice(0, 140), mem: navigator.deviceMemory || null, sw: screen.width, sh: screen.height, booted: rec.at ? new Date(rec.at).toISOString() : null,
+                                 // tsid: the dead page's sitting. rboot / now: when this page booted and
+                                 // sent the report, by this device's clock, so the server can line the
+                                 // trace's times up with its own.
+                                 tsid: rec.sid || null, rboot: new Date(TRACE_AT).toISOString(), now: new Date().toISOString() });
         } catch (_) {}
       }
     };
@@ -3499,6 +3511,7 @@ function favActive() {
   }
   // when signed in, mirror each heart toggle to the user's Supabase account
   let supaClient = null, authUser = null, pendingPhoneBbl = null, plusActive = false;
+  const trackEarly = [];           // events logged before supaClient exists; see track()
   // Everything free for now (owner, 2026-10-01: "make everything free in the
   // app and website for now"). Every Plus feature opens to any signed-in
   // account and nothing offers Plus; ads stay, and paying members keep
@@ -3799,10 +3812,18 @@ function favActive() {
     if (/Mobi/.test(ua)) return 'mobile';
     return 'desktop';
   }
-  function track(event, props) {
+  // An event logged before the events client exists waits for it (2026-12-10).
+  // The client is made near the end of this script, and the 8 AM digest's
+  // "Get real-time alerts" link is read well before that, so its
+  // realtime_upsell_click was thrown away every time: 12 Plus paywalls opened
+  // from that link in 30 days and not one click was on record. `path` keeps
+  // the address as it was when the event happened (the link's ?plus= is
+  // stripped from the address bar a line later).
+  function track(event, props, path) {
     try {
       if (event === 'building_view') maybeSignupNudge();
-      if (!supaClient || isBot()) return;
+      if (isBot()) return;
+      if (!supaClient) { if (trackEarly.length < 20) trackEarly.push([event, props, location.pathname + location.search]); return; }
       const vid = visitorId();
       // platform: the iPhone app writes to this same table with platform:"ios"
       // (ios/FindACrib/Services/Analytics.swift). Without it the two clients
@@ -3819,7 +3840,7 @@ function favActive() {
         // Phone and Last device for people who never signed in.
         props: Object.assign({ platform: 'web', dev: devKind(), city: document.documentElement.dataset.city || 'nyc',
                                sid: sessionId(), touch: A.touch, first: A.first }, props || {}),
-        path: location.pathname + location.search,
+        path: path || (location.pathname + location.search),
       }).then(() => {}, () => {});
     } catch (e) { /* best-effort */ }
   }
@@ -4066,14 +4087,27 @@ function favActive() {
   let sc = null;                   // Supercluster index over the current filtered set
   let scAll = null;                // cached index for the whole city, the common case
   const shown = new Map();         // key -> marker currently on the map
-  const toFeature = rec => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [rec.lng, rec.lat] }, properties: { bbl: rec.bbl } });
+  // One point object per building, made once (2026-12-10). Each filter change
+  // used to make them all again (three objects a building, up to 47,000
+  // buildings) while the last filter's index was still held, so two changes in
+  // a second stacked two indexes and two sets of points. On 12/10 an iPhone
+  // died 0.5 s into exactly that, a second after its ads began loading.
+  const FEATURES = new WeakMap();
+  const toFeature = rec => {
+    let f = FEATURES.get(rec);
+    if (!f) { f = { type: 'Feature', geometry: { type: 'Point', coordinates: [rec.lng, rec.lat] }, properties: { bbl: rec.bbl } }; FEATURES.set(rec, f); }
+    return f;
+  };
   function buildIndex(recs) {
     return new Supercluster({ radius: PIN_RADIUS, extent: PIN_EXTENT, maxZoom: SC_MAX_ZOOM, minPoints: 2 }).load(recs.map(toFeature));
   }
   function setPins(recs) {
     tr('setPins ' + recs.length);
     if (recs.length === data.length) { scAll = scAll || buildIndex(recs); sc = scAll; }
-    else sc = recs.length ? buildIndex(recs) : null;
+    else {
+      sc = null;                   // let go of the last filter's index before building the next
+      sc = recs.length ? buildIndex(recs) : null;
+    }
     unspiderfy();
     renderPins();
   }
@@ -7667,6 +7701,62 @@ function favActive() {
   const RR_RESUME = 'fac.rrResume';
   const RR_BEDS = { 0: 'Studio', 1: '1 bed', 2: '2 beds', 3: '3 beds', 4: '4+ beds' };
   let rrOpenFilter = null;
+  // On a phone the list comes a page at a time and lets go of the photos it
+  // has scrolled far past (2026-12-10). It used to mount every re-rental at
+  // once: 147 cards, a 56,000 px column, and each photo it scrolled past
+  // stayed in memory. Measured in WebKit at phone size with ads blocked: 416 MB
+  // with the list open, 723 MB after a scroll to the bottom. On 12/9 an
+  // iPhone that had worked down the list for 16 minutes (267 images on the
+  // page) left for a minute, came back, and Safari reloaded the page as its
+  // toolbar resized. The main list has paged since September for the same
+  // reason. Desktop keeps the whole list: it has the memory, and Find-in-page
+  // then reaches every listing.
+  const RR_PHONE = window.matchMedia('(max-width: 900px)').matches;
+  const RR_PAGE = 30;              // cards per page on a phone
+  const RR_KEEP = 3000;            // px above and below the screen whose photos stay loaded
+  let rrRest = [], rrMore = null, rrPhotos = null;
+  // What the list scrolls inside (the sheet, not the page). null = cannot
+  // tell, and then nothing is paged or released: a wrong root would unload
+  // photos the moment they left the screen.
+  function rrScroller() {
+    for (let e = rrGrid.parentElement; e && e !== document.body; e = e.parentElement) {
+      if (/auto|scroll/.test(getComputedStyle(e).overflowY)) return e;
+    }
+    return null;
+  }
+  function rrUnwatch() {
+    if (rrMore) { rrMore.disconnect(); rrMore = null; }
+    if (rrPhotos) { rrPhotos.disconnect(); rrPhotos = null; }
+    rrRest = [];
+  }
+  // A card far off screen gives its photos back; near again, it asks for
+  // them again (they are in the browser's cache). The card keeps its size:
+  // the photo sits in a box of its own.
+  function rrWatchPhotos(root) {
+    if (!rrPhotos) rrPhotos = new IntersectionObserver(entries => {
+      for (const en of entries) {
+        en.target.querySelectorAll('img.listing-photo').forEach(im => {
+          if (en.isIntersecting) { if (im.dataset.rrSrc) { im.setAttribute('src', im.dataset.rrSrc); delete im.dataset.rrSrc; } }
+          else if (!im.dataset.rrSrc && im.complete && im.naturalWidth) { im.dataset.rrSrc = im.getAttribute('src'); im.removeAttribute('src'); }
+        });
+      }
+    }, { root, rootMargin: RR_KEEP + 'px 0px' });
+    rrGrid.querySelectorAll('.card:not([data-rr-w])').forEach(c => { c.dataset.rrW = '1'; rrPhotos.observe(c); });
+  }
+  function rrArmMore(root) {
+    const sentinel = rrGrid.querySelector('.rr-more');
+    if (!sentinel) return;
+    rrMore = new IntersectionObserver(entries => {
+      if (!entries.some(en => en.isIntersecting)) return;
+      const chunk = rrRest.splice(0, RR_PAGE);
+      tr('rr:more ' + chunk.length);
+      sentinel.insertAdjacentHTML('beforebegin', chunk.join(''));
+      if (!rrRest.length) { sentinel.remove(); rrMore.disconnect(); rrMore = null; }
+      rrWatchPhotos(root);
+      paintQualify();              // the new cards' income lines and badges
+    }, { root, rootMargin: '1200px 0px' });
+    rrMore.observe(sentinel);
+  }
   function rrRender() {
     const list = rrList(), boros = rrBoroughs();
     const where = boros.length >= N_REGIONS ? 'New York City' : boros.join(', ').replace(/, ([^,]*)$/, ' and $1') || 'no borough';
@@ -7675,7 +7765,15 @@ function favActive() {
       : `No HPD marketing agent is advertising a re-rental in ${where}${document.querySelector('input[name="beds"]:checked') ? ' in the sizes you picked' : ''}${QUAL ? ' in your income range' : ''} today.`;
     // slot -1 marks this list in the re-rental funnel, apart from the
     // grid's slots 0, 1, 2… (the iPhone app's Re-rentals tab does the same).
-    rrGrid.innerHTML = list.map(f => featuredCardHtml(f, -1)).join('');
+    const cards = list.map(f => featuredCardHtml(f, -1));
+    rrUnwatch();
+    const root = RR_PHONE && 'IntersectionObserver' in window ? rrScroller() : null;
+    if (root && cards.length > RR_PAGE) {
+      rrRest = cards.slice(RR_PAGE);
+      rrGrid.innerHTML = cards.slice(0, RR_PAGE).join('') + '<div class="grid-more rr-more" aria-hidden="true" style="flex-basis:100%;height:1px"></div>';
+      rrArmMore(root);
+    } else rrGrid.innerHTML = cards.join('');
+    if (root) rrWatchPhotos(root);
     rrPaintFilters();
     paintQualify();
     return list;
@@ -7742,7 +7840,7 @@ function favActive() {
     rrShowFilter(k);
   }
   {
-    const close = () => { rrModal.hidden = true; rrGrid.innerHTML = ''; rrOpenFilter = null; rrPanel.hidden = true; };
+    const close = () => { rrModal.hidden = true; rrUnwatch(); rrGrid.innerHTML = ''; rrOpenFilter = null; rrPanel.hidden = true; };
     document.querySelectorAll('.rr-chip').forEach(c => c.addEventListener('click', () => rrOpen(c.dataset.rrSrc)));
     document.getElementById('rr-filters').addEventListener('click', e => {
       const b = e.target.closest('[data-rrf]'); if (!b) return;
@@ -10744,6 +10842,7 @@ function favActive() {
 
   if (window.supabase && window.SUPABASE_URL && window.SUPABASE_ANON_KEY) {
     supaClient = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+    trackEarly.splice(0).forEach(([event, props, path]) => track(event, props, path));
 
     // ---------- referral: invite 1 friend, both get Plus free ----------
     function captureRef() {

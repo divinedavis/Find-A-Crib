@@ -249,3 +249,104 @@ def test_a_trace_with_broken_step_times_is_kept():
     odd = [["x", "tick"], [None, "auth SIGNED_IN"], [None, "adoptHome"]]
     out = er.crashes([timed("v1", odd)], key="k", kept_going=lambda *a: False)
     assert out["adoptHome"]["n"] == 1
+
+
+def test_share_link_shadow_ending_on_its_sheet_opening_is_dropped():
+    # 2026-12-10 digest: a /?rr= tab from the day before, reloaded by Safari at
+    # midnight. The list sheet opens as part of that boot; no tick, nobody back
+    # for ten hours.
+    steps = SHADOW + ["grid:feeds", "grid 12", "grid:later", "sheet-transitionend"]
+    assert not er.crashes([trace("v1", steps)], key="k", kept_going=lambda *a: False)
+    out = er.crashes([trace("v1", steps + ["openDetail"])], key="k", kept_going=lambda *a: False)
+    assert out["openDetail"]["n"] == 1
+
+
+# ---- a trace cut short by the browser going away (2026-12-10) ----
+# The Android page of that digest: booted 12:15:54.862, saved trace ending
+# 3.9 s later on setPins, reported by the visitor's next page at 14:54:38.
+
+def _cut(now=True, tsid="s-dead", booted="2026-12-09T12:15:54.862Z"):
+    boot_ms = int(er._ts(booted).timestamp() * 1000) % er.TRACE_WRAP_MS
+    steps = [[boot_ms + 20, "boot"], [boot_ms + 3100, "tick"], [boot_ms + 3800, "applyFilters "],
+             [boot_ms + 3890, "af:collected 47165 all"], [(boot_ms + 3900) % er.TRACE_WRAP_MS, "setPins 47165"]]
+    props = {"booted": booted, "ua": "Android", "steps": steps, "sid": "s-reporter", "last": "setPins 47165"}
+    if tsid:
+        props["tsid"] = tsid
+    if now:
+        props.update(rboot="2026-12-09T14:54:34.300Z", now="2026-12-09T14:54:38.300Z")
+    return {"event": "crash_trace", "visitor_id": "v-android", "created_at": "2026-12-09T14:54:38.401+00:00", "props": props}
+
+
+def _asked(monkey):
+    """Run page_went_on with the network replaced; returns (answer, the query it sent)."""
+    import io, json, urllib.parse
+    seen = {}
+
+    def fake(req, timeout=0):
+        seen.update(urllib.parse.parse_qs(urllib.parse.urlsplit(req.full_url).query))
+        return io.BytesIO(json.dumps(monkey["rows"]).encode())
+    real = er.urllib.request.urlopen
+    er.urllib.request.urlopen = fake
+    try:
+        return er.page_went_on("k", monkey["row"]), seen
+    finally:
+        er.urllib.request.urlopen = real
+
+
+def test_trace_end_is_the_boot_plus_the_last_steps_offset():
+    row = _cut()
+    end = er._trace_end(row["props"], row["props"]["steps"], er._ts(row["props"]["rboot"]))
+    assert end.isoformat().startswith("2026-12-09T12:15:58.762"), end
+    # A page that lived for hours: of the moments 2.8 h apart, the last before the report.
+    late = er._trace_end(row["props"], row["props"]["steps"], er._ts("2026-12-09T20:00:00Z"))
+    assert late.isoformat().startswith("2026-12-09T17:49:18.762"), late
+    assert er._trace_end(row["props"], row["props"]["steps"], er._ts("2026-12-09T12:15:55Z")) is None
+
+
+def test_the_dead_pages_own_later_event_means_the_trace_was_cut_short():
+    got, q = _asked({"row": _cut(), "rows": [{"id": 1}]})
+    assert got is True
+    assert q["visitor_id"] == ["eq.v-android"] and q["props->>sid"] == ["eq.s-dead"] and q["limit"] == ["1"]
+    lo, hi = q["and"][0].strip("()").split(",")
+    # From 2.5 s after the last step to the reporting page's boot, moved onto
+    # the server's clock (it reads 0.101 s ahead of the phone's here).
+    assert lo.startswith("created_at.gt.2026-12-09T12:16:01.363") and hi.startswith("created_at.lt.2026-12-09T14:54:34.401"), (lo, hi)
+    assert _asked({"row": _cut(), "rows": []})[0] is False
+
+
+def test_an_older_trace_is_matched_to_any_sitting_but_the_reporting_one():
+    got, q = _asked({"row": _cut(now=False, tsid=None), "rows": [{"id": 1}]})
+    assert got is True and q["props->>sid"] == ["neq.s-reporter"]
+    lo, hi = q["and"][0].strip("()").split(",")
+    assert lo.startswith("created_at.gt.2026-12-09T12:16:01.262") and hi.startswith("created_at.lt.2026-12-09T14:54:34.401"), (lo, hi)
+
+
+def test_what_cannot_be_told_keeps_the_trace():
+    row = _cut()
+    assert er.page_went_on(None, row) is None                       # no key: offline
+    row["props"]["now"] = "2026-12-09T09:00:00Z"                     # a clock five hours out
+    assert er.page_went_on("k", row) is None
+    nosid = _cut(now=False, tsid=None); nosid["props"].pop("sid")
+    assert er.page_went_on("k", nosid) is None
+    # The page was reloaded within the gap: nothing to look for, so no network and it counts.
+    quick = _cut(); quick["props"]["rboot"] = "2026-12-09T12:16:00.000Z"; quick["props"]["now"] = "2026-12-09T12:16:04.000Z"
+    quick["created_at"] = "2026-12-09T12:16:04.101+00:00"
+    assert er.page_went_on("k", quick) is False
+
+
+def test_crashes_drops_a_cut_short_trace_and_counts_the_rest():
+    row = _cut()
+    assert not er.crashes([row], key="k", kept_going=lambda *a: False, cut_short=lambda key, r: True)
+    out = er.crashes([row], key="k", kept_going=lambda *a: False, cut_short=lambda key, r: False)
+    assert out["setPins 47165"]["n"] == 1
+    assert er.crashes([row], key="k", kept_going=lambda *a: False, cut_short=lambda key, r: None)["setPins 47165"]["n"] == 1
+    # Standing in for one lookup turns the other off too: the tests stay offline.
+    def boom(*a, **k):
+        raise AssertionError("network in a unit test")
+    real = er.urllib.request.urlopen
+    er.urllib.request.urlopen = boom
+    try:
+        assert er.crashes([row], key="k", kept_going=lambda *a: False)["setPins 47165"]["n"] == 1
+    finally:
+        er.urllib.request.urlopen = real
+

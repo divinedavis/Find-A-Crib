@@ -169,6 +169,7 @@ JOURNEY_EVENTS = {
     'qualify':              ['qualify_open', 'qualify_set', 'qualify_clear'],
     'rerentals_chip':       ['rerentals_open', 'signin_wall'],
     'rerental_share_link':  ['rerental_share_open', 'rerentals_open'],
+    'rerentals_pages':      ['rerentals_open'],
     # home_set / home_open / home_clear are pre-2026-09-06 history: the
     # my-apartment pin was retired from the UI that day (no sheet button, no
     # profile row, no pill) and the code left dormant. Nothing to cover.
@@ -2638,6 +2639,59 @@ class Runner:
         if aasa is not None and aasa.status == 200:
             self.ok('json' in (aasa.headers.get('content-type') or ''), 'the association file must be served as JSON', j)
 
+    def j_rerentals_pages(self, page, j, device):
+        """The re-rentals list on a phone comes a page at a time and lets go of
+        photos it has scrolled far past (2026-12-10). It used to mount all 147
+        cards at once and keep every photo: 416 MB with the list open and
+        723 MB after a scroll to the end, measured in WebKit, and an iPhone
+        that had worked down the list was reloaded by Safari on 12/9. Desktop
+        and iPad keep the whole list."""
+        self.boot(page)
+        if not self.wait_until(page, "[...document.querySelectorAll('.rr-chip')].some(c => !c.hidden)", timeout=15000):
+            j.notes.append('no featured.json today: chip stays hidden')
+            return
+        page.evaluate("[...document.querySelectorAll('.rr-chip')].find(c => getComputedStyle(c).display !== 'none').click()"); time.sleep(0.5)
+        STATE = """(() => { const g = document.getElementById('rr-grid'), cards = [...g.querySelectorAll('.card')];
+          const total = +(document.getElementById('rr-sub').textContent.match(/^(\\d+) available/) || [0, 0])[1];
+          return { total, n: cards.length, more: !!g.querySelector('.rr-more'), released: g.querySelectorAll('img[data-rr-src]').length,
+                   bare: g.querySelectorAll('img.listing-photo:not([src]):not([data-rr-src])').length,
+                   firstHasPhoto: !!(cards[0] && cards[0].querySelector('img.listing-photo[src]')),
+                   firstReleased: !!(cards[0] && cards[0].querySelector('img[data-rr-src]')) }; })()"""
+        st = page.evaluate(STATE)
+        if st['total'] <= 30:
+            j.notes.append(f'only {st["total"]} re-rentals today: nothing to page')
+            return
+        if device != 'phone':
+            self.ok(st['n'] == st['total'] and not st['more'], f'off the phone the whole list is there at once: {st}', j)
+            self.ok(st['released'] == 0, f'and no photo is taken away: {st}', j)
+            j.notes.append(f'{st["n"]} cards at once')
+            return
+        self.ok(st['n'] == 30 and st['more'], f'a phone opens the list with its first 30 cards: {st}', j)
+        # A thumb's worth at a time, to the end of the list.
+        SCROLL = """(() => { const s = document.getElementById('rr-grid').closest('.auth-card'); s.scrollTop += 1400;
+          return s.scrollTop + s.clientHeight >= s.scrollHeight - 4; })()"""
+        seen, at_end = {30}, False
+        for _ in range(140):
+            at_end = page.evaluate(SCROLL); time.sleep(0.12)
+            seen.add(page.evaluate("document.querySelectorAll('#rr-grid .card').length"))
+            if at_end and not page.evaluate("!!document.querySelector('#rr-grid .rr-more')"):
+                break
+        time.sleep(0.6)
+        end = page.evaluate(STATE)
+        self.ok(end['n'] == end['total'] and not end['more'], f'scrolling to the end brings every re-rental: {end}', j)
+        self.ok(all(b - a <= 30 for a, b in zip(sorted(seen), sorted(seen)[1:])), f'they arrive at most 30 at a time: {sorted(seen)}', j)
+        self.ok(end['released'] > 0 and end['firstReleased'], f'photos far above the screen are given back: {end}', j)
+        self.ok(end['bare'] == 0, f'a photo with no address is one that was given back, never a lost one: {end}', j)
+        links = page.evaluate("[...document.querySelectorAll('#rr-grid .feat-card')].filter(x => x.querySelector('a[data-action=\"featured\"]')).length")
+        self.ok(links == end['n'], f'every card that arrived links to its agent: {links} of {end["n"]}', j)
+        page.evaluate("document.getElementById('rr-grid').closest('.auth-card').scrollTop = 0")
+        back = self.wait_until(page, "(() => { const c = document.querySelector('#rr-grid .card'); return !!c && !c.querySelector('img[data-rr-src]'); })()", timeout=8000)
+        top = page.evaluate(STATE)
+        self.ok(back and (top['firstHasPhoto'] or not st['firstHasPhoto']), f'back at the top, the first card has its photo again: {top}', j)
+        page.keyboard.press('Escape'); time.sleep(0.2)
+        self.ok(page.evaluate("document.getElementById('rerentals-modal').hidden && !document.querySelector('#rr-grid .card')"), 'Escape closes and empties the list', j)
+        j.notes.append(f'{end["total"]} re-rentals in pages of 30 · {end["released"]} photos given back at the end')
+
     def j_rerentals_chip(self, page, j, device):
         """Re-rentals chip (owner, 2026-11-03): second chip after Get Alerts on
         Lotteries, phones and desktop; opens every re-rental in the picked
@@ -2663,7 +2717,11 @@ class Runner:
             sub:document.getElementById('rr-sub').textContent, left:c.left, right:c.right, W:innerWidth,
             wide:document.documentElement.scrollWidth > innerWidth}})()""")
         self.ok(st['open'], 'the chip opens the re-rentals list', j)
-        self.ok(st['n'] == n_chip, f'the list shows as many re-rentals as the chip counts: {st["n"]} vs {label!r}', j)
+        # A phone gets the list 30 cards at a time (2026-12-10; rerentals_pages
+        # scrolls it to the end). The line above the list still gives the count.
+        first = min(n_chip, 30) if device == 'phone' else n_chip
+        self.ok(st['n'] == first, f'the list opens with {first} of the {n_chip} re-rentals the chip counts: {st["n"]} vs {label!r}', j)
+        self.ok(st['sub'].startswith(f'{n_chip} available'), f'the line above the list gives the full count: {st["sub"]!r}', j)
         self.ok(st['links'] == st['n'], f'every card links to the agent: {st["links"]} of {st["n"]}', j)
         self.ok(st['left'] >= 0 and st['right'] <= st['W'] and not st['wide'], f'the list fits the screen: {st}', j)
         # Borough / Beds / Household income need an account (owner, 2026-11-09):
@@ -3001,7 +3059,7 @@ class Runner:
     JOURNEYS = ['land', 'search_address', 'search_area', 'alert_ask', 'search_zip_and_miss', 'search_intents', 'ads_later_on_phones', 'pin_and_list',
                 'filters_and_save', 'deep_links_and_view', 'city_pages', 'city_records', 'no_signed_out_flash', 'no_chip_row_flash', 'memory', 'alerts_page', 'casa_page', 'signin_modal', 'app_chip', 'app_qr_menu', 'boot_is_usable', 'city_chip', 'crash_trace_throttled', 'rerental_deal',
                 'ad_tiles', 'list_follows_zoom', 'plus_no_ads', 'building_page_link', 'remove_ads_chip', 'overlays_clear_ad', 'portal_button', 'outbound_links', 'status_chips', 'referral_gate',
-                'retired_pages', 'platform', 'web_push', 'legal_pages', 'comments_gate', 'nearby_places', 'landlords_gate', 'consent_mode', 'account_delete', 'plus_billing', 'plus_gates', 'resume_search', 'ai_features', 'qualify', 'rerentals_chip', 'rerental_share_link', 'tools', 'renter_tools']
+                'retired_pages', 'platform', 'web_push', 'legal_pages', 'comments_gate', 'nearby_places', 'landlords_gate', 'consent_mode', 'account_delete', 'plus_billing', 'plus_gates', 'resume_search', 'ai_features', 'qualify', 'rerentals_chip', 'rerentals_pages', 'rerental_share_link', 'tools', 'renter_tools']
 
     # ---- run --------------------------------------------------------------
     def run(self):

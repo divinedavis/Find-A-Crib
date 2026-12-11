@@ -304,15 +304,26 @@ _RESIZE_STEP = re.compile(r"(vv-resize|win-resize|map-resize) ")
 _BOOT_FEED_STEP = re.compile(r"grid:feeds$|grid \d+$|grid:build \d+$|grid:done$|grid:same$|grid:later$|sheet-transitionend$")
 
 
+# ...and what the page does by itself when that resize lands (2026-12-11
+# digest, "map-resize 690"): the header is measured again, the map is given
+# its new height, and the map reports the move and redraws its pins. An
+# iPhone Chrome copy of the page did all of that inside 0.2 s of booting and
+# was gone, with no visit row, while the visitor's real page went on showing
+# ads for another hour. None of these steps is something a visitor starts.
+_RESIZE_ECHO_STEP = re.compile(r"hdr \d+$|moveend$|zoomend$|pins \d+$|pins:done \d+$")
+
+
 def _shadow_tail(labels):
     """The trace ends on the signed-in shadow shape: SHADOW_LAST, or adoptHome
-    followed by nothing but viewport resizes and the boot feeds' list redraw."""
+    followed by nothing but viewport resizes, the page's own answer to them,
+    and the boot feeds' list redraw."""
     if labels and labels[-1] in SHADOW_LAST:
         return True
     if "adoptHome" not in labels:
         return False
     after = labels[len(labels) - labels[::-1].index("adoptHome"):]
-    return bool(after) and all(_RESIZE_STEP.match(x) or _BOOT_FEED_STEP.match(x) for x in after)
+    return bool(after) and all(_RESIZE_STEP.match(x) or _BOOT_FEED_STEP.match(x) or _RESIZE_ECHO_STEP.match(x)
+                               for x in after)
 SHADOW_LOOP = 3
 SHADOW_LOOKUPS = 40       # REST calls per run, at most
 INTERACTION_EVENTS = ("building_view", "section_view", "outbound", "status_open",
@@ -360,16 +371,28 @@ TRACE_WRAP_MS = 10_000_000     # steps carry Date.now() % 1e7
 
 def _trace_end(p, steps, until):
     """When the trace's last step happened, by the visitor's clock, or None.
-    Steps wrap every 2.8 hours; of the moments the last step could be, this is
-    the latest one before `until` (the reporting page's boot), so a page that
-    lived for hours is never credited with events from before its real end."""
+    A trace that still holds its boot step is the page's whole life, so its
+    end is the boot plus the gaps between its steps. A longer one has lost its
+    start, and steps wrap every 2.8 hours; of the moments its last step could
+    be, this is the latest one before `until` (the reporting page's boot), so
+    a page that lived for hours is never credited with events from before its
+    real end."""
     booted = _ts(p.get("booted"))
     try:
-        last = int(steps[-1][0])
+        times = [int(s[0]) for s in steps]
+        last = times[-1]
     except (TypeError, ValueError, IndexError):
         return None
     if not booted or not until or until <= booted:
         return None
+    first = steps[0][1] if isinstance(steps[0], list) and len(steps[0]) > 1 else ""
+    if isinstance(first, str) and first.startswith("boot"):
+        # 2026-12-11: a 0.2 s shadow reported 15 hours later was placed at the
+        # last possible wrap, 14 hours after it really ended.
+        boot_ms = int(booted.timestamp() * 1000)
+        lived = (times[0] - boot_ms) % TRACE_WRAP_MS + sum((b - a) % TRACE_WRAP_MS for a, b in zip(times, times[1:]))
+        end = booted + datetime.timedelta(milliseconds=lived)
+        return end if end < until else None
     boot_ms = int(booted.timestamp() * 1000)
     end = booted + datetime.timedelta(milliseconds=(last - boot_ms) % TRACE_WRAP_MS)
     wrap = datetime.timedelta(milliseconds=TRACE_WRAP_MS)

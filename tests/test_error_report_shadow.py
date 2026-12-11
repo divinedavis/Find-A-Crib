@@ -297,8 +297,12 @@ def test_trace_end_is_the_boot_plus_the_last_steps_offset():
     row = _cut()
     end = er._trace_end(row["props"], row["props"]["steps"], er._ts(row["props"]["rboot"]))
     assert end.isoformat().startswith("2026-12-09T12:15:58.762"), end
-    # A page that lived for hours: of the moments 2.8 h apart, the last before the report.
+    # It still holds its boot step, so however late the report comes, the end does not move.
     late = er._trace_end(row["props"], row["props"]["steps"], er._ts("2026-12-09T20:00:00Z"))
+    assert late.isoformat().startswith("2026-12-09T12:15:58.762"), late
+    # A trace that lost its start (a long visit): of the moments 2.8 h apart, the last before the report.
+    tail = row["props"]["steps"][1:]
+    late = er._trace_end(row["props"], tail, er._ts("2026-12-09T20:00:00Z"))
     assert late.isoformat().startswith("2026-12-09T17:49:18.762"), late
     assert er._trace_end(row["props"], row["props"]["steps"], er._ts("2026-12-09T12:15:55Z")) is None
 
@@ -350,3 +354,15 @@ def test_crashes_drops_a_cut_short_trace_and_counts_the_rest():
     finally:
         er.urllib.request.urlopen = real
 
+
+
+def test_shadow_page_ending_on_its_own_answer_to_a_resize_is_dropped():
+    # 2026-12-11 digest ("map-resize 690"): iPhone Chrome, 0.2 s, no tick, no
+    # visit row, the visitor's real page showing ads for an hour afterwards.
+    steps = SHADOW + ["vv-resize 606 la0 ad0 img14 v0", "hdr 236", "moveend", "pins 12", "pins:done 33",
+                      "grid 12", "grid:same", "map-resize 690"]
+    assert not er.crashes([trace("v1", steps)], key="k", kept_going=lambda *a: False)
+    rows = [trace("v1", steps, booted=f"2026-09-28T13:4{i}:51.410Z") for i in range(3)]
+    assert er.crashes(rows, key="k", kept_going=lambda *a: False)["map-resize 690"]["n"] == 3
+    out = er.crashes([trace("v1", steps + ["openDetail"])], key="k", kept_going=lambda *a: False)
+    assert out["openDetail"]["n"] == 1

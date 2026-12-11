@@ -7,5 +7,9 @@
 # Purchase key id/issuer/path — that key reads transactions and nothing else).
 SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-CRON_TZ=America/New_York
-50 7 * * * facsubs cd /root/Find-A-Crib && fac-run subs -- sh -c '"$FAC_PY" pipeline/apple_subs_check.py' >> /var/log/rentmap-applesubs.log 2>&1
+# This box's cron keeps UTC and does not read CRON_TZ (found 2026-12-11: the
+# "8 AM" digest had been going out at 3 AM New York). A line below that must
+# fire at a New York hour is scheduled at both UTC hours that can be that
+# hour and starts with fac-ny, which lets through the one that is. See
+# deploy/fac-ny.
+50 11,12 * * * facsubs cd /root/Find-A-Crib && fac-ny 7 -- fac-run subs -- sh -c '"$FAC_PY" pipeline/apple_subs_check.py' >> /var/log/rentmap-applesubs.log 2>&1

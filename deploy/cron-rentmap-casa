@@ -7,5 +7,6 @@
 # so most runs find nothing and exit in a second; one Socrata query per watch.
 SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-CRON_TZ=America/New_York
+# No CRON_TZ here: this box's cron keeps UTC and does not read it (2026-12-11).
+# Nothing below depends on the hour. A job that does uses deploy/fac-ny.
 7,37 * * * * scraper fac-run supabase,smtp,apns,webpush -- /root/Find-A-Crib/pipeline/casa_alerts.sh >> /var/log/rentmap-casa.log 2>&1

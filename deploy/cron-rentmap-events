@@ -6,5 +6,9 @@
 # NYC_API_KEY lives in growth.env (this file is mirrored into a PUBLIC repo).
 SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-CRON_TZ=America/New_York
-15 6,18 * * * scraper cd /root/Find-A-Crib && fac-run nyc -- python3 pipeline/build_events.py --out /var/www/rent-map/events.json >> /var/log/rentmap-events.log 2>&1
+# This box's cron keeps UTC and does not read CRON_TZ (found 2026-12-11: the
+# "8 AM" digest had been going out at 3 AM New York). A line below that must
+# fire at a New York hour is scheduled at both UTC hours that can be that
+# hour and starts with fac-ny, which lets through the one that is. See
+# deploy/fac-ny.
+15 10,11,22,23 * * * scraper cd /root/Find-A-Crib && fac-ny 6,18 -- fac-run nyc -- python3 pipeline/build_events.py --out /var/www/rent-map/events.json >> /var/log/rentmap-events.log 2>&1

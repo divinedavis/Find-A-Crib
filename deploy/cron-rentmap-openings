@@ -6,5 +6,6 @@
 # that fails keeps its openings from the last good file.
 SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-CRON_TZ=America/New_York
+# No CRON_TZ here: this box's cron keeps UTC and does not read it (2026-12-11).
+# Nothing below depends on the hour. A job that does uses deploy/fac-ny.
 25 */3 * * * scraper cd /root/Find-A-Crib && fac-run none -- python3 pipeline/build_openings.py --out /var/www/rent-map/openings.json >> /var/log/rentmap-openings.log 2>&1

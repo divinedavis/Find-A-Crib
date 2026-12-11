@@ -6,8 +6,12 @@
 # third-party PDFs, the riskiest input on the box.
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 SHELL=/bin/bash
-CRON_TZ=America/New_York
-40 7 * * * scraper cd /root/Find-A-Crib && fac-run anthropic,supabase -- /opt/findacrib/venv/bin/python pipeline/flyer_reader.py --docroot /var/www/rent-map --limit 40 >> /var/log/rentmap-flyers.log 2>&1
+# This box's cron keeps UTC and does not read CRON_TZ (found 2026-12-11: the
+# "8 AM" digest had been going out at 3 AM New York). A line below that must
+# fire at a New York hour is scheduled at both UTC hours that can be that
+# hour and starts with fac-ny, which lets through the one that is. See
+# deploy/fac-ny.
+40 11,12 * * * scraper cd /root/Find-A-Crib && fac-ny 7 -- fac-run anthropic,supabase -- /opt/findacrib/venv/bin/python pipeline/flyer_reader.py --docroot /var/www/rent-map --limit 40 >> /var/log/rentmap-flyers.log 2>&1
 
 # INTRADAY (owner, 2026-12-01: a Reside re-rental's page had "no details like
 # the others"): re-rentals reach the list every 2 hours now (rerental_daily.sh
@@ -15,4 +19,4 @@ CRON_TZ=America/New_York
 # tomorrow's 07:40 read. Forty minutes after each sweep, read whatever is new
 # (the 30-day cache means an unchanged list reads nothing and costs nothing).
 # Same keys, same ledger cap; the browser lock keeps it off the sweeps' Chrome.
-40 9-21/2 * * * scraper cd /root/Find-A-Crib && flock -w 1200 /run/lock/fac-browser.lock fac-run anthropic,supabase -- /opt/findacrib/venv/bin/python pipeline/flyer_reader.py --docroot /var/www/rent-map --limit 15 >> /var/log/rentmap-flyers.log 2>&1
+40 * * * * scraper cd /root/Find-A-Crib && fac-ny 9,11,13,15,17,19,21 -- flock -w 1200 /run/lock/fac-browser.lock fac-run anthropic,supabase -- /opt/findacrib/venv/bin/python pipeline/flyer_reader.py --docroot /var/www/rent-map --limit 15 >> /var/log/rentmap-flyers.log 2>&1

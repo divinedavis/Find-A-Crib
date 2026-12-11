@@ -1,0 +1,31 @@
+#!/bin/bash
+# fac-ny — run a cron job only when New York's clock reads one of the hours given.
+# Installed as /usr/local/bin/fac-ny by deploy/install_jobs.sh.
+#
+#   fac-ny 8 -- <command> [args...]          # at 8-something in New York
+#   fac-ny 9,11,13 -- <command> [args...]
+#
+# Why it exists (2026-12-11). The cron files said CRON_TZ=America/New_York and
+# then "0 8 * * *" for the daily alert digest. This box runs Debian's cron,
+# which keeps UTC and does not read CRON_TZ, so from the move to this droplet
+# on October 7 the "8 AM" digest, its push, the nudge, the weekly email and the
+# saved-search email all went out at 08:00 UTC: 4 AM in New York, then 3 AM
+# once the clocks went back. About 7,400 alert emails went at those hours
+# before the owner's own 3:10 AM error digest gave it away.
+#
+# So cron stays on UTC and says so. A line that must fire at a New York hour is
+# scheduled at both UTC hours that can be that hour (New York is UTC-4 in
+# summer and UTC-5 in winter) and starts with fac-ny, which lets through only
+# the one that is. The minute is cron's; cron's day fields are UTC days.
+set -euo pipefail
+usage() { echo "usage: fac-ny <hour>[,<hour>...] -- <cmd> [args]" >&2; exit 64; }
+[ $# -ge 3 ] && [ "$2" = "--" ] || usage
+hours=$1; shift 2
+case "$hours" in ''|*[!0-9,]*) usage ;; esac
+# FAC_NY_HOUR: the tests' stand-in for the clock.
+now=${FAC_NY_HOUR:-$(TZ=America/New_York date +%H)}
+for h in ${hours//,/ }; do
+  [ "$((10#$h))" -le 23 ] || usage
+  if [ "$((10#$h))" -eq "$((10#$now))" ]; then exec "$@"; fi
+done
+exit 0

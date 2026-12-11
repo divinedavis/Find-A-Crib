@@ -6,14 +6,18 @@
 # rerental_daily.sh appends it.
 SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-CRON_TZ=America/New_York
+# This box's cron keeps UTC and does not read CRON_TZ (found 2026-12-11: the
+# "8 AM" digest had been going out at 3 AM New York). A line below that must
+# fire at a New York hour is scheduled at both UTC hours that can be that
+# hour and starts with fac-ny, which lets through the one that is. See
+# deploy/fac-ny.
 
 # DAILY (06:45 ET): the full pass — render every board, update the public
 # /marketing-agents/ data, rebuild the featured tiles, and mail the digest.
 # 06:45 sits after the 05:00 growth run and the 06:00 report so the three
 # never collide on the git checkout or in the inbox.
 # Browser jobs take turns (fac-browser.lock, 2026-09-30 OOM).
-45 6 * * * scraper flock -w 3000 /run/lock/fac-browser.lock fac-run typesafe,supabase,anthropic -- /root/Find-A-Crib/pipeline/rerental_daily.sh >> /var/log/rentmap-rerentals.log 2>&1
+45 10,11 * * * scraper fac-ny 6 -- flock -w 3000 /run/lock/fac-browser.lock fac-run typesafe,supabase,anthropic -- /root/Find-A-Crib/pipeline/rerental_daily.sh >> /var/log/rentmap-rerentals.log 2>&1
 
 # INTRADAY (09:00–21:00 ET, every 2 hours): digest pass only — one render per
 # board, no featured/photo pass (RERENTAL_FEATURED=0). What it finds new goes
@@ -21,4 +25,4 @@ CRON_TZ=America/New_York
 # owner gets a digest only when there IS something new (--only-if-new).
 # Seven extra renders a day per board is the politeness ceiling here: these
 # are small offices' websites, not portals.
-0 9-21/2 * * * scraper RERENTAL_FEATURED=0 flock -w 3000 /run/lock/fac-browser.lock fac-run typesafe,supabase,anthropic -- /root/Find-A-Crib/pipeline/rerental_daily.sh --only-if-new >> /var/log/rentmap-rerentals.log 2>&1
+0 * * * * scraper RERENTAL_FEATURED=0 fac-ny 9,11,13,15,17,19,21 -- flock -w 3000 /run/lock/fac-browser.lock fac-run typesafe,supabase,anthropic -- /root/Find-A-Crib/pipeline/rerental_daily.sh --only-if-new >> /var/log/rentmap-rerentals.log 2>&1

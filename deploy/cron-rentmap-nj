@@ -5,5 +5,9 @@
 # a failed fetch or an empty list never overwrites the last good file.
 SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-CRON_TZ=America/New_York
-40 6 * * * scraper cd /root/Find-A-Crib && fac-run none -- python3 pipeline/scrape_nj_lotteries.py --out /var/www/rent-map/nj_lotteries.json >> /var/log/rentmap-nj.log 2>&1
+# This box's cron keeps UTC and does not read CRON_TZ (found 2026-12-11: the
+# "8 AM" digest had been going out at 3 AM New York). A line below that must
+# fire at a New York hour is scheduled at both UTC hours that can be that
+# hour and starts with fac-ny, which lets through the one that is. See
+# deploy/fac-ny.
+40 10,11 * * * scraper cd /root/Find-A-Crib && fac-ny 6 -- fac-run none -- python3 pipeline/scrape_nj_lotteries.py --out /var/www/rent-map/nj_lotteries.json >> /var/log/rentmap-nj.log 2>&1

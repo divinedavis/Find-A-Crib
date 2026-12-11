@@ -13,7 +13,7 @@ echo "==> unit tests"
 "${PY:-$HOME/.venvs/dhcr-map/bin/python}" tests/run_unit.py 2>/dev/null
 STAGE=/root/fac-jobs-stage
 ssh "$HOST" "rm -rf $STAGE && install -d -m 0700 $STAGE"
-scp -q deploy/install_jobs.sh deploy/fac-run deploy/sudoers-fac-jobs deploy/logrotate-rentmap \
+scp -q deploy/install_jobs.sh deploy/fac-run deploy/fac-ny deploy/sudoers-fac-jobs deploy/logrotate-rentmap \
        deploy/cron-rentmap-* scripts/refresh_geoip.sh "$HOST:$STAGE/"
 ssh "$HOST" "set -e
   if [ \"\$(stat -c %U /root/Find-A-Crib)\" = scraper ]; then

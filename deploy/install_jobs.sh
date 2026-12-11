@@ -117,6 +117,7 @@ mkenv errors    facops  SUPABASE_URL SUPABASE_SERVICE_KEY SUPABASE_SERVICE_ROLE_
 # ---------------------------------------------------------------- tools
 say "fac-run, geoip, sudoers, logrotate"
 install -o root -g root -m 0755 "$HERE/fac-run" /usr/local/bin/fac-run
+install -o root -g root -m 0755 "$HERE/fac-ny" /usr/local/bin/fac-ny
 install -o root -g root -m 0755 "$HERE/refresh_geoip.sh" /usr/local/sbin/fac-refresh-geoip
 install -o root -g root -m 0440 "$HERE/sudoers-fac-jobs" /etc/sudoers.d/fac-jobs.new
 visudo -cf /etc/sudoers.d/fac-jobs.new >/dev/null && mv -f /etc/sudoers.d/fac-jobs.new /etc/sudoers.d/fac-jobs

@@ -8,7 +8,8 @@
 # /root/findacrib-api/appstore.json links to.
 SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-CRON_TZ=America/New_York
+# No CRON_TZ here: this box's cron keeps UTC and does not read it (2026-12-11).
+# Nothing below depends on the hour. A job that does uses deploy/fac-ny.
 # Hourly since 2026-10-24: 1.3.5 (build 156) went live between the 17:20 and
 # 21:20 runs, and for those hours the dashboard labelled real App Store users
 # "TestFlight 156", because a build above the newest one in released_builds

@@ -20,7 +20,11 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 # 05:00 America/New_York — measure, judge, prune, scout, draft outreach. Deliberately
 # an hour before the 6am review agent, so the agent always reads fresh numbers.
-CRON_TZ=America/New_York
+# This box's cron keeps UTC and does not read CRON_TZ (found 2026-12-11: the
+# "8 AM" digest had been going out at 3 AM New York). A line below that must
+# fire at a New York hour is scheduled at both UTC hours that can be that
+# hour and starts with fac-ny, which lets through the one that is. See
+# deploy/fac-ny.
 #PAUSED-20261107 0 5 * * * scraper fac-run supabase,smtp,gsc -- /root/Find-A-Crib/pipeline/growth_run.sh daily >> /var/log/rentmap-growth.log 2>&1
 
 # The internal growth report email (Fridays 06:00, `growth_run.sh report`) was

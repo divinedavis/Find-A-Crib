@@ -5,5 +5,6 @@
 # Every 3 hours: only the rows the city changed since. No secrets needed.
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 SHELL=/bin/bash
-CRON_TZ=America/New_York
+# No CRON_TZ here: this box's cron keeps UTC and does not read it (2026-12-11).
+# Nothing below depends on the hour. A job that does uses deploy/fac-ny.
 15 */3 * * * scraper cd /root/Find-A-Crib && flock -n /run/lock/fac-records.lock fac-run none -- /opt/findacrib/venv/bin/python pipeline/records_mirror.py --db /var/lib/findacrib-records/records.sqlite --buildings /var/www/rent-map/buildings.min.json.gz --minutes 150 >> /var/log/rentmap-records.log 2>&1

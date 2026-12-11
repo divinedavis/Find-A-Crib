@@ -19917,9 +19917,6 @@
         }
       }
     },
-    "NYC (%lld)" : {
-      "shouldTranslate" : false
-    },
     "NYC HPD's own Open/Close flag. HPD never closes a violation on its own — only the owner certifying the repair, or an inspector verifying it, does. So a violation nobody has touched in years is still \"open\" on the record; those rows say so." : {
       "localizations" : {
         "es" : {
@@ -25012,34 +25009,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "再出租房源"
-          }
-        }
-      }
-    },
-    "Re-rentals (%lld)" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Re-alquileres (%lld)"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "재임대(%lld)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "再出租（%lld）"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "再出租（%lld）"
           }
         }
       }

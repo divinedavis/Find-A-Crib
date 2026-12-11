@@ -167,8 +167,8 @@ struct SEUnderlineTabs<T: Hashable>: View {
                     Text(opt.1).font(.se(16, on ? .bold : .semibold))
                         .foregroundStyle(on ? Color.white : SE.ink2)
                         .lineLimit(1).minimumScaleFactor(0.7)
-                        // Room at the ends: "Re-rentals (146)" in bold ran
-                        // edge to edge, which shows on a coloured pill.
+                        // Room at the ends: a long label in bold ran edge to
+                        // edge, which shows on a coloured pill.
                         .padding(.horizontal, 6)
                         .frame(maxWidth: .infinity).frame(height: 34)
                         .background {

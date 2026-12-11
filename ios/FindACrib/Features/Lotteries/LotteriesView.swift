@@ -348,11 +348,12 @@ struct LotteriesView: View {
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.bottom, 12)
                     }
                     VStack(alignment: .leading, spacing: 10) {
-                        // Three panes: "Lotteries (n)" no longer fits beside the other
-                        // two on a 375 pt phone, and the header already says Lotteries.
-                        // "HC" = Housing Connect (owner, 2026-12-06; was "NYC").
-                        SEUnderlineTabs(options: [(Pane.lotteries, String(localized: "HC (\(lotteries.count))")), (.rerentals, String(localized: "Re-rentals (\(rerentals.count))")),
-                                                  (.vouchers, String(localized: "Vouchers (\(vouchers.count))"))], selection: $pane)
+                        // "HC" = Housing Connect (owner, 2026-12-06; was "NYC"); the
+                        // header already says Lotteries. The names stand alone (owner,
+                        // 2026-12-11: "Remove the number beside the section headers"):
+                        // each pane's own first line says how many it holds.
+                        SEUnderlineTabs(options: [(Pane.lotteries, String(localized: "HC")), (.rerentals, String(localized: "Re-rentals")),
+                                                  (.vouchers, String(localized: "Vouchers"))], selection: $pane)
                             .padding(.bottom, 10)
                     }
                     .padding(.horizontal, 16).padding(.top, 8).background(SE.canvas)

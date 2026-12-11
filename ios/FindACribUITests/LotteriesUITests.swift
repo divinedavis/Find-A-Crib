@@ -408,8 +408,12 @@ extension FindACribUITests {
         app.terminate()
         app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--tab", "lotteries", "--vouchers-demo"]
         app.launch()
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'HC ('")).firstMatch.waitForExistence(timeout: 30), "the first pane reads HC")
-        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'NYC ('")).firstMatch.exists)
+        let panes = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'mode-'"))
+        XCTAssertTrue(panes.firstMatch.waitForExistence(timeout: 30))
+        // The names stand alone, no count beside them (owner, 2026-12-11:
+        // "Remove the number beside the section headers").
+        XCTAssertEqual(panes.allElementsBoundByIndex.map(\.label), ["HC", "Re-rentals", "Vouchers"], "the first pane reads HC, and no pane carries a number")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'NYC'")).firstMatch.exists)
         let vTab = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Vouchers'")).firstMatch
         vTab.tap()
         let count = app.staticTexts["vouchers-count"]

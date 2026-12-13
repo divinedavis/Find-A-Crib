@@ -4,5 +4,11 @@
 # (2026-10-07; was root) — /root/dhcr-build and the docroot are scraper-owned.
 SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-10 4 1 * * scraper fac-run none -- /root/dhcr-build/refresh_seo.sh >> /var/log/rentmap-seo.log 2>&1
+# Runs the CHECKOUT's script since 2026-12-13, through bash (the file is not
+# marked executable in git). /root/dhcr-build/refresh_seo.sh was a copy from
+# 2026-08-27 that nothing updated: run from there it hands over no code and
+# knows none of the steps added since, including the one that removes the
+# pages of buildings that left DHCR's list. The checkout is pulled every
+# night by refresh_hpd.sh, and the script still builds in /root/dhcr-build.
+10 4 1 * * scraper fac-run none -- bash /root/Find-A-Crib/scripts/refresh_seo.sh >> /var/log/rentmap-seo.log 2>&1
 # Paused 2026-10-12, resumed 2026-10-29 with the growth engine.

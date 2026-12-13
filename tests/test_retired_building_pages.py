@@ -130,6 +130,14 @@ class Publish(unittest.TestCase):
                                  capture_output=True, text=True)
             self.assertEqual((run.returncode, run.stdout.strip()), (0, "done"), run.stderr)
 
+    def test_the_monthly_job_runs_the_script_that_has_this_step(self):
+        with open(os.path.join(ROOT, "deploy", "cron-rentmap-seo")) as f:
+            jobs = [l for l in f.read().splitlines() if l and not l.startswith("#") and "refresh_seo" in l]
+        self.assertEqual(len(jobs), 1)
+        self.assertIn("-- bash /root/Find-A-Crib/scripts/refresh_seo.sh ", jobs[0])
+        self.assertNotIn("/root/dhcr-build/refresh_seo.sh", jobs[0], "that copy dates from August and has no such step")
+        self.assertIn(" scraper fac-run none -- ", jobs[0])
+
     def test_the_pattern_matches_what_the_builder_writes(self):
         shell = re.search(r'=~ \^(.+?)\$ \]\]', self.block).group(1)
         self.assertEqual(shell, "building/(manhattan|brooklyn|queens|bronx|staten-island|nyc)/[a-z0-9-]+-[0-9]{10}")

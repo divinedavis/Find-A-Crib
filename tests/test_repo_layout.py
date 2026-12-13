@@ -111,7 +111,7 @@ def test_moved_data_is_where_the_scripts_look():
                 "data/nta_2020.geojson", "data/owner_vacancy_pages.json", "data/agent_buildings.json",
                 "pipeline/hcr_chain.pem", "docs/BACKLOG.md"):
         assert (ROOT / rel).is_file(), rel
-    assert len(list((ROOT / "data" / "dhcr").glob("2024-DHCR-Bldg-File-*.pdf"))) == 5
+    assert len(list((ROOT / "data" / "dhcr").glob("*-DHCR-Bldg-File-*.pdf"))) == 5      # one year, five boroughs
 
 
 def test_bots_commit_the_state_files_at_their_new_paths():
@@ -120,13 +120,13 @@ def test_bots_commit_the_state_files_at_their_new_paths():
         assert "git add -A data/rerental_pages.json data/marketing_agents.json" in text, sh
 
 
-def test_the_dhcr_list_checker_still_sees_the_2024_pdfs():
+def test_the_dhcr_list_checker_still_sees_the_pdfs():
     # It globs for *-DHCR-Bldg-File-*.pdf; after the move a root glob found
     # nothing and the monthly cron would have exited without checking.
     import sys
     sys.path.insert(0, str(ROOT / "pipeline"))
     import check_dhcr_list
-    assert check_dhcr_list.have_year() == 2024
+    assert check_dhcr_list.have_year() == 2025     # the year of the files in data/dhcr/ (tests/test_dhcr_list_year.py)
 
 
 # Stage 3 (2026-11-13): everything served at findacrib.com lives in web/, laid

@@ -30,6 +30,59 @@ each feed at the root (`findacrib.com/fmr.json`); production jobs write the live
 copies straight to the web docroot, so the `data/` copies are what a fresh
 clone and the tests read. Regenerable intermediates stay gitignored.
 
+### Taking a new DHCR building list
+
+DHCR publishes the list once a year, named for the registration year: the
+"2025" files cover 2025 registrations and were posted in November 2026.
+`check_dhcr_list.py` looks on the 12th of each month and emails when a newer
+year is out. The site took the 2025 list on 2026-12-13 (47,981 buildings; 1,638
+joined, 815 left). From the repo root, with PyMuPDF installed
+(`pip install pymupdf`):
+
+```sh
+# 1. the five files from the Rent Guidelines Board page, in place of last year's
+git rm data/dhcr/*-DHCR-Bldg-File-*.pdf && cp ~/Downloads/2026-DHCR-Bldg-File-*.pdf data/dhcr/
+python3 pipeline/parse_pdfs.py          # buildings.json; stops on a house number it cannot read
+python3 pipeline/geocode.py             # buildings_geo.json (keeps last run's place for a lot PLUTO dropped)
+python3 pipeline/assign_nta.py          # buildings_geo_nta.json
+python3 pipeline/slim.py                # data/buildings.min.json: the new set, HPD data for kept buildings only
+python3 pipeline/fetch_hpd.py           # full pull for the new set; refuses to write if a query failed
+python3 pipeline/enrich_agent_phones.py --cache-only   # saved agent phones back in, no API call, no cost
+python3 pipeline/slim.py                # again, now complete
+# 2. everything derived from the set
+python3 pipeline/build_hpd_contacts.py  # hpd_contacts.json + the hpd_contacts table
+python3 pipeline/upload_agent_phones.py # the private agent_phones table
+python3 pipeline/build_research.py      # owner/agent portfolios (Plus research)
+python3 pipeline/build_council.py       # data/council_districts.json
+python3 pipeline/build_landlords.py     # data/landlords.json
+# 3. publish
+scripts/deploy_dhcr_list.sh --dry-run   # checks the file and prints who joins and who leaves
+scripts/deploy_dhcr_list.sh
+```
+
+Before publishing, read the delta, not just the count:
+
+- **Buildings leave as well as join.** A building absent from the list has
+  not registered for that year; the site follows the list, so it comes off
+  the map and its page is removed at the next SEO build
+  (`build_seo.retire_building_pages`, at most 5% of pages in one build).
+- **The files can be spoiled.** The 2025 files had been through a
+  spreadsheet: 166 Queens house numbers read as dates (`10-31` printed as
+  `10/31/2026`), and 27 half numbers as decimals (`168 1/2` as `168.5`).
+  `parse_pdfs.fix_house_number` undoes both and the parser stops on any it
+  cannot explain. Compare a sample of addresses with last year's for the same
+  lots.
+- **New status codes.** 2025 added `485-X` and `467-M`. A new program needs
+  a plain-words entry in `STATUS_DEF` (`web/index.html`) and a place in
+  `DHCR_STATUS_CODES` (`build_seo.py`).
+
+Then change the year where it is printed: `DHCR_LIST_YEAR` in
+`build_seo.py`, the footer in `web/index.html`, and the two source notes in
+the app's `City.swift` with their translations. `tests/test_dhcr_list_year.py`
+fails until all of them match the files in `data/dhcr/`. Savers of a building
+whose registration codes changed get the "DHCR registration changed" email
+from `saved_alerts.py` the next morning; that is the feature, once a year.
+
 ### Section 8 / housing vouchers
 
 The **Section 8** filter and the green badges have two tiers:

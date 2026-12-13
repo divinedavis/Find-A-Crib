@@ -332,7 +332,26 @@ STEP=deploy
 # robots.txt is excluded: the growth engine owns it (techniques.t_llms_txt).
 # A stale 2026-07-18 copy left in $BUILD/seo was overwriting it on every run,
 # so the live file never carried the AI-crawler groups or the bot blocks.
-rsync -a --exclude changed_urls.txt --exclude robots.txt "$BUILD/seo/" "$DOC/"
+rsync -a --exclude changed_urls.txt --exclude retired_urls.txt --exclude robots.txt "$BUILD/seo/" "$DOC/"
+
+# Pages for buildings that left the list (2026-12-13). rsync above never
+# deletes, so a building dropped by a new DHCR list kept its page here for
+# good, still saying it is registered as rent stabilized. build_seo.py removes
+# those folders from $BUILD/seo and names them in retired_urls.txt (never more
+# than 5% of the building pages in one night); the same folders go from the
+# docroot here. Each line must be exactly building/<borough>/<slug>-<BBL>,
+# so nothing but a building page can be removed whatever the file holds.
+# Non-fatal like the rest: a failure leaves a stale page, not a broken night.
+RETIRED_N=0
+if [ -f "$BUILD/seo/retired_urls.txt" ]; then
+  while IFS= read -r rel; do
+    if [[ "$rel" =~ ^building/(manhattan|brooklyn|queens|bronx|staten-island|nyc)/[a-z0-9-]+-[0-9]{10}$ ]] \
+       && [ -f "$DOC/$rel/index.html" ]; then
+      rm -rf -- "${DOC:?}/$rel" && RETIRED_N=$((RETIRED_N + 1)) || true
+    fi
+  done < "$BUILD/seo/retired_urls.txt"
+fi
+[ "$RETIRED_N" -gt 0 ] && echo "refresh_seo: removed $RETIRED_N retired building pages from the docroot"
 status deployed
 
 # tell IndexNow (Bing, Yandex, Seznam…) about changed URLs. Google ignores

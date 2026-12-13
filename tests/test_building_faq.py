@@ -61,7 +61,7 @@ class StatusAnswer(unittest.TestCase):
     def test_names_the_source_in_the_answer_not_the_footer(self):
         a = faq()[0][1]
         self.assertIn("DHCR", a)
-        self.assertIn("2024", a)
+        self.assertIn(str(B.DHCR_LIST_YEAR), a)      # the list year, held to the files by test_dhcr_list_year
 
     def test_carries_the_per_unit_caveat_in_the_same_passage(self):
         # The whole point: the limit travels with the claim, because the

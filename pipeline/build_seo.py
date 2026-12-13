@@ -2029,7 +2029,14 @@ def city_dataset_jsonld(key, name, description, url, spatial, size=None):
         conditionsOfAccess=CITY_DATASET_ACCESS)
 
 
-NYC_FOOTER = """Data: NYC DHCR 2024 rent-stabilized building files, NYC PLUTO (coordinates),
+# The registration year of the DHCR building list the site is built from: the
+# year in the names of the files in data/dhcr/. Every page says it, so it is
+# one number here. tests/test_dhcr_list_year.py holds it, the site's footer and
+# the app's source note to the files actually in the repo, so next year's list
+# cannot be taken with the old year still printed.
+DHCR_LIST_YEAR = 2025
+
+NYC_FOOTER = f"""Data: NYC DHCR {DHCR_LIST_YEAR} rent-stabilized building files, NYC PLUTO (coordinates),
 and NYC HPD Open Data (owner, violations, complaints). A building's rent-stabilized status reflects
 DHCR registration; it is not a guarantee that a specific unit is available or currently stabilized."""
 
@@ -2368,6 +2375,76 @@ def _track_lastmod(loc, contents):
     LM_NEW[loc] = {"h": h, "m": lastmod, "v": LM_VERSION}
     LASTMOD[loc] = lastmod
     return lastmod
+
+
+# --- pages for buildings that are no longer in the set ----------------------
+# THE BUG THIS CLOSES. The building set changes once a year, when DHCR
+# publishes a new list, and nothing here ever removed a page. This script
+# writes into OUT without clearing it and refresh_seo.sh copies OUT into the
+# docroot without --delete, so a building that left the list kept its page in
+# both places for good: live, out of every sitemap, frozen at its last
+# night's numbers and still saying it is registered as rent stabilized. The
+# 2025 list dropped 785 buildings from the 47,165 on the site, and changed
+# the address (so the URL) of about 80 more. Same shape as the frozen place
+# hubs below and the /available/ pages of 2026-09-22.
+#
+# So the build removes them from OUT and lists them in retired_urls.txt, and
+# refresh_seo.sh removes the same folders from the docroot. Narrow on purpose:
+#   * only /building/<borough>/<slug>-<10-digit BBL>/ folders that hold a page;
+#   * never more than RETIRE_MAX of the set in one night. A broken or
+#     half-written buildings file must not be able to take the building tier
+#     down; past the cap nothing is removed and the build says so.
+BUILDING_PAGE_DIR = re.compile(r"^[a-z0-9-]+-\d{10}$")
+RETIRE_MAX = 0.05
+RETIRED_LIST = "retired_urls.txt"
+
+
+def building_page_path(b):
+    """'building/<borough>/<slug>-<bbl>' : the folder a building's page lives in."""
+    return f"building/{BORO_SLUG.get(b['b'], 'nyc')}/{slugify(b.get('a'))}-{b['bbl']}"
+
+
+def retired_building_pages(blds, out=None):
+    """Building-page folders under `out` that no current building owns."""
+    out = OUT if out is None else out
+    live = {building_page_path(b) for b in blds}
+    stale = []
+    root = os.path.join(out, "building")
+    for boro in sorted(set(BORO_SLUG.values()) | {"nyc"}):
+        folder = os.path.join(root, boro)
+        if not os.path.isdir(folder):
+            continue
+        for name in sorted(os.listdir(folder)):
+            rel = f"building/{boro}/{name}"
+            if (BUILDING_PAGE_DIR.match(name) and rel not in live
+                    and not os.path.islink(os.path.join(folder, name))
+                    and os.path.isfile(os.path.join(folder, name, "index.html"))):
+                stale.append(rel)
+    return stale
+
+
+def retire_building_pages(blds, out=None):
+    """Remove them from `out` and write the list refresh_seo.sh acts on.
+
+    Returns the folders removed. Past RETIRE_MAX it removes nothing and writes
+    an empty list, so the docroot is left alone too.
+    """
+    import shutil
+    out = OUT if out is None else out
+    stale = retired_building_pages(blds, out)
+    listed = stale
+    if len(stale) > RETIRE_MAX * max(len(blds), 1):
+        print(f"retired pages: {len(stale):,} of {len(blds):,} building pages have no building. "
+              f"That is over the {RETIRE_MAX:.0%} cap, so NOTHING was removed: check buildings.min.json")
+        listed = []
+    for rel in listed:
+        shutil.rmtree(os.path.join(out, rel))
+    with open(os.path.join(out, RETIRED_LIST), "w") as f:
+        f.write("\n".join(listed) + ("\n" if listed else ""))
+    if listed:
+        print(f"retired pages: {len(listed):,} building pages removed (the building left the list, "
+              f"or its address changed and it has a new page)")
+    return listed
 
 
 def write(relpath, contents):
@@ -3461,7 +3538,7 @@ def building_meta_desc(addr, nb, units, yr, open_viol, voucher=False,
 
 # The DHCR building file's own STATUS1/STATUS2/STATUS3 columns, as
 # parse_pdfs.py lifts them verbatim from the borough PDFs. 88 distinct values
-# appear across the 47,165 rows and only these 18 are well-formed; the rest of
+# appeared across the 47,165 rows of the 2024 list and only these 18 were well-formed (20 with the two the 2025 list added); the rest of
 # the tail is parse noise, and it is recognisable as noise rather than as rare
 # programs. The PDF column truncates at seven characters ("OWNER O",
 # "MORTGAG", "REG AGM", "6 APT B", "3 FAMIL", "RENT CO"), the text layer
@@ -3477,6 +3554,7 @@ def building_meta_desc(addr, nb, units, yr, open_viol, voucher=False,
 DHCR_STATUS_CODES = {
     "MULTIPLE DWELLING A", "MULTIPLE DWELLING B", "GARDEN COMPLEX",
     "421-A (1-15)", "421-A (16)", "421-G", "J-51",
+    "485-X", "467-M",      # new in the 2025 list: the 2024 programs that followed 421-a
     "NON-EVICT COOP/CONDO", "EVICT COOP/CONDO", "COOP/CONDO PLAN FILE",
     "SECTION 610 OF PHFL", "ARTICLE 11", "ARTICLES 14 & 15", "SEC 608",
     "ROOMING HOUSE", "HOTEL", "420C", "ART V",
@@ -3597,7 +3675,7 @@ def building_faq(addr, nb, boro, units=None, yr=None, bbl=None,
     where = f", where {code_txt}" if code_txt else ""
     faq = [(f"Is {addr} rent stabilized?",
             f"{addr} in {nb}, {boro} is registered as rent stabilized in the New York "
-            f"State DHCR 2024 rent-stabilized building files{where}. Registration is "
+            f"State DHCR {DHCR_LIST_YEAR} rent-stabilized building files{where}. Registration is "
             f"recorded "
             f"for the building, not for each apartment in it, so an individual unit "
             f"here can still have been deregulated — ask the landlord or DHCR for that "
@@ -3916,7 +3994,7 @@ def main():
             ring_pos[x["bbl"]] = i
 
     def bld_url(b):
-        return f"/building/{BORO_SLUG.get(b['b'],'nyc')}/{slugify(b.get('a'))}-{b['bbl']}/"
+        return "/" + building_page_path(b) + "/"
 
     def nb_url(boro, nb):
         return f"/neighborhood/{BORO_SLUG.get(boro,'nyc')}/{slugify(nb)}/"
@@ -4780,6 +4858,7 @@ def main():
     # at best wasted quota and at worst the kind of bulk submission that makes
     # a small domain look like a spam farm — the pages we want crawled would be
     # a rounding error in the payload.
+    retire_building_pages(blds)
     submitted = {loc for loc, _, _ in urls} | {SITE + p for p, _ in static_pages}
     json.dump(LM_NEW, open(LM_STATE_PATH, "w"))
     ping = sorted(set(LM_CHANGED) & submitted)

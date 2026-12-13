@@ -153,6 +153,17 @@ def quote_csv(values):
     return ",".join(f"'{v}'" for v in values)
 
 
+def fetch_many(url, queries):
+    """fetch_all() for a list of query dicts, WORKERS at a time, answers in order.
+
+    The full pull asked its registration and contact queries one after another:
+    Manhattan's registrations alone took half an hour on 2026-12-13, which put
+    the whole pull past four hours. Same batches as in_parallel() below.
+    """
+    with ThreadPoolExecutor(max_workers=WORKERS) as ex:
+        return list(ex.map(lambda q: fetch_all(url, q), queries))
+
+
 def fetch_registrations(by_boro):
     """Returns dict BBL -> {registrationid, buildingid, lastregistrationdate}."""
     out = {}
@@ -162,13 +173,13 @@ def fetch_registrations(by_boro):
         parts_set = set(parts)
         total = 0
         for i, blk_chunk in enumerate(chunked(blocks, 60)):
-            for lot_chunk in chunked(lots, 60):
-                where = (f"boroid='{boroid}' AND block in ({quote_csv(blk_chunk)}) "
-                         f"AND lot in ({quote_csv(lot_chunk)})")
-                rows = fetch_all(REGISTRATIONS, {
-                    "$select": "registrationid,buildingid,boroid,block,lot,lastregistrationdate,registrationenddate",
-                    "$where": where,
-                })
+            wheres = [f"boroid='{boroid}' AND block in ({quote_csv(blk_chunk)}) "
+                      f"AND lot in ({quote_csv(lot_chunk)})" for lot_chunk in chunked(lots, 60)]
+            answers = fetch_many(REGISTRATIONS, [{
+                "$select": "registrationid,buildingid,boroid,block,lot,lastregistrationdate,registrationenddate",
+                "$where": where,
+            } for where in wheres])
+            for rows in answers:
                 for row in rows:
                     blk = str(int(row["block"]))
                     lt = str(int(row["lot"]))
@@ -194,18 +205,19 @@ def fetch_registrations(by_boro):
 def fetch_contacts(registration_ids):
     """Returns dict registrationid -> [contact dicts]."""
     out = defaultdict(list)
-    rids = list(registration_ids)
-    for i, chunk in enumerate(chunked(rids, 100)):
-        rows = fetch_all(CONTACTS, {
+    rids = sorted(registration_ids)      # sorted: the same pull asks the same questions in the same order
+    chunks = list(chunked(rids, 100))
+    for i in range(0, len(chunks), 20):
+        answers = fetch_many(CONTACTS, [{
             "$select": ("registrationid,type,contactdescription,firstname,lastname,"
                         "corporationname,businesshousenumber,businessstreetname,"
                         "businessapartment,businesscity,businessstate,businesszip"),
             "$where": f"registrationid in ({quote_csv(chunk)})",
-        })
-        for row in rows:
-            out[row["registrationid"]].append(row)
-        if i % 20 == 0:
-            print(f"  contacts: {i*100}/{len(rids)} regs, total contacts {sum(len(v) for v in out.values())}")
+        } for chunk in chunks[i:i + 20]])
+        for rows in answers:
+            for row in rows:
+                out[row["registrationid"]].append(row)
+        print(f"  contacts: {min((i + 20) * 100, len(rids))}/{len(rids)} regs, total contacts {sum(len(v) for v in out.values())}")
     return out
 
 
@@ -466,12 +478,18 @@ def main(counts_only=False):
         print(f"  -> contacts for {len(contacts_by_reg):,} registrations")
 
     print(f"\n[{'2/2' if counts_only else '3/4'}] Fetching HPD violations...")
-    violations = fetch_violations(by_boro)
+    violations = in_parallel(fetch_violations, by_boro)
     print(f"  -> violation records for {len(violations):,} buildings")
 
     print(f"\n[{'2/2' if counts_only else '4/4'}] Fetching HPD complaints...")
-    complaints = fetch_complaints(bbls)
+    complaints = in_parallel(fetch_complaints, bbls)
     print(f"  -> complaint records for {len(complaints):,} buildings")
+
+    # Pest violations, last 12 months. slim.py reads h.pe from this file, and
+    # until 2026-12-13 only the nightly refresh on the server ever set it, so a
+    # blob built from a full pull had the pest filter empty until that night.
+    pests = fetch_pests(bbls)
+    print(f"  -> {len(pests):,} buildings with pests cited in the last 12 months")
 
     result = {}
     for bbl in bbls:
@@ -482,7 +500,7 @@ def main(counts_only=False):
             # last open violation closed loses the stale block rather than
             # keeping it.
             entry = {k: v for k, v in prior.get(bbl, {}).items()
-                     if k not in ("violations", "complaints")}
+                     if k not in ("violations", "complaints", "pe")}
         reg = regs.get(bbl)
         if reg:
             entry["registrationid"] = reg["registrationid"]
@@ -519,12 +537,19 @@ def main(counts_only=False):
         c = complaints.get(bbl)
         if c:
             entry["complaints"] = dict(c)
+        if pests.get(bbl):
+            entry["pe"] = pests[bbl]
         if entry:
             result[bbl] = entry
 
     # Registrations are the primary source of the HPD building id; violations
     # close most of what they miss. Runs last so it sees the merged result.
     backfill_building_ids(result)
+
+    # A query that gave up after its retries left some buildings without an
+    # owner or with counts that are low. Keep the file from the last good pull.
+    if FAILURES:
+        raise SystemExit(f"REFUSING TO WRITE {OUT.name}: {FAILURES} Open Data queries failed after retries")
 
     OUT.write_text(json.dumps(result, separators=(",", ":")))
     size_mb = OUT.stat().st_size / 1024 / 1024

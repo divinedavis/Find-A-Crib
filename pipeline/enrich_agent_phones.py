@@ -24,6 +24,7 @@ USAGE
   python3 pipeline/enrich_agent_phones.py --dry-run          # count unique business agents + cost estimate, no API calls
   python3 pipeline/enrich_agent_phones.py --limit 25         # query at most 25 new agents (good for a first paid test)
   python3 pipeline/enrich_agent_phones.py                    # full run (uses cache; only queries agents not seen before)
+  python3 pipeline/enrich_agent_phones.py --cache-only       # no API calls: put the cached numbers back after a full fetch_hpd.py pull
 
 OUTPUT
   agent_phones.json   cache of {name|address -> {phone, matched_name, matched_address, confidence}}
@@ -143,6 +144,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="count agents + estimate cost; no API calls")
     ap.add_argument("--limit", type=int, default=0, help="max NEW agents to query this run (0 = no limit)")
+    ap.add_argument("--cache-only", action="store_true",
+                    help="no API calls and no key: write the numbers already in agent_phones.json "
+                         "back into buildings_hpd.json (after a full fetch_hpd.py pull, which drops them)")
     ap.add_argument("--min-confidence", type=float, default=0.5, help="min name-overlap to accept a phone")
     ap.add_argument("--sleep", type=float, default=0.1, help="seconds between API calls")
     args = ap.parse_args()
@@ -194,13 +198,14 @@ def main():
         print("no API calls made (--dry-run).")
         return
 
-    key = keychain_secret(KEYCHAIN_SERVICE)
-    if not key:
+    key = None if args.cache_only else keychain_secret(KEYCHAIN_SERVICE)
+    if not key and not args.cache_only:
         sys.exit(f"\nNo Places key in keychain. Add one with:\n"
                  f"  security add-generic-password -s {KEYCHAIN_SERVICE} -a findacrib -w 'AIza...'\n"
                  f"See the header of this file for the key restrictions it needs.")
 
-    todo = uncached[: args.limit] if args.limit else uncached
+    # --cache-only spends nothing: the agents not yet looked up stay not looked up.
+    todo = [] if args.cache_only else (uncached[: args.limit] if args.limit else uncached)
     print(f"\nquerying {len(todo)} agents...\n")
     found = api_calls = 0
     for i, k in enumerate(todo, 1):
@@ -229,7 +234,8 @@ def main():
             json.dump(cache, open(CACHE_FILE, "w"), indent=1)
         time.sleep(args.sleep)
 
-    json.dump(cache, open(CACHE_FILE, "w"), indent=1)
+    if not args.cache_only:
+        json.dump(cache, open(CACHE_FILE, "w"), indent=1)
 
     # Write phones back into buildings_hpd.json (manager.phone).
     injected = 0

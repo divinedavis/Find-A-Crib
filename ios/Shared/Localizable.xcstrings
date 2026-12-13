@@ -25489,30 +25489,30 @@
         }
       }
     },
-    "Registered with NYS Homes and Community Renewal as rent stabilized (2024 building file). Rents in stabilized units rise only by the Rent Guidelines Board's annual percentage, and tenants have a right to renew." : {
+    "Registered with NYS Homes and Community Renewal as rent stabilized (2025 building file). Rents in stabilized units rise only by the Rent Guidelines Board's annual percentage, and tenants have a right to renew." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Registrado con NYS Homes and Community Renewal como alquiler estabilizado (archivo de edificios de 2024). Los alquileres en unidades estabilizadas solo aumentan por el porcentaje anual del Consejo de Directrices de Alquiler, y los inquilinos tienen derecho a renovar."
+            "value" : "Registrado con NYS Homes and Community Renewal como alquiler estabilizado (archivo de edificios de 2025). Los alquileres en unidades estabilizadas solo aumentan por el porcentaje anual del Consejo de Directrices de Alquiler, y los inquilinos tienen derecho a renovar."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "NYS Homes and Community Renewal에 임대 안정화(2024년 건물 파일)로 등록되었습니다. 안정화된 단지의 임대료는 임대 가이드라인 위원회의 연간 비율만 상승하며, 임차인은 갱신할 권리가 있습니다."
+            "value" : "NYS Homes and Community Renewal에 임대 안정화(2025년 건물 파일)로 등록되었습니다. 안정화된 단지의 임대료는 임대 가이드라인 위원회의 연간 비율만 상승하며, 임차인은 갱신할 권리가 있습니다."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "已在纽约州住房和社区振兴局注册为租金稳定（2024年建筑文件）。稳定单元的租金仅按租金指导委员会的年度百分比上涨，租户有权续租。"
+            "value" : "已在纽约州住房和社区振兴局注册为租金稳定（2025年建筑文件）。稳定单元的租金仅按租金指导委员会的年度百分比上涨，租户有权续租。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "已在紐約州房屋和社群更新局註冊為租金穩定（2024年建築檔案）。穩定單位的租金只按租金指南委員會的年度百分比上漲，租戶有權續租。"
+            "value" : "已在紐約州房屋和社群更新局註冊為租金穩定（2025年建築檔案）。穩定單位的租金只按租金指南委員會的年度百分比上漲，租戶有權續租。"
           }
         }
       }
@@ -29564,30 +29564,30 @@
         }
       }
     },
-    "Sources: NYS HCR 2024 rent-stabilized building file · NYC HPD violations, complaints and bedbug filings · NYC DOHMH rodent inspections · HUD FY2026 Small-Area Fair Market Rents." : {
+    "Sources: NYS HCR 2025 rent-stabilized building file · NYC HPD violations, complaints and bedbug filings · NYC DOHMH rodent inspections · HUD FY2026 Small-Area Fair Market Rents." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Fuentes: Archivo de edificios estabilizados en alquiler de NYS HCR 2024 · Infracciones, quejas y registros de chinches NYC HPD · Inspecciones de roedores DOHMH NYC · Alquileres de mercado justo en áreas pequeñas FY2026 HUD."
+            "value" : "Fuentes: Archivo de edificios estabilizados en alquiler de NYS HCR 2025 · Infracciones, quejas y registros de chinches NYC HPD · Inspecciones de roedores DOHMH NYC · Alquileres de mercado justo en áreas pequeñas FY2026 HUD."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "출처: NYS HCR 2024 임대 안정화 건물 파일 · NYC HPD 위반, 불만 사항 및 기린충 신고 · NYC DOHMH 설치류 검사 · HUD FY2026 소규모 지역 공정한 시장 임대료."
+            "value" : "출처: NYS HCR 2025 임대 안정화 건물 파일 · NYC HPD 위반, 불만 사항 및 기린충 신고 · NYC DOHMH 설치류 검사 · HUD FY2026 소규모 지역 공정한 시장 임대료."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "来源：纽约州HCR 2024年租金稳定化建筑文件·NYC HPD违规、投诉和臭虫申报·NYC DOHMH啮齿动物检查·HUD FY2026小面积公平市场租金。"
+            "value" : "来源：纽约州HCR 2025年租金稳定化建筑文件·NYC HPD违规、投诉和臭虫申报·NYC DOHMH啮齿动物检查·HUD FY2026小面积公平市场租金。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "來源：紐約州HCR 2024年租金穩定建築檔案·NYC HPD違規、投訴和臭蟲檔案·NYC DOHMH啮齿動物檢查·HUD 2026財年小面積公平市場租金。"
+            "value" : "來源：紐約州HCR 2025年租金穩定建築檔案·NYC HPD違規、投訴和臭蟲檔案·NYC DOHMH啮齿動物檢查·HUD 2026財年小面積公平市場租金。"
           }
         }
       }

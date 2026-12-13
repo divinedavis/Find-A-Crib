@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Watch for a newer DHCR rent-stabilized building list and say so once it lands.
 
-The building set under this whole site — all 47,165 of them — comes from one
+The building set under this whole site — 47,981 of them from the 2025 list — comes from one
 annual publication, and nothing on the site would notice a new one. The lists are
 named for the registration year, not the publication year: the file called "2024"
 covers 2024 registrations "as of November 2025" and was posted that December. So
@@ -116,18 +116,23 @@ def main():
         lines += ["", f"Not yet posted: {', '.join(missing)} — wait for the full set."]
     lines += [
         "",
-        "To take it (from the repo, in order):",
-        f"  curl -O <each url>            # into ~/projects/dhcr-map/",
-        "  python3 pipeline/parse_pdfs.py         # -> buildings.json",
+        "To take it: docs/data-pipeline.md, \"Taking a new DHCR building list\". In short, from the repo:",
+        "  put the five files in data/dhcr/ and git rm last year's five",
+        "  python3 pipeline/parse_pdfs.py         # -> buildings.json (stops on a spoiled house number)",
         "  python3 pipeline/geocode.py            # -> buildings_geo.json",
         "  python3 pipeline/assign_nta.py         # -> buildings_geo_nta.json",
-        "  python3 pipeline/fetch_hpd.py          # full pull, the BBL set has changed",
-        "  python3 pipeline/slim.py               # -> buildings.min.json",
-        "  python3 pipeline/build_council.py      # re-join districts",
-        "  python3 pipeline/build_hpd_contacts.py && python3 pipeline/build_research.py",
+        "  python3 pipeline/slim.py               # -> data/buildings.min.json, the new set, no HPD yet",
+        "  python3 pipeline/fetch_hpd.py          # full pull for the new set (it reads the file slim.py wrote)",
+        "  python3 pipeline/enrich_agent_phones.py --cache-only   # put the saved agent phones back, no cost",
+        "  python3 pipeline/slim.py               # again, now with HPD",
+        "  python3 pipeline/build_hpd_contacts.py && python3 pipeline/upload_agent_phones.py",
+        "  python3 pipeline/build_research.py && python3 pipeline/build_council.py && python3 pipeline/build_landlords.py",
         "",
-        "Expect the building count to move. Buildings leave the list as well as join it,",
-        "so check the delta before publishing rather than assuming it only grows.",
+        "Compare the new set with the old one before publishing. Buildings leave the list as",
+        "well as join it (2025: 1,638 joined, 815 left), and the 2025 files had 198 house",
+        "numbers spoiled by a spreadsheet, so read the parser's output, not just its count.",
+        "Then change the year in pipeline/build_seo.py, web/index.html and the app's City.swift",
+        "(tests/test_dhcr_list_year.py fails until all three match the files).",
     ]
     body = "\n".join(lines)
     print("\n" + body)

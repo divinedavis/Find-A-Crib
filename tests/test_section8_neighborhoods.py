@@ -286,10 +286,12 @@ class AgainstTheCommittedRecord(unittest.TestCase):
         return c
 
     def test_the_boroughs_as_committed(self):
-        self.assertEqual(len(self.rows), 253)
+        # 253 until 2026-12-13: ten of the listings were at buildings that left
+        # DHCR's list in 2025 (five in the Bronx, five in Brooklyn).
+        self.assertEqual(len(self.rows), 243)
         shape = {b: (sum(1 for r in self.rows if r["boro"] == b), len(self._counts(b)))
                  for b in ("Bx", "Bk", "M", "Q", "SI")}
-        self.assertEqual(shape, {"Bx": (161, 35), "Bk": (73, 26), "M": (11, 9),
+        self.assertEqual(shape, {"Bx": (156, 35), "Bk": (68, 26), "M": (11, 9),
                                  "Q": (5, 4), "SI": (3, 2)})
 
     def test_every_row_carries_a_neighborhood(self):
@@ -299,7 +301,7 @@ class AgainstTheCommittedRecord(unittest.TestCase):
     def test_the_bronx_leaders(self):
         c = self._counts("Bx")
         self.assertEqual(sorted(c.items(), key=lambda kv: (-kv[1], kv[0]))[:2],
-                         [("Williamsbridge-Olinville", 17), ("Belmont", 16)])
+                         [("Williamsbridge-Olinville", 17), ("Belmont", 15)])
 
     def test_every_borough_clears_the_two_neighborhood_floor(self):
         """Every one of the five pages gets a block with today's data."""

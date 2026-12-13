@@ -48,8 +48,8 @@ def rest(token, method, path, body=None):
         sys.exit(f"{method} {path} failed ({e.code}): {e.read().decode()[:300]}")
 
 
-def main():
-    hpd = json.load(open("buildings_hpd.json"))
+def contact_rows(hpd):
+    """One row per building that has an owner, manager or officer, phones removed."""
     items = hpd.items() if isinstance(hpd, dict) else ((r["bbl"], r) for r in hpd)
     rows = []
     for bbl, h in items:
@@ -59,11 +59,75 @@ def main():
                "officer": sanitize(h.get("officer"))}
         if row["owner"] or row["manager"] or row["officer"]:
             rows.append(row)
+    return rows
+
+
+def write_json(rows, path="hpd_contacts.json"):
+    """hpd_contacts.json: {bbl: {owner, manager, officer}}, the same rows as the table.
+
+    The building pages (build_seo.py), the council pages, the building report
+    and the API read this file. Nothing wrote it until 2026-12-13: the copy in
+    use was a one-off export from July, so a new building list would have had
+    owner blocks for last year's buildings only.
+    """
+    out = {r["bbl"]: {k: r[k] for k in ("owner", "manager", "officer")} for r in rows}
+    with open(path, "w") as f:
+        json.dump(out, f, separators=(",", ":"))
+    return len(out)
+
+
+PRUNE_MAX = 0.10
+
+
+def stale_bbls(in_table, keep, cap=PRUNE_MAX):
+    """Rows of the table that this pull no longer backs, or None when too many.
+
+    The upload only ever added and replaced, so a building that left DHCR's
+    list, or whose HPD registration lapsed, kept last year's owner in the
+    table for good. Past the cap it is more likely a short pull than a real
+    change, and nothing is removed.
+    """
+    stale = sorted(set(in_table) - set(keep))
+    if len(stale) > cap * max(len(in_table), 1):
+        return None
+    return stale
+
+
+def prune(token, keep):
+    in_table, page = [], 0
+    while True:
+        got = json.loads(rest(token, "GET", f"hpd_contacts?select=bbl&order=bbl&limit=1000&offset={page * 1000}") or "[]")
+        in_table += [r["bbl"] for r in got]
+        if len(got) < 1000:
+            break
+        page += 1
+    stale = stale_bbls(in_table, keep)
+    if stale is None:
+        print(f"prune: more than {PRUNE_MAX:.0%} of the table's {len(in_table)} rows have no contacts in this pull. "
+              "Nothing removed: check buildings_hpd.json")
+        return
+    for i in range(0, len(stale), 150):
+        chunk = [b for b in stale[i:i + 150] if b.isdigit()]
+        if chunk:
+            rest(token, "DELETE", "hpd_contacts?bbl=in.(" + ",".join(chunk) + ")")
+    print(f"prune: {len(stale)} rows removed (the building left the list or no longer has contacts on file)")
+
+
+def main():
+    import argparse
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--json-only", action="store_true", help="write hpd_contacts.json and upload nothing")
+    args = ap.parse_args()
+    rows = contact_rows(json.load(open("buildings_hpd.json")))
     print(f"{len(rows)} buildings with contacts")
+    print(f"wrote hpd_contacts.json ({write_json(rows)} buildings)")
+    if args.json_only:
+        return
     token = keychain("rent-map-supabase-service-role")
     for i in range(0, len(rows), BATCH):
         rest(token, "POST", "hpd_contacts", rows[i:i+BATCH])
         print(f"{min(i+BATCH, len(rows))}/{len(rows)}")
+    prune(token, {r["bbl"] for r in rows})
     print("done")
 
 

@@ -60,6 +60,24 @@ def main():
         if (i // BATCH) % 10 == 0:
             print(f"  batch {i//BATCH+1}/{(len(bbls)+BATCH-1)//BATCH}, total matched: {len(found)}")
 
+    # A lot PLUTO has dropped (merged into a neighbour, turned into condo lots)
+    # is still a building on DHCR's list, and it has not moved. Keep the
+    # coordinates the last run found for it; 17 lots in the 2025 list.
+    prior = {}
+    if OUT.exists():
+        try:
+            prior = {r["bbl"]: r for r in json.loads(OUT.read_text())}
+        except ValueError:
+            prior = {}
+    kept = 0
+    for bbl in bbls:
+        p = prior.get(bbl)
+        if bbl not in found and p and p.get("lat") and p.get("lon"):
+            found[bbl] = {k: p.get(k) for k in ("lat", "lon", "pluto_address", "bldgclass", "unitsres", "yearbuilt")}
+            kept += 1
+    if kept:
+        print(f"  {kept} lots PLUTO no longer has keep last run's coordinates")
+
     enriched = []
     for r in records:
         g = found.get(r["bbl"])

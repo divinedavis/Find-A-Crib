@@ -134,8 +134,8 @@ struct City: Identifiable, Hashable, Codable, Sendable {
         searchPlaceholder: String(localized: "Neighborhood, borough or ZIP"),
         hasPrices: true, priceLabel: String(localized: "Typical rent for the ZIP"),
         recordsPath: nil, records: nil,
-        aboutNote: String(localized: "Registered with NYS Homes and Community Renewal as rent stabilized (2024 building file). Rents in stabilized units rise only by the Rent Guidelines Board's annual percentage, and tenants have a right to renew."),
-        sourcesNote: String(localized: "Sources: NYS HCR 2024 rent-stabilized building file · NYC HPD violations, complaints and bedbug filings · NYC DOHMH rodent inspections · HUD FY2026 Small-Area Fair Market Rents."))
+        aboutNote: String(localized: "Registered with NYS Homes and Community Renewal as rent stabilized (2025 building file). Rents in stabilized units rise only by the Rent Guidelines Board's annual percentage, and tenants have a right to renew."),
+        sourcesNote: String(localized: "Sources: NYS HCR 2025 rent-stabilized building file · NYC HPD violations, complaints and bedbug filings · NYC DOHMH rodent inspections · HUD FY2026 Small-Area Fair Market Rents."))
 
 
     static let la = City(

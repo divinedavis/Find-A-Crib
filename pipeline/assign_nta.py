@@ -54,6 +54,27 @@ def load_polygons():
     return geoms, feats, tree
 
 
+# A lot's PLUTO point can sit a few metres outside every polygon: a building
+# on the shore is the usual case (80 Scarboro Ave on the Staten Island
+# waterfront, new in the 2025 list, was the first). It then had no
+# neighborhood at all, and build_seo.py, which had never met a building
+# without one, crashed on it. Such a point takes the nearest neighborhood, as
+# long as that is close: about 500 m here, in degrees. Further out than that
+# the coordinates are wrong, and saying so is better than guessing.
+NEAR_DEG = 0.005
+
+
+def locate(pt, geoms, tree):
+    """Index of the polygon holding the point, else the nearest one close by, else None."""
+    for i in tree.query(pt):
+        if geoms[i].contains(pt):
+            return int(i)
+    i = tree.nearest(pt)
+    if i is not None and geoms[int(i)].distance(pt) <= NEAR_DEG:
+        return int(i)
+    return None
+
+
 def main():
     records = json.loads(SRC.read_text())
     print(f"loaded {len(records)} buildings")
@@ -65,14 +86,9 @@ def main():
     nb_counts = {}
     for r in records:
         pt = Point(r["lon"], r["lat"])
-        idxs = tree.query(pt)
-        nta_code = None
-        nta_name = None
-        for i in idxs:
-            if geoms[i].contains(pt):
-                nta_code = feats[i].get("nta2020")
-                nta_name = feats[i].get("ntaname")
-                break
+        i = locate(pt, geoms, tree)
+        nta_code = feats[i].get("nta2020") if i is not None else None
+        nta_name = feats[i].get("ntaname") if i is not None else None
         if not nta_code:
             miss += 1
 

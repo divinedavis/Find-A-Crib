@@ -159,7 +159,7 @@ def panel(n, name, bg, lines, subline, shot, cue_text=None, dev_w=980):
 
 
 PHONE = [
-    ("home",      ["every rent-", "stabilized", "building"], "47,165 in NYC · plus LA, SF & DC",            "find your block →"),
+    ("home",      ["every rent-", "stabilized", "building"], "47,981 in NYC · plus LA, SF & DC",            "find your block →"),
     ("map",       ["search the", "block you", "want"],       "drag the map, then search this area",         "what does it cost? →"),
     ("results",   ["know the", "rent before", "you call"],   "estimated rents, units and open violations",  "look inside →"),
     ("detail",    ["know the", "building", "first"],         "open violations, complaints and pests",       "who runs it? →"),

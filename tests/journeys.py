@@ -37,6 +37,15 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
+# How many buildings the Bronx filter should show, and the whole city. Counted
+# from the repo's copy of the building file, not typed: "7,491" was the 2024
+# list's Bronx, pinned in two journeys, and it stopped the web deploy the day
+# the 2025 list went live (7,729). The repo copy changes with the list.
+with open(ROOT / "data" / "buildings.min.json") as _f:
+    _BLDS = json.load(_f)
+BRONX = f"{sum(1 for _b in _BLDS if _b.get('b') == 'Bx'):,}"
+CITYWIDE = len(_BLDS)
+del _BLDS, _f
 # The website's source files (index.html, the city shells, static/) live in
 # web/ since 2026-11-13; every repo path below that is a served file reads it.
 WEB = ROOT / 'web'
@@ -755,7 +764,7 @@ class Runner:
         first = page.evaluate("(document.querySelector('.ac-item')||{}).innerText||''")
         self.ok('Bronx' in first and 'Borough' in first, f'first suggestion should be the Bronx borough, got {first[:60]!r}', j)
         self.pick_first(page)
-        self.ok(page.evaluate(LABEL).endswith('7,491'), f'Bronx should filter to 7,491, got {page.evaluate(LABEL)}', j)
+        self.ok(page.evaluate(LABEL).endswith(BRONX), f'Bronx should filter to {BRONX}, got {page.evaluate(LABEL)}', j)
         self.ok(page.evaluate("document.getElementById('search-helper').hidden"), 'no helper card after a clean area pick', j)
         self.ok(page.evaluate("document.getElementById('q').value") == '', 'search box should clear after an area pick', j)
         n0 = page.evaluate(PINS)
@@ -835,7 +844,7 @@ class Runner:
         self.boot(page)
         self.typeq(page, '10001')
         first = page.evaluate("(document.querySelector('.ac-item')||{}).innerText||''")
-        self.ok('10001' in first or int(page.evaluate(LABEL).split(' of ')[1].replace(',', '')) < 47165, 'a NYC ZIP should narrow the results', j)
+        self.ok('10001' in first or int(page.evaluate(LABEL).split(' of ')[1].replace(',', '')) < CITYWIDE, 'a NYC ZIP should narrow the results', j)
         self.typeq(page, '10701')
         h = page.evaluate("document.getElementById('search-helper').innerText")
         self.ok('Yonkers' in h or 'Westchester' in h, f'uncovered ZIP should hand off to Westchester, got {h[:80]!r}', j)
@@ -1044,7 +1053,7 @@ class Runner:
 
     def j_deep_links_and_view(self, page, j, device):
         self.boot(page, '/?q=Bronx')
-        self.ok(page.evaluate(LABEL).endswith('7,491'), f'?q=Bronx should filter, got {page.evaluate(LABEL)}', j)
+        self.ok(page.evaluate(LABEL).endswith(BRONX), f'?q=Bronx should filter to {BRONX}, got {page.evaluate(LABEL)}', j)
         # zoom to a block, refresh: the whole city comes back, no geo chip, no remembered view
         self.boot(page, f'/#b={BBL}')
         self.ok(page.evaluate(BPINS) > 0, '#b= should zoom to the building', j)

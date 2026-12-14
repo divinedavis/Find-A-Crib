@@ -358,6 +358,14 @@ class Runner:
             # in web/). Ours would carry a findacrib.com or localhost stack.
             if str(e).startswith('Refused to evaluate a string as JavaScript') and 'findacrib.com' not in stack and 'localhost' not in stack:
                 return
+            # A sandboxed frame asking for a service worker: "Service Worker is
+            # disabled because the context is sandboxed and lacks the
+            # 'allow-same-origin' flag". Only a sandboxed frame can raise it,
+            # our pages are not framed that way and create no sandboxed frames,
+            # so it is an ad creative's. Failed phone:alerts_page twice on
+            # 2026-12-14 and stopped a deploy that never touched /alerts/.
+            if "context is sandboxed and lacks the 'allow-same-origin' flag" in str(e) and 'findacrib.com' not in stack and 'localhost' not in stack:
+                return
             # Stackless, from a third-party image decode: nothing in this repo
             # calls createImageBitmap, and it first appeared (1 in ~16 iPad
             # city-page loads) the day Mediavine's creatives went live, 9/29.

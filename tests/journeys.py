@@ -145,6 +145,7 @@ JOURNEY_EVENTS = {
     'search_zip_and_miss':  ['search'],
     'search_intents':       ['search', 'search_intent'],
     'ads_later_on_phones':  [],
+    'ads_off_after_a_death': ['ads_skipped'],
     'pin_and_list':         ['building_view'],
     'filters_and_save':     ['save', 'unsave', 'saved_view'],
     'deep_links_and_view':  ['building_view'],
@@ -2257,6 +2258,36 @@ class Runner:
         self.ok(traced, 'the trace should record when ads loaded', j)
         j.notes.append(f"loaded at {page.evaluate('(window.__mvLoaded||{}).at')} ms")
 
+    def j_ads_off_after_a_death(self, page, j, device):
+        """A phone sitting whose page died gets no ad stack again (2026-12-14
+        digest: an iPhone dead 0.75 s after the ad tag went in, the sixth
+        within seconds of it in 45 days; on 12/6 one iPhone died three times in
+        six minutes because each reload brought the ads back). The reload is a
+        page that boots in the same tab moments after one that never said
+        goodbye."""
+        if device != 'phone':
+            return
+        seen = []
+        page.on('request', lambda r: seen.append(r.url) if 'scriptwrapper.com/tags/' in r.url else None)
+        self.boot(page, wait_pins=False)
+        self.ok(not seen, 'a phone requested Mediavine in its first seconds', j)
+        # What the killed page leaves behind: its trace, on screen to the end,
+        # no pagehide. Written the moment before the reload.
+        page.evaluate("""(() => { const t = Date.now(), at = i => (t - 1000 * (3 - i)) % 1e7;
+          localStorage.setItem('fac.trace.p.journeydead', JSON.stringify({ at: t - 20000, sid: sessionStorage.getItem('fac_sid'),
+            s: [[at(0), 'tick'], [at(1), 'ads:load idle'], [at(2), 'tick'], [at(3), 'win-resize 430x687']] })); })()""")
+        self.ok(page.evaluate("!!sessionStorage.getItem('fac_sid')"), 'the page has no sitting id to match a trace against', j)
+        self.boot(page, wait_pins=False)
+        self.wait_until(page, "!!window.__mvSkipped", 20000)
+        skipped = page.evaluate("window.__mvSkipped || null")
+        self.ok(bool(skipped) and skipped.get('why') == 'died', f'the reload after a death should hold the ads back, got {skipped!r}', j)
+        self.ok(not seen and not page.evaluate("!!window.__mvLoaded"), f'the reload after a death still requested Mediavine: {seen[:1]}', j)
+        self.ok(page.evaluate("sessionStorage.getItem('fac.died')") == '1', 'the rest of the sitting was not told', j)
+        traced = page.evaluate("(JSON.parse(localStorage.getItem(window.facTraceKey) || '{}').s || []).filter(x => String(x[1]).startsWith('ads:')).map(x => x[1]).join(',')")
+        self.ok(traced == 'ads:skip died', f'the trace should say the ads were held back, got {traced!r}', j)
+        self.ok(page.evaluate("typeof window.facAdsSkipped") == 'function', 'the page cannot log ads_skipped', j)
+        j.notes.append(f"held back at {skipped and skipped.get('at')} ms, would have been {skipped and skipped.get('would')!r}")
+
     def j_plus_no_ads(self, page, j, device):
         """Plus includes no ads (owner, 2026-09-29): a device that has seen a
         confirmed Plus membership (fac.noads) must never request Mediavine's
@@ -3065,7 +3096,7 @@ class Runner:
             if supabase_admin('GET', f'users/{uid}')[0] == 200:
                 supabase_admin('DELETE', f'users/{uid}')
 
-    JOURNEYS = ['land', 'search_address', 'search_area', 'alert_ask', 'search_zip_and_miss', 'search_intents', 'ads_later_on_phones', 'pin_and_list',
+    JOURNEYS = ['land', 'search_address', 'search_area', 'alert_ask', 'search_zip_and_miss', 'search_intents', 'ads_later_on_phones', 'ads_off_after_a_death', 'pin_and_list',
                 'filters_and_save', 'deep_links_and_view', 'city_pages', 'city_records', 'no_signed_out_flash', 'no_chip_row_flash', 'memory', 'alerts_page', 'casa_page', 'signin_modal', 'app_chip', 'app_qr_menu', 'boot_is_usable', 'city_chip', 'crash_trace_throttled', 'rerental_deal',
                 'ad_tiles', 'list_follows_zoom', 'plus_no_ads', 'building_page_link', 'remove_ads_chip', 'overlays_clear_ad', 'portal_button', 'outbound_links', 'status_chips', 'referral_gate',
                 'retired_pages', 'platform', 'web_push', 'legal_pages', 'comments_gate', 'nearby_places', 'landlords_gate', 'consent_mode', 'account_delete', 'plus_billing', 'plus_gates', 'resume_search', 'ai_features', 'qualify', 'rerentals_chip', 'rerentals_pages', 'rerental_share_link', 'tools', 'renter_tools']

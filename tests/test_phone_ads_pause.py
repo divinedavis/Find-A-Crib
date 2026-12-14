@@ -64,7 +64,9 @@ class PhoneAdsWaitForAStop(unittest.TestCase):
         self.assertIn("if (now - start >= MIN_MS && hands >= IDLE_MS && page >= QUIET_MS) return load('idle');", self.js)
 
     def test_no_rule_fires_while_typing_or_hidden(self):
-        guard = self.js.index("if (document.visibilityState === 'visible' && !typing()) {")
+        # !unsure: while a dead page's trace is being read a second time
+        # (tests/test_ads_off_after_death.py), no rule fires either.
+        guard = self.js.index("if (document.visibilityState === 'visible' && !typing() && !unsure) {")
         for rule in ("load('max')", "load('late')", "load('idle')"):
             self.assertGreater(self.js.index(rule), guard)
 

@@ -1,0 +1,231 @@
+#!/usr/bin/env python3
+"""A phone sitting whose page died gets no ad stack again (2026-12-14).
+
+The digest of 2026-12-14 had an iPhone that died 0.75 s after "ads:load idle",
+as its visitor tapped the search box: the sixth phone death within 2.4 s of the
+tag in 45 days, out of fifteen. Safari reloaded the page at once and the reload
+brought the ad stack back twenty seconds later; on 12/6 one iPhone died three
+times in six minutes that way. The loader in <head> now recognises the reload
+(same tab, within 30 s of a page that never said goodbye) and holds the tag
+back for the rest of the sitting.
+
+The loader is run for real here, in Node with a fake page and a fake clock;
+the phone `ads_off_after_a_death` journey drives it in a browser.
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "pipeline"))
+import error_report as er  # noqa: E402
+
+CITIES = ("", "dc", "la", "sf", "westchester")
+START = 1_797_227_291_000          # the reload's clock, ms
+SID = "smxmupr4222pe91"
+
+
+def loader(city=""):
+    with open(os.path.join(ROOT, "web", city, "index.html"), encoding="utf-8") as f:
+        h = f.read()
+    m = re.search(r"\(function \(\) \{\n  try \{ if \(localStorage\.getItem\('fac\.noads'\).*?\n\}\)\(\);\n", h, re.S)
+    assert m, f"web/{city}: the ad loader is gone"
+    return m.group(0)
+
+
+HARNESS = r"""
+const cfg = JSON.parse(process.argv[process.argv.length - 1]);
+let now = cfg.start;
+Date.now = () => now;
+const timers = [];
+globalThis.setTimeout = (fn, ms) => { timers.push({ at: now + (ms || 0), fn }); return timers.length; };
+const store = (init) => { const m = new Map(Object.entries(init || {}));
+  return { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => { m.set(k, String(v)); }, removeItem: k => { m.delete(k); },
+           get length() { return m.size; }, key: i => [...m.keys()][i] ?? null, dump: () => Object.fromEntries(m) }; };
+globalThis.localStorage = store(cfg.ls);
+globalThis.sessionStorage = store(cfg.ss);
+const scripts = [], steps = [], skipped = [];
+globalThis.window = globalThis;
+globalThis.document = { visibilityState: 'visible', activeElement: null, head: { appendChild: s => scripts.push(s.src) },
+                        createElement: () => ({ setAttribute() {} }) };
+globalThis.screen = { width: 430, height: 932 };
+globalThis.matchMedia = () => ({ matches: cfg.phone !== false });
+globalThis.addEventListener = () => {};
+globalThis.facTrace = s => steps.push([now - cfg.start, s]);
+globalThis.facAdsSkipped = w => skipped.push(w);
+LOADER
+// A live tab ticks: its trace changes once a second.
+if (cfg.liveKey) for (let t = 1000; t <= 60000; t += 1000) timers.push({ at: cfg.start + t, fn: () => localStorage.setItem(cfg.liveKey, 'tick ' + t) });
+const end = cfg.start + 60000;
+for (;;) {
+  const due = timers.filter(t => !t.done && t.at <= end).sort((a, b) => a.at - b.at)[0];
+  if (!due) break;
+  now = Math.max(now, due.at); due.done = true; due.fn();
+}
+console.log(JSON.stringify({ scripts: scripts.length, loaded: window.__mvLoaded || null, skipped: window.__mvSkipped || null,
+                             steps, logged: skipped, flag: sessionStorage.getItem('fac.died') }));
+"""
+
+
+def dead_trace(last_ago_ms=1250, sid=SID, steps=None, booted_ago_ms=18_000):
+    """The trace a page leaves when it is killed: no pagehide, on screen."""
+    steps = steps or ["boot", "tick", "ads:load idle", "vv-resize 338 la0 ad0 img18 v0", "tick", "win-resize 430x687"]
+    t = (START - last_ago_ms) % 10_000_000
+    return json.dumps({"at": START - booted_ago_ms, "sid": sid,
+                       "s": [[(t - 1000 * (len(steps) - 1 - i)) % 10_000_000, s] for i, s in enumerate(steps)]})
+
+
+@unittest.skipUnless(shutil.which("node"), "needs node to run the loader")
+class TheLoaderRuns(unittest.TestCase):
+    def run_loader(self, ls=None, ss=None, **cfg):
+        cfg = dict({"start": START, "ls": ls or {}, "ss": {"fac_sid": SID} if ss is None else ss}, **cfg)
+        js = HARNESS.replace("LOADER", loader())
+        out = subprocess.run(["node", "-e", js, json.dumps(cfg)], capture_output=True, text=True, timeout=30)
+        self.assertEqual(out.returncode, 0, out.stderr[-600:])
+        return json.loads(out.stdout)
+
+    def assertLoads(self, r, why="idle"):
+        self.assertEqual((r["scripts"], (r["loaded"] or {}).get("why"), r["skipped"], r["flag"]), (1, why, None, None), r)
+
+    def assertHeldBack(self, r):
+        self.assertEqual(r["scripts"], 0, r)
+        self.assertIsNone(r["loaded"])
+        self.assertEqual((r["skipped"]["why"], r["skipped"]["would"]), ("died", "idle"))
+        self.assertEqual(r["flag"], "1", "the rest of the sitting has to know")
+        self.assertEqual([s for _, s in r["steps"]], ["ads:skip died"], "one step, where the tag would have gone in")
+        self.assertGreaterEqual(r["steps"][0][0], 8000, "never among the boot steps: the report reads those as a shape")
+        self.assertEqual(r["logged"], ["idle"], "counted once, so the cost in ads can be read off the events")
+
+    def test_a_phone_with_no_history_loads_ads_as_before(self):
+        self.assertLoads(self.run_loader())
+
+    def test_the_reload_after_a_death_gets_no_ads(self):
+        """2026-12-14: last step 1.25 s before the reload booted."""
+        self.assertHeldBack(self.run_loader(ls={"fac.trace.p.dead": dead_trace()}))
+
+    def test_a_page_killed_between_two_steps_counts_too(self):
+        """In the same tab a missing goodbye is the signal, whatever the last step was."""
+        r = self.run_loader(ls={"fac.trace.p.dead": dead_trace(800, steps=["boot", "grid:done", "tick", "tick"])})
+        self.assertHeldBack(r)
+
+    def test_the_steps_clock_wrapping_between_death_and_reload(self):
+        start = 1_797_230_000_300                      # 300 ms past a wrap of the 1e7 clock
+        self.assertEqual(start % 10_000_000, 300)
+        rec = json.dumps({"at": start - 20_000, "sid": SID, "s": [[9_998_900, "tick"], [9_999_500, "grid:later"]]})
+        self.assertHeldBack(self.run_loader(ls={"fac.trace.p.dead": rec}, start=start))
+
+    def test_the_next_page_of_that_sitting_gets_none_either(self):
+        r = self.run_loader(ss={"fac_sid": SID, "fac.died": "1"})
+        self.assertEqual((r["scripts"], r["skipped"]["why"]), (0, "died"))
+
+    def test_a_page_that_said_goodbye_is_not_a_death(self):
+        steps = ["boot", "tick", "grid:done", "pagehide", "vis hidden"]
+        self.assertLoads(self.run_loader(ls={"fac.trace.p.old": dead_trace(steps=steps)}))
+        self.assertLoads(self.run_loader(ls={"fac.trace.p.old": dead_trace(steps=["boot", "pagehide", "tick", "grid:done"])}))
+
+    def test_a_tab_taken_back_in_the_background_is_not_a_death(self):
+        self.assertLoads(self.run_loader(ls={"fac.trace.p.old": dead_trace(steps=["boot", "tick", "vis hidden", "grid:feeds", "grid:done"])}))
+        self.assertLoads(self.run_loader(ls={"fac.trace.p.old": dead_trace(steps=["boot hidden", "grid:feeds", "grid:done"])}))
+        back = self.run_loader(ls={"fac.trace.p.dead": dead_trace(steps=["boot", "vis hidden", "tick", "vis visible", "grid:done"])})
+        self.assertHeldBack(back)
+
+    def test_another_sitting_or_an_old_trace_is_not_this_pages_business(self):
+        self.assertLoads(self.run_loader(ls={"fac.trace.p.x": dead_trace(sid="someone-else")}))
+        self.assertLoads(self.run_loader(ls={"fac.trace.p.x": dead_trace(sid=None)}))
+        self.assertLoads(self.run_loader(ls={"fac.trace.p.x": dead_trace(last_ago_ms=40_000, booted_ago_ms=90_000)}))
+        self.assertLoads(self.run_loader(ls={"fac.trace.p.x": dead_trace(booted_ago_ms=10_000_000 + 5_000)}),
+                         )
+        self.assertLoads(self.run_loader(ls={"fac.trace.p.x": dead_trace()}, ss={}))
+
+    def test_a_live_tab_with_the_same_sitting_id_is_not_a_death(self):
+        """A link opened in a new tab copies sessionStorage: the first page is alive and ticking."""
+        self.assertLoads(self.run_loader(ls={"fac.trace.p.live": dead_trace(300)}, liveKey="fac.trace.p.live"))
+
+    def test_junk_in_storage_never_stops_the_loader(self):
+        junk = {"fac.trace.p.a": "not json", "fac.trace.p.b": "null", "fac.trace.p.c": json.dumps({"at": START, "sid": SID, "s": "x"}),
+                "fac.trace.p.d": json.dumps({"at": START, "sid": SID, "s": []}), "fac.trace.p.e": json.dumps({"sid": SID, "s": [[1, "tick"]]}),
+                "other": "1"}
+        self.assertLoads(self.run_loader(ls=junk))
+
+    def test_desktop_and_ipad_are_untouched(self):
+        self.assertLoads(self.run_loader(ls={"fac.trace.p.dead": dead_trace()}, phone=False), why="now")
+
+    def test_plus_still_loads_nothing(self):
+        r = self.run_loader(ls={"fac.noads": "1"})
+        self.assertEqual((r["scripts"], r["loaded"], r["skipped"]), (0, None, None))
+
+
+class ThePage(unittest.TestCase):
+    def test_every_city_page_has_the_same_loader(self):
+        js = loader()
+        self.assertIn("var DIED_KEY = 'fac.died', REBOOT_MS = 30000, CONFIRM_MS = 1500", js)
+        for c in CITIES[1:]:
+            self.assertEqual(loader(c), js, f"web/{c}/index.html drifted")
+
+    def test_the_page_logs_the_skip_and_the_loader_reads_the_pages_own_keys(self):
+        with open(os.path.join(ROOT, "web", "index.html"), encoding="utf-8") as f:
+            h = f.read()
+        self.assertIn("window.facAdsSkipped = function (would) { track('ads_skipped', { why: 'died', would: would }); };", h)
+        self.assertIn("const TRACE_PREFIX = 'fac.trace.p.';", h)
+        self.assertIn("sessionStorage.getItem('fac_sid')", loader(), "the sitting id the page's own sessionId() keeps")
+        self.assertIn("try { SID = sessionStorage.getItem('fac_sid'); } catch (e) {}", h)
+        self.assertIn("localStorage.setItem(TRACE_KEY, JSON.stringify({ at: TRACE_AT, sid: TRACE_SID, s: TR }));", h,
+                      "the loader reads at / sid / s out of this record")
+
+
+def trace(steps, vid="v1"):
+    return {"event": "crash_trace", "visitor_id": vid, "created_at": "2026-12-14T05:48:15+00:00",
+            "props": {"booted": "2026-12-14T05:47:53.000Z", "ua": "iPhone", "steps": steps}}
+
+
+TODAY = [[7289078, "tick"], [7289519, "ads:load idle"], [7289866, "vv-resize 338 la0 ad0 img18 v0"],
+         [7290081, "tick"], [7290265, "win-resize 430x687"]]
+
+
+class TheEmailSaysSo(unittest.TestCase):
+    def crashes(self, *rows):
+        return er.crashes(list(rows), None, kept_going=lambda *a: None)
+
+    def test_time_since_the_ad_tag(self):
+        self.assertEqual(er.since_ad_tag(TODAY), 746)
+        self.assertIsNone(er.since_ad_tag([[1, "tick"], [2, "grid:done"]]))
+        self.assertEqual(er.since_ad_tag([[9_999_900, "ads:load max"], [200, "grid:same"]]), 300, "the steps' clock wraps")
+        self.assertEqual(er.since_ad_tag([[1, "ads:load idle"], [5, "tick"], [900, "ads:load late"], [1000, "x"]]), 100, "the last tag")
+        for junk in ([], [["x", "ads:load idle"], [2, "y"]], [None, "ads:load idle"], "ads:load"):
+            self.assertIsNone(er.since_ad_tag(junk), junk)
+
+    def test_a_death_right_after_the_tag_is_labelled(self):
+        out = self.crashes(trace(TODAY))
+        e = out["win-resize 430x687"]
+        self.assertEqual((e["n"], e["ad_ms"], e["no_ads"]), (1, [746], 0))
+        self.assertEqual(er.ads_note(e), "0.7 s after the ad tag went in")
+        html, text = er.build("last 24 hours", {}, out, {}, er.Counter(), er.Counter(), {}, set())
+        self.assertIn("1x  1 people  win-resize 430x687  (0.7 s after the ad tag went in)", text)
+        self.assertIn("0.7 s after the ad tag went in</td>", html)
+
+    def test_a_death_long_after_the_tag_is_not(self):
+        late = [[1000, "ads:load idle"], [1000 + er.AD_BOOT_MS + 1, "la:mount 1/0"]]
+        e = self.crashes(trace(late))["la:mount 1/0"]
+        self.assertEqual((e["ad_ms"], er.ads_note(e)), ([], ""))
+        html, text = er.build("last 24 hours", {}, {"la:mount 1/0": e}, {}, er.Counter(), er.Counter(), {}, set())
+        self.assertIn("1 people  la:mount 1/0\n", text + "\n")
+        self.assertNotIn("ad tag", text)
+
+    def test_a_death_with_ads_held_back_says_that(self):
+        """If these keep coming, ads were not what killed the page."""
+        steps = [[1000, "tick"], [9000, "ads:skip died"], [12000, "tick"], [12500, "grid:done"]]
+        e = self.crashes(trace(steps))["grid:done"]
+        self.assertEqual((e["ad_ms"], e["no_ads"], er.ads_note(e)), ([], 1, "ads were held back on this page"))
+
+    def test_a_group_of_deaths_says_how_many(self):
+        other = [[1, "tick"], [50, "win-resize 430x687"]]
+        e = self.crashes(trace(TODAY), trace(other, "v2"))["win-resize 430x687"]
+        self.assertEqual(er.ads_note(e), "0.7 s after the ad tag went in (1 of 2)")
+
+
+if __name__ == "__main__":
+    unittest.main()

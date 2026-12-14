@@ -502,6 +502,34 @@ def _frozen_auth_echo(steps):
     return gap > FROZEN_TAB_MS
 
 
+# How long after the ad tag a death still reads as "the ad stack was booting".
+# Six of the fifteen phone deaths in the 45 days to 2026-12-14 came 0.7 to
+# 2.4 s after "ads:load"; the next nearest was 6.8 s. The email says so beside
+# the step, because "win-resize 430x687" alone tells its reader nothing.
+AD_BOOT_MS = 5000
+
+
+def since_ad_tag(steps):
+    """Milliseconds from the trace's last "ads:load" step to its last step, or
+    None when the tag did not go in within the steps the trace kept."""
+    try:
+        tags = [int(s[0]) for s in steps if isinstance(s, list) and len(s) > 1 and str(s[1]).startswith("ads:load")]
+        return (int(steps[-1][0]) - tags[-1]) % TRACE_WRAP_MS if tags else None
+    except (TypeError, ValueError, IndexError):
+        return None
+
+
+def ads_note(e):
+    """What a death group has to do with ads, in words, or ""."""
+    bits = []
+    if e.get("ad_ms"):
+        bits.append(f"{min(e['ad_ms']) / 1000:.1f} s after the ad tag went in"
+                    + (f" ({len(e['ad_ms'])} of {e['n']})" if e["n"] > 1 else ""))
+    if e.get("no_ads"):
+        bits.append("ads were held back on this page" + (f" ({e['no_ads']} of {e['n']})" if e["n"] > 1 else ""))
+    return "; ".join(bits)
+
+
 def crashes(rows, key=None, kept_going=visitor_kept_going, found=None, max_lookups=SHADOW_LOOKUPS,
             cut_short=None):
     """Traces that look like the page died mid-work (see the module docstring).
@@ -512,7 +540,7 @@ def crashes(rows, key=None, kept_going=visitor_kept_going, found=None, max_looku
     # (the tests, offline) gets no network from the other either.
     if cut_short is None:
         cut_short = page_went_on if kept_going is visitor_kept_going else (lambda key, row: None)
-    out = defaultdict(lambda: {"n": 0, "people": set(), "uas": Counter(), "last": ""})
+    out = defaultdict(lambda: {"n": 0, "people": set(), "uas": Counter(), "last": "", "ad_ms": [], "no_ads": 0})
     boot_only = defaultdict(list)
     quiet_shadows = defaultdict(list)
 
@@ -526,6 +554,12 @@ def crashes(rows, key=None, kept_going=visitor_kept_going, found=None, max_looku
         e["uas"][("iPhone" if "iPhone" in ua else "iPad" if "iPad" in ua else
                   "Android" if "Android" in ua else "Desktop")] += 1
         e["last"] = r["created_at"]
+        steps = (r.get("props") or {}).get("steps") or []
+        gap = since_ad_tag(steps)
+        if gap is not None and gap <= AD_BOOT_MS:
+            e["ad_ms"].append(gap)
+        if any(isinstance(s, list) and len(s) > 1 and str(s[1]).startswith("ads:skip") for s in steps):
+            e["no_ads"] += 1
 
     for r in rows:
         if r["event"] != "crash_trace":
@@ -1181,8 +1215,8 @@ def build(window_label, js, crash, app, five, tracebacks, stale, new_msgs, crons
         parts.append(f"<p style='font:13px system-ui;color:#666;margin:6px 0 0'>Plus {sum(v['n'] for v in noisy)} "
                      f"browser-noise error{'s' if sum(v['n'] for v in noisy) != 1 else ''} (ad scripts, extensions, "
                      f"dropped connections) — not shown, nothing to fix.</p>")
-    parts.append(table("Pages that died mid-work", ["Last thing it did", "Times", "People", "Device"], [
-        [esc(k), v["n"], len(v["people"]), esc(v["uas"].most_common(1)[0][0] if v["uas"] else "—")]
+    parts.append(table("Pages that died mid-work", ["Last thing it did", "Times", "People", "Device", "Ads"], [
+        [esc(k), v["n"], len(v["people"]), esc(v["uas"].most_common(1)[0][0] if v["uas"] else "—"), esc(ads_note(v) or "—")]
         for k, v in sorted(crash.items(), key=lambda kv: -kv[1]["n"])[:10]]))
     parts.append(table("iPhone app failures", ["What failed", "Times", "People"], [
         [esc(k), v["n"], len(v["people"])] for k, v in sorted(app.items(), key=lambda kv: -kv[1]["n"])[:10]]))
@@ -1209,7 +1243,8 @@ def build(window_label, js, crash, app, five, tracebacks, stale, new_msgs, crons
         if d:
             lines.append(title + ":")
             for k, v in sorted(d.items(), key=lambda kv: -kv[1]["n"])[:10]:
-                lines.append(f"  {v['n']:>4}x  {len(v['people'])} people  {k}")
+                note = ads_note(v) if d is crash else ""
+                lines.append(f"  {v['n']:>4}x  {len(v['people'])} people  {k}" + (f"  ({note})" if note else ""))
         if title == "JavaScript errors" and noisy:
             lines.append(f"  (plus {sum(v['n'] for v in noisy)} browser-noise errors: ad scripts, extensions, dropped connections)")
             lines.append("")

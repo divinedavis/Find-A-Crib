@@ -211,6 +211,11 @@ AD_HOSTS = ("scriptwrapper.com", "mediavine.com", "journeymv.com", "optable.co",
             "(ox_esp)",
             # Google's IMA video-ad SDK and its creatives, inside Mediavine's player.
             "imasdk.googleapis.com", "tpc.googlesyndication.com",
+            # Google's ad server. A video creative threw its own tag URL as
+            # the error text, with no scheme for third_party_only to read
+            # ("/ad.doubleclick.net/ddm/pfadx/..."): phone:alerts_page,
+            # 2026-12-14, first pass of a deploy.
+            "doubleclick.net",
             # An ad-tech targeting call in Mediavine's stack, blocked by CORS
             # in a test browser (seen 2026-10-04 on the live site only).
             "alocdn.com",

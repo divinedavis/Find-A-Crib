@@ -147,6 +147,7 @@ struct HPDRecordsView: View {
         case .pests:
             if violations.isEmpty {
                 note(String(localized: "No pest violation on record for this building — HPD has never cited roaches, mice, rats or bedbugs here."))
+                    .accessibilityIdentifier("pest-none")
             } else {
                 if violations.count >= HPDRecords.limit {
                     note(String(localized: "The \(HPDRecords.limit) most recent pest violations, newest first."))

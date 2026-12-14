@@ -32,8 +32,17 @@ extension FindACribUITests {
             XCTAssertTrue(app.descendants(matching: .any)["hpd-records-pests"].firstMatch.waitForExistence(timeout: 15))
             let summary = app.descendants(matching: .any)["pest-summary"].firstMatch
             if summary.waitForExistence(timeout: 20) {
+                // The summary card shows for every building, cited or not, and
+                // this route opens whichever Brooklyn building is cheapest
+                // today. On 2026-12-14 that was one HPD has never cited: the
+                // page said so, the test wanted a row, and the nightly build
+                // failed twice. The page has to show its citations or say
+                // there are none on record, and never both.
                 let row = app.descendants(matching: .any)["pest-row"].firstMatch
-                XCTAssertTrue(row.waitForExistence(timeout: 10), "a cited building lists its rows")
+                let none = app.descendants(matching: .any)["pest-none"].firstMatch
+                let listed = row.waitForExistence(timeout: 10)
+                XCTAssertTrue(listed || none.waitForExistence(timeout: 5), "the pest page lists its citations or says none are on record")
+                XCTAssertFalse(listed && none.exists, "citations listed under a line saying there are none")
                 shot("3-pest-page")
             }
         }

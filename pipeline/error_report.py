@@ -122,10 +122,11 @@ def service_key():
     sys.exit("no SUPABASE_SERVICE_ROLE_KEY in the environment")
 
 
-def events(since_iso, key):
-    """Every event in the window, paged."""
-    q = urllib.parse.urlencode({"select": "event,props,path,visitor_id,created_at",
-                                "created_at": f"gte.{since_iso}", "order": "id.asc"})
+def events(since_iso, key, event=None):
+    """Every event in the window, paged; one kind of event when `event` names it."""
+    q = urllib.parse.urlencode(dict({"select": "event,props,path,visitor_id,created_at",
+                                     "created_at": f"gte.{since_iso}", "order": "id.asc"},
+                                    **({"event": f"eq.{event}"} if event else {})))
     out, start = [], 0
     while True:
         req = urllib.request.Request(f"{SUPABASE_URL}/rest/v1/events?{q}", headers={
@@ -528,6 +529,61 @@ def ads_note(e):
     if e.get("no_ads"):
         bits.append("ads were held back on this page" + (f" ({e['no_ads']} of {e['n']})" if e["n"] > 1 else ""))
     return "; ".join(bits)
+
+
+# A death at the ad tag is known and answered for, so on its own it sends no
+# email (owner, 2026-12-15, asked to choose between leaving phone ads alone,
+# fewer of them and none: "do what you think is best").
+#
+# The ads stay. Phones were 61% of the site's ad views in the 30 days to that
+# date (4,612 of 7,534) and ads are the site's income; the death is about 1 in
+# 250 phone sittings that show an ad (7 of 16 phone deaths in six weeks, all
+# within 2.5 s of the tag); three changes to when the tag goes in did not move
+# it; and since 2026-12-14 the page that Safari reloads loads no ads for the
+# rest of the sitting, so the visitor gets one reload and not a second death.
+# That left the morning email saying "1 page deaths" about once a week for
+# something nobody was going to change.
+#
+# What still sends: any other death, two at the tag in one digest (the usual
+# is one in six days, and two from one phone would mean the hold-back failed),
+# or AD_DEATHS_LOUD of them in AD_DEATHS_DAYS (about double the usual two), at
+# which point leaving the ads alone needs looking at again.
+AD_DEATHS_A_DAY = 2
+AD_DEATHS_DAYS = 14
+AD_DEATHS_LOUD = 5
+
+
+def ad_deaths(crash):
+    """How many of the counted deaths came while the ad stack was booting."""
+    return sum(len(v.get("ad_ms") or []) for v in crash.values())
+
+
+def ad_deaths_lately(key, days=AD_DEATHS_DAYS, fetch=None, now=None, **rules):
+    """Deaths at the ad tag over the last `days`, or None if that cannot be read
+    (the digest then judges the day on its own). `rules` go to crashes()."""
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    since = (now - datetime.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    try:
+        rows = (fetch or events)(since, key, "crash_trace")
+        # Only the traces that end at the tag go through the death rules: they
+        # are a handful, and each can cost two lookups.
+        near = []
+        for r in rows:
+            gap = since_ad_tag(((r.get("props") if isinstance(r, dict) else None) or {}).get("steps") or [])
+            if gap is not None and gap <= AD_BOOT_MS:      # 0 counts: the tag was the last step
+                near.append(r)
+        return ad_deaths(crashes(near, key, **rules))
+    except Exception as e:  # noqa: BLE001 - a count for one sentence must not stop the digest
+        print(f"ad deaths over {days} days: not read ({type(e).__name__})", file=sys.stderr)
+        return None
+
+
+def deaths_worth_a_digest(crash, lately=None) -> bool:
+    """Whether the day's page deaths are news. See AD_DEATHS_A_DAY above."""
+    at_tag = ad_deaths(crash)
+    if sum(v["n"] for v in crash.values()) > at_tag:
+        return True
+    return at_tag >= AD_DEATHS_A_DAY or (lately or 0) >= AD_DEATHS_LOUD
 
 
 def crashes(rows, key=None, kept_going=visitor_kept_going, found=None, max_lookups=SHADOW_LOOKUPS,
@@ -1174,8 +1230,17 @@ def esc(s):
     return (str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
 
 
+def ad_deaths_line(crash, lately):
+    """The sentence under the page deaths that puts the ad ones in proportion."""
+    if not ad_deaths(crash) or lately is None:
+        return ""
+    return (f"At the ad tag: {lately} in the last {AD_DEATHS_DAYS} days. Ads stay on phones, and the page "
+            f"Safari reloads loads none. This email is sent for {AD_DEATHS_A_DAY} in a day or "
+            f"{AD_DEATHS_LOUD} in {AD_DEATHS_DAYS} days.")
+
+
 def build(window_label, js, crash, app, five, tracebacks, stale, new_msgs, crons=None,
-          claims=None):
+          claims=None, ad_lately=None):
     def table(title, headers, rows):
         if not rows:
             return ""
@@ -1218,6 +1283,8 @@ def build(window_label, js, crash, app, five, tracebacks, stale, new_msgs, crons
     parts.append(table("Pages that died mid-work", ["Last thing it did", "Times", "People", "Device", "Ads"], [
         [esc(k), v["n"], len(v["people"]), esc(v["uas"].most_common(1)[0][0] if v["uas"] else "—"), esc(ads_note(v) or "—")]
         for k, v in sorted(crash.items(), key=lambda kv: -kv[1]["n"])[:10]]))
+    if ad_deaths_line(crash, ad_lately):
+        parts.append(f"<p style='font:13px system-ui;color:#666;margin:6px 0 0'>{esc(ad_deaths_line(crash, ad_lately))}</p>")
     parts.append(table("iPhone app failures", ["What failed", "Times", "People"], [
         [esc(k), v["n"], len(v["people"])] for k, v in sorted(app.items(), key=lambda kv: -kv[1]["n"])[:10]]))
     parts.append(table("Server errors (5xx)", ["Status and path", "Times"], [[esc(k), n] for k, n in five.most_common(10)]))
@@ -1245,6 +1312,8 @@ def build(window_label, js, crash, app, five, tracebacks, stale, new_msgs, crons
             for k, v in sorted(d.items(), key=lambda kv: -kv[1]["n"])[:10]:
                 note = ads_note(v) if d is crash else ""
                 lines.append(f"  {v['n']:>4}x  {len(v['people'])} people  {k}" + (f"  ({note})" if note else ""))
+            if d is crash and ad_deaths_line(crash, ad_lately):
+                lines.append("  " + ad_deaths_line(crash, ad_lately))
         if title == "JavaScript errors" and noisy:
             lines.append(f"  (plus {sum(v['n'] for v in noisy)} browser-noise errors: ad scripts, extensions, dropped connections)")
             lines.append("")
@@ -1257,7 +1326,8 @@ def build(window_label, js, crash, app, five, tracebacks, stale, new_msgs, crons
     return html, "\n".join(lines)
 
 
-def worth_emailing(digest, js, new_msgs, crash, app, five, tracebacks, stale, crons, claims) -> bool:
+def worth_emailing(digest, js, new_msgs, crash, app, five, tracebacks, stale, crons, claims,
+                   ad_lately=None) -> bool:
     """Whether this run sends an email at all.
 
     Hourly: something never seen before, something breaking on the server, or
@@ -1265,10 +1335,12 @@ def worth_emailing(digest, js, new_msgs, crash, app, five, tracebacks, stale, cr
     never counts on either (owner, 2026-11-16: "If I don't get any errors I
     shouldn't get alert emails": the 2026-11-15 digest was sent with nothing
     in it but "plus 64 browser-noise errors", because the digest counted the
-    noise the hourly run already skipped)."""
+    noise the hourly run already skipped). Nor does a lone page death at the
+    ad tag: see AD_DEATHS_A_DAY."""
     if digest:
         real_js = any(not v["noise"] for v in js.values())
-        return bool(real_js or crash or app or five or tracebacks or stale or crons or claims)
+        return bool(real_js or deaths_worth_a_digest(crash, ad_lately) or app or five or tracebacks or stale
+                    or crons or claims)
     return bool(new_msgs) or bool(tracebacks) or bool(stale) or sum(five.values()) >= 5 \
         or sum(v["n"] for v in crash.values()) >= 10 or sum(v["n"] for v in app.values()) >= 3
 
@@ -1309,7 +1381,10 @@ def main():
     # emails. The digest fires once a morning at 08:10 ET and names it in the
     # subject line, which is one email per day of outage and the first of them
     # on the morning after the first missed night.
-    worth_it = worth_emailing(a.digest, js, new_msgs, crash, app, five, tracebacks, stale, crons, claims)
+    # Read only on a morning with a death at the ad tag: one more request.
+    ad_lately = ad_deaths_lately(service_key()) if a.digest and ad_deaths(crash) else None
+    worth_it = worth_emailing(a.digest, js, new_msgs, crash, app, five, tracebacks, stale, crons, claims,
+                              ad_lately)
     if not a.digest:
         crons = {}
         # Digest-only for the same reason as a dead cron: a page that has been
@@ -1320,9 +1395,13 @@ def main():
 
     label = f"last {a.hours:g}h" if a.hours != 24 else "last 24 hours"
     html, text = build(label, js, crash, app, five, tracebacks, stale, new_msgs, crons,
-                       claims)
+                       claims, ad_lately)
     counts = (f"js {sum(v['n'] for v in js.values())} ({len(new_msgs)} new), crashes "
-              f"{sum(v['n'] for v in crash.values())}, app {sum(v['n'] for v in app.values())}, "
+              f"{sum(v['n'] for v in crash.values())}"
+              + (f" ({ad_deaths(crash)} at the ad tag"
+                 + (f", {ad_lately} in {AD_DEATHS_DAYS} days" if ad_lately is not None else "") + ")"
+                 if ad_deaths(crash) else "")
+              + f", app {sum(v['n'] for v in app.values())}, "
               f"5xx {sum(five.values())}, tracebacks {sum(tracebacks.values())}, stale {len(stale)}"
               + (f", dead crons {len(crons)}" if crons else "")
               + (f", stale page promises {len(claims)}" if claims else "")

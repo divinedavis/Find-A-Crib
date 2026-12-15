@@ -227,5 +227,116 @@ class TheEmailSaysSo(unittest.TestCase):
         self.assertEqual(er.ads_note(e), "0.7 s after the ad tag went in (1 of 2)")
 
 
+class QuietAboutTheKnownDeath(unittest.TestCase):
+    """Owner, 2026-12-15, on leaving phone ads alone, cutting them or dropping
+    them: "do what you think is best". They stay, so a lone death at the ad
+    tag is no longer a morning email; more of them than usual still is."""
+    OTHER = [[1, "tick"], [50, "grid:done"]]
+    AT_THE_TAG = [[1000, "tick"], [5000, "ads:load idle"]]        # 2026-12-15: "0.0 s after the ad tag went in"
+
+    def crashes(self, *rows):
+        return er.crashes(list(rows), None, kept_going=lambda *a: None)
+
+    def digest(self, crash, lately=None, **kw):
+        args = dict(js={}, new_msgs=set(), crash=crash, app={}, five={}, tracebacks={}, stale=[], crons={}, claims={})
+        args.update(kw)
+        return er.worth_emailing(True, ad_lately=lately, **args)
+
+    def test_one_death_at_the_tag_sends_nothing(self):
+        for steps in (TODAY, self.AT_THE_TAG):
+            crash = self.crashes(trace(steps))
+            self.assertEqual((sum(v["n"] for v in crash.values()), er.ad_deaths(crash)), (1, 1), steps)
+            self.assertFalse(self.digest(crash))
+            self.assertFalse(self.digest(crash, lately=er.AD_DEATHS_LOUD - 1))
+
+    def test_any_other_death_still_sends(self):
+        self.assertTrue(self.digest(self.crashes(trace(self.OTHER))))
+        self.assertTrue(self.digest(self.crashes(trace(TODAY), trace(self.OTHER, "v2"))), "one of each")
+        held = [[1000, "tick"], [9000, "ads:skip died"], [12000, "tick"], [12500, "grid:done"]]
+        self.assertTrue(self.digest(self.crashes(trace(held))), "a death with the ads held back is not the ads")
+        late = [[1000, "ads:load idle"], [1000 + er.AD_BOOT_MS + 1, "la:mount 1/0"]]
+        self.assertTrue(self.digest(self.crashes(trace(late))))
+
+    def test_more_than_usual_still_sends(self):
+        two = self.crashes(trace(TODAY), trace(self.AT_THE_TAG, "v2"))
+        self.assertEqual(er.ad_deaths(two), er.AD_DEATHS_A_DAY)
+        self.assertTrue(self.digest(two), "two in a day: twice from one phone would mean the hold-back failed")
+        self.assertTrue(self.digest(self.crashes(trace(TODAY)), lately=er.AD_DEATHS_LOUD))
+
+    def test_everything_else_in_the_digest_is_untouched(self):
+        one = self.crashes(trace(TODAY))
+        self.assertTrue(self.digest(one, stale=["hc.json"]))
+        self.assertTrue(self.digest(one, app={"purchase": {"n": 1}}))
+        self.assertFalse(self.digest({}))
+        hourly = dict(js={}, new_msgs=set(), app={}, five={}, tracebacks={}, stale=[], crons={}, claims={})
+        self.assertFalse(er.worth_emailing(False, crash=one, **hourly), "the hourly run never mailed one death")
+        ten = {"x": {"n": 10, "ad_ms": [700] * 10}}
+        self.assertTrue(er.worth_emailing(False, crash=ten, **hourly), "a burst is a burst, tag or not")
+
+    def test_the_fortnight_count_reads_only_traces_that_end_at_the_tag(self):
+        asked = []
+        rows = [trace(TODAY), trace(self.AT_THE_TAG, "v2"), trace(self.OTHER, "v3"),
+                trace([[1000, "ads:load idle"], [1000 + er.AD_BOOT_MS + 1, "grid:done"]], "v4"),
+                {"event": "crash_trace", "visitor_id": "v5", "created_at": "x", "props": None}, "junk", None]
+        seen = []
+
+        def fetch(since, key, event):
+            asked.append((since, key, event))
+            return rows
+
+        def rules(key, visitor, booted):
+            seen.append(visitor)
+
+        now = er.datetime.datetime(2026, 12, 15, 13, 10, tzinfo=er.datetime.timezone.utc)
+        self.assertEqual(er.ad_deaths_lately("k", fetch=fetch, now=now, kept_going=rules), 2)
+        self.assertEqual(asked, [("2026-12-01T13:10:00Z", "k", "crash_trace")])
+        self.assertNotIn("v3", seen, "a trace nowhere near the tag costs no lookup")
+
+    def test_a_count_that_cannot_be_read_is_none_and_the_day_is_judged_alone(self):
+        def down(since, key, event):
+            raise OSError("no route")
+        self.assertIsNone(er.ad_deaths_lately("k", fetch=down))
+        self.assertFalse(self.digest(self.crashes(trace(TODAY)), lately=None))
+
+    def test_events_can_ask_for_one_kind(self):
+        urls = []
+
+        class Reply:
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            def read(self): return b"[]"
+
+        def urlopen(req, timeout=0):
+            urls.append(req.full_url)
+            return Reply()
+
+        real, er.urllib.request.urlopen = er.urllib.request.urlopen, urlopen
+        try:
+            er.events("2026-12-01T00:00:00Z", "k", "crash_trace")
+            er.events("2026-12-01T00:00:00Z", "k")
+        finally:
+            er.urllib.request.urlopen = real
+        self.assertIn("event=eq.crash_trace", urls[0])
+        self.assertNotIn("event=", urls[1].split("?", 1)[1].replace("select=event", ""))
+
+    def test_the_email_puts_the_ad_deaths_in_proportion(self):
+        crash = self.crashes(trace(TODAY), trace(self.OTHER, "v2"))
+        html, text = er.build("last 24 hours", {}, crash, {}, er.Counter(), er.Counter(), {}, set(), ad_lately=3)
+        line = "At the ad tag: 3 in the last 14 days. Ads stay on phones, and the page Safari reloads loads none. " \
+               "This email is sent for 2 in a day or 5 in 14 days."
+        self.assertIn("  " + line, text)
+        self.assertIn(line + "</p>", html)
+        html, text = er.build("last 24 hours", {}, self.crashes(trace(self.OTHER)), {}, er.Counter(), er.Counter(), {}, set(), ad_lately=3)
+        self.assertNotIn("At the ad tag", text + html, "no ad death today, no sentence")
+        html, text = er.build("last 24 hours", {}, crash, {}, er.Counter(), er.Counter(), {}, set())
+        self.assertNotIn("At the ad tag", text + html, "no count, no sentence")
+
+    def test_the_morning_run_counts_once_and_only_on_a_day_with_one(self):
+        with open(os.path.join(ROOT, "pipeline", "error_report.py"), encoding="utf-8") as f:
+            main = f.read().split("def main():")[1]
+        self.assertIn("ad_lately = ad_deaths_lately(service_key()) if a.digest and ad_deaths(crash) else None", main)
+        self.assertEqual(main.count("ad_deaths_lately("), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

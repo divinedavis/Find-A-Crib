@@ -1,35 +1,35 @@
 {
-"updated": 1797062703,
-"updated_iso": "2026-12-12T08:05:03+00:00",
+"updated": 1797325503,
+"updated_iso": "2026-12-15T09:05:03+00:00",
 "count": 51,
 "listings": [
 {
-"id": "a0Ycs00002P4ldfEAB",
-"name": "1919 Cornaga Avenue",
-"kind": "Lottery",
+"id": "a0Ycs00002cKXTxEAO",
+"name": "Tribeca Park",
+"kind": "Waitlist",
 "status": "Open",
 "ptype": "Rental",
-"boro": "Q",
-"county": "Queens",
-"min_income": 49714,
-"max_income": 128240,
-"due": "12/14/2026",
+"boro": "M",
+"county": "New York (Manhattan)",
+"min_income": 132377,
+"max_income": 176410,
+"due": "3/15/2027",
 "fee": null,
 "phone": null,
-"url": "https://housingsearch.hcr.ny.gov/housing/s/waitlist/a0Ycs00002P4ldfEAB/detail",
-"info": "https://housingsearch.hcr.ny.gov/housing/s/",
-"desc": "19-19 Cornaga Avenue is a newly constructed 9-story affordable and supportive housing development located in Downtown Far Rockaway, Queens, New York. The building is offering 31 new units of affordable housing. Units are available in studio, one-bedroom, and two-bedroom units ranging from 331 to 652 square feet. Apartments come equipped with EnergyStar appliances, high-efficiency LED lights, and e",
-"image": "https://nyshcr.my.site.com/housing/file-asset/069cs00002OEcpvAAD?oid=00D8y0000008f2FEAQ",
+"url": "https://housingsearch.hcr.ny.gov/housing/s/waitlist/a0Ycs00002cKXTxEAO/detail",
+"info": null,
+"desc": null,
+"image": "https://nyshcr.my.site.com/housing/file-asset/069cs00002HzvziAAB?oid=00D8y0000008f2FEAQ",
 "senior": false,
 "accessible": false,
 "approx": false,
 "buildings": [
 {
-"street": "19-19 Cornaga Avenue",
-"zip": "11691",
-"bbl": null,
-"lat": 40.60203,
-"lng": -73.75223
+"street": "400 Chambers Street",
+"zip": "10282",
+"bbl": "1000167522",
+"lat": 40.717752,
+"lng": -74.015323
 }
 ]
 },
@@ -87,7 +87,7 @@
 {
 "street": "4519 White Plains Road",
 "zip": "10470",
-"bbl": null,
+"bbl": "2050810089",
 "lat": 40.90062,
 "lng": -73.85296
 }

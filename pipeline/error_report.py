@@ -535,19 +535,26 @@ def ads_note(e):
 # email (owner, 2026-12-15, asked to choose between leaving phone ads alone,
 # fewer of them and none: "do what you think is best").
 #
-# The ads stay. Phones were 61% of the site's ad views in the 30 days to that
-# date (4,612 of 7,534) and ads are the site's income; the death is about 1 in
-# 250 phone sittings that show an ad (7 of 16 phone deaths in six weeks, all
-# within 2.5 s of the tag); three changes to when the tag goes in did not move
-# it; and since 2026-12-14 the page that Safari reloads loads no ads for the
-# rest of the sitting, so the visitor gets one reload and not a second death.
-# That left the morning email saying "1 page deaths" about once a week for
-# something nobody was going to change.
+# What was done instead of any of the three: five of the seven deaths within
+# seconds of the tag since 2026-11-20 were iPhones on Safari 26.5, a tenth of
+# the iPhone visits (about 1 visit in 18 on that Safari died at the tag, 1 in
+# 400 on every other iPhone), so web/index.html loads that Safari no ad stack
+# and everyone else keeps their ads. Phones were 61% of the site's ad views in
+# the 30 days before (4,612 of 7,534) and ads are the site's income. Three
+# changes to when the tag goes in had not moved the number, and since
+# 2026-12-14 the page Safari reloads after a death loads no ads for the rest
+# of the sitting, so nobody dies twice.
 #
-# What still sends: any other death, two at the tag in one digest (the usual
-# is one in six days, and two from one phone would mean the hold-back failed),
-# or AD_DEATHS_LOUD of them in AD_DEATHS_DAYS (about double the usual two), at
-# which point leaving the ads alone needs looking at again.
+# What is left is about one death at the tag a fortnight, each one a single
+# reload, and nobody is going to change anything for it. An email saying
+# "1 page deaths" for that is the email the owner asked not to get.
+#
+# What still sends: any other death, two at the tag in one digest (two from
+# one phone would mean the hold-back failed), or AD_DEATHS_LOUD of them in
+# AD_DEATHS_DAYS, which is when the ads need looking at again. Safari 26.5 is
+# left out of that count: its deaths are from before it stopped loading ads,
+# or from a page the phone had kept.
+AD_HELD_UA = re.compile(r"iPhone OS 18_7 .*Version/26\.5(\.\d+)* ")      # the same test web/index.html makes
 AD_DEATHS_A_DAY = 2
 AD_DEATHS_DAYS = 14
 AD_DEATHS_LOUD = 5
@@ -569,9 +576,10 @@ def ad_deaths_lately(key, days=AD_DEATHS_DAYS, fetch=None, now=None, **rules):
         # are a handful, and each can cost two lookups.
         near = []
         for r in rows:
-            gap = since_ad_tag(((r.get("props") if isinstance(r, dict) else None) or {}).get("steps") or [])
-            if gap is not None and gap <= AD_BOOT_MS:      # 0 counts: the tag was the last step
-                near.append(r)
+            p = (r.get("props") if isinstance(r, dict) else None) or {}
+            gap = since_ad_tag(p.get("steps") or [])
+            if gap is not None and gap <= AD_BOOT_MS and not AD_HELD_UA.search(str(p.get("ua") or "")):
+                near.append(r)                             # a gap of 0 counts: the tag was the last step
         return ad_deaths(crashes(near, key, **rules))
     except Exception as e:  # noqa: BLE001 - a count for one sentence must not stop the digest
         print(f"ad deaths over {days} days: not read ({type(e).__name__})", file=sys.stderr)
@@ -1234,9 +1242,9 @@ def ad_deaths_line(crash, lately):
     """The sentence under the page deaths that puts the ad ones in proportion."""
     if not ad_deaths(crash) or lately is None:
         return ""
-    return (f"At the ad tag: {lately} in the last {AD_DEATHS_DAYS} days. Ads stay on phones, and the page "
-            f"Safari reloads loads none. This email is sent for {AD_DEATHS_A_DAY} in a day or "
-            f"{AD_DEATHS_LOUD} in {AD_DEATHS_DAYS} days.")
+    return (f"At the ad tag: {lately} in the last {AD_DEATHS_DAYS} days, leaving out Safari 26.5, which loads no "
+            f"ads now. The page Safari reloads loads none either. This email is sent for {AD_DEATHS_A_DAY} in a "
+            f"day or {AD_DEATHS_LOUD} in {AD_DEATHS_DAYS} days.")
 
 
 def build(window_label, js, crash, app, five, tracebacks, stale, new_msgs, crons=None,

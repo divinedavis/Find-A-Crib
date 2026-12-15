@@ -123,16 +123,33 @@
    opened in a new tab), and ads load as usual. The flag lives in
    sessionStorage, so it lasts for the sitting and no longer. Where the tag
    would have gone in, the trace says "ads:skip died" and the page logs
-   ads_skipped. Phones only: desktop and iPad deaths are not ad-shaped. */
+   ads_skipped. Phones only: desktop and iPad deaths are not ad-shaped.
+   An iPhone on Safari 26.5 gets no ad stack at all (2026-12-15; the owner,
+   asked whether to leave phone ads, cut them or drop them: "do what you
+   think is best"). Five of the seven deaths within seconds of the tag since
+   2026-11-20 were Safari 26.5 or 26.5.2, which is a tenth of the real iPhone
+   Safari visits in the access log over the same weeks (248 home-page loads
+   of about 2,400): about 1 visit in 18 on that version died at the tag, and
+   about 1 in 400 on every other iPhone. They were phones of every size,
+   Pro Max included, on a first visit, three of them with no ad frame yet
+   mounted, so it is that WebKit meeting the ad stack's boot and not a small
+   phone running out of memory. Everyone else keeps their ads. The cost is
+   about 6% of the site's ad views, shrinking as those phones update. The
+   trace says "ads:skip safari26.5" and ads_skipped carries the same reason.
+   Safari on iOS 26 always says "iPhone OS 18_7"; the browser the journeys
+   drive says "iPhone OS 16_0 ... Version/26.5" and still gets its ads, so
+   the tests keep exercising the loader. Take this out when Safari 26.5 is
+   gone from the traffic. */
 (function () {
   try { if (localStorage.getItem('fac.noads') === '1') return; } catch (e) {}
   var MIN_MS = 8000, IDLE_MS = 3000, QUIET_MS = 5000, LATE_MS = 30000, LATE_IDLE_MS = 1500, LATE_QUIET_MS = 3000, MAX_MS = 45000;
   function load(why) {
     if (window.__mvLoaded || window.__mvSkipped) return;
-    if (died) {
-      window.__mvSkipped = { why: 'died', would: why, at: Date.now() - start };
-      try { if (window.facTrace) window.facTrace('ads:skip died'); } catch (e) {}
-      try { if (window.facAdsSkipped) window.facAdsSkipped(why); } catch (e) {}
+    var held = died ? 'died' : risky ? 'safari26.5' : '';
+    if (held) {
+      window.__mvSkipped = { why: held, would: why, at: Date.now() - start };
+      try { if (window.facTrace) window.facTrace('ads:skip ' + held); } catch (e) {}
+      try { if (window.facAdsSkipped) window.facAdsSkipped(why, held); } catch (e) {}
       return;
     }
     window.__mvLoaded = { why: why, at: Date.now() - start };
@@ -145,7 +162,8 @@
   var start = Date.now(), phone = false;
   try { phone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600; } catch (e) {}
   if (!phone) return load('now');
-  var DIED_KEY = 'fac.died', REBOOT_MS = 30000, CONFIRM_MS = 1500, died = false, unsure = false;
+  var DIED_KEY = 'fac.died', REBOOT_MS = 30000, CONFIRM_MS = 1500, died = false, unsure = false, risky = false;
+  try { risky = /iPhone OS 18_7 .*Version\/26\.5(\.\d+)* /.test(navigator.userAgent || ''); } catch (e) {}
   try { died = sessionStorage.getItem(DIED_KEY) === '1'; } catch (e) {}
   // The traces this sitting left without a goodbye, moments before this page.
   function deadTraces() {
@@ -2915,7 +2933,7 @@ function favActive() {
   window.facTrace = tr;
   // The ad loader in <head> held the ad stack back because this sitting's
   // page died moments ago (2026-12-14); it has no track() of its own.
-  window.facAdsSkipped = function (would) { track('ads_skipped', { why: 'died', would: would }); };
+  window.facAdsSkipped = function (would, why) { track('ads_skipped', { why: why === 'safari26.5' ? why : 'died', would: would }); };
   // ---------- Mediavine's sticky banner ----------
   // Journey pins an "adhesion" ad to the bottom of the screen (live 9/29).
   // On a phone it sat on top of the List / Filters buttons and the "X of Y"

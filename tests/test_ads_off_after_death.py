@@ -48,15 +48,16 @@ const store = (init) => { const m = new Map(Object.entries(init || {}));
            get length() { return m.size; }, key: i => [...m.keys()][i] ?? null, dump: () => Object.fromEntries(m) }; };
 globalThis.localStorage = store(cfg.ls);
 globalThis.sessionStorage = store(cfg.ss);
-const scripts = [], steps = [], skipped = [];
+const scripts = [], steps = [], skipped = [], reasons = [];
 globalThis.window = globalThis;
+Object.defineProperty(globalThis, 'navigator', { value: { userAgent: cfg.ua || '' }, configurable: true });
 globalThis.document = { visibilityState: 'visible', activeElement: null, head: { appendChild: s => scripts.push(s.src) },
                         createElement: () => ({ setAttribute() {} }) };
 globalThis.screen = { width: 430, height: 932 };
 globalThis.matchMedia = () => ({ matches: cfg.phone !== false });
 globalThis.addEventListener = () => {};
 globalThis.facTrace = s => steps.push([now - cfg.start, s]);
-globalThis.facAdsSkipped = w => skipped.push(w);
+globalThis.facAdsSkipped = (w, why) => { skipped.push(w); reasons.push(why); };
 LOADER
 // A live tab ticks: its trace changes once a second.
 if (cfg.liveKey) for (let t = 1000; t <= 60000; t += 1000) timers.push({ at: cfg.start + t, fn: () => localStorage.setItem(cfg.liveKey, 'tick ' + t) });
@@ -67,7 +68,7 @@ for (;;) {
   now = Math.max(now, due.at); due.done = true; due.fn();
 }
 console.log(JSON.stringify({ scripts: scripts.length, loaded: window.__mvLoaded || null, skipped: window.__mvSkipped || null,
-                             steps, logged: skipped, flag: sessionStorage.getItem('fac.died') }));
+                             steps, logged: skipped, reasons, flag: sessionStorage.getItem('fac.died') }));
 """
 
 
@@ -99,6 +100,7 @@ class TheLoaderRuns(unittest.TestCase):
         self.assertEqual([s for _, s in r["steps"]], ["ads:skip died"], "one step, where the tag would have gone in")
         self.assertGreaterEqual(r["steps"][0][0], 8000, "never among the boot steps: the report reads those as a shape")
         self.assertEqual(r["logged"], ["idle"], "counted once, so the cost in ads can be read off the events")
+        self.assertEqual(r["reasons"], ["died"])
 
     def test_a_phone_with_no_history_loads_ads_as_before(self):
         self.assertLoads(self.run_loader())
@@ -154,6 +156,39 @@ class TheLoaderRuns(unittest.TestCase):
     def test_desktop_and_ipad_are_untouched(self):
         self.assertLoads(self.run_loader(ls={"fac.trace.p.dead": dead_trace()}, phone=False), why="now")
 
+    # Safari on iOS 26 says "iPhone OS 18_7" whatever the phone runs.
+    SAFARI = ("Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) "
+              "Version/%s Mobile/15E148 Safari/604.1")
+
+    def test_an_iphone_on_safari_26_5_gets_no_ad_stack(self):
+        """Owner, 2026-12-15: "do what you think is best". Five of the seven
+        deaths at the tag were this Safari, a tenth of the iPhone visits."""
+        for version in ("26.5", "26.5.2", "26.5.1"):
+            r = self.run_loader(ua=self.SAFARI % version)
+            self.assertEqual((r["scripts"], r["loaded"]), (0, None), version)
+            self.assertEqual((r["skipped"]["why"], r["skipped"]["would"]), ("safari26.5", "idle"), version)
+            self.assertEqual([s for _, s in r["steps"]], ["ads:skip safari26.5"], "one step, where the tag would have gone in")
+            self.assertGreaterEqual(r["steps"][0][0], 8000, "never among the boot steps")
+            self.assertEqual((r["logged"], r["reasons"]), (["idle"], ["safari26.5"]), "counted once, with its own reason")
+            self.assertIsNone(r["flag"], "nothing died: the sitting is not marked")
+
+    def test_a_death_on_that_safari_is_still_called_a_death(self):
+        r = self.run_loader(ua=self.SAFARI % "26.5.2", ls={"fac.trace.p.dead": dead_trace()})
+        self.assertEqual((r["scripts"], r["skipped"]["why"], r["reasons"], r["flag"]), (0, "died", ["died"], "1"))
+
+    def test_every_other_phone_keeps_its_ads(self):
+        others = [self.SAFARI % v for v in ("26.6", "26.6.1", "26.4", "27.2", "27.0.1", "26.50", "26.51.2", "126.5", "18.7.5")] + [
+            # The browser the journeys drive: its ads have to keep loading, or the tests stop testing the loader.
+            self.SAFARI.replace("18_7", "16_0") % "26.5",
+            "Mozilla/5.0 (iPhone; CPU iPhone OS 26_5_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/158.0.8127.35 Mobile/15E148 Safari/604.1",
+            "Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36",
+            ""]
+        for ua in others:
+            self.assertLoads(self.run_loader(ua=ua))
+
+    def test_an_ipad_or_a_mac_on_that_safari_is_untouched(self):
+        self.assertLoads(self.run_loader(ua=self.SAFARI % "26.5", phone=False), why="now")
+
     def test_plus_still_loads_nothing(self):
         r = self.run_loader(ls={"fac.noads": "1"})
         self.assertEqual((r["scripts"], r["loaded"], r["skipped"]), (0, None, None))
@@ -169,7 +204,9 @@ class ThePage(unittest.TestCase):
     def test_the_page_logs_the_skip_and_the_loader_reads_the_pages_own_keys(self):
         with open(os.path.join(ROOT, "web", "index.html"), encoding="utf-8") as f:
             h = f.read()
-        self.assertIn("window.facAdsSkipped = function (would) { track('ads_skipped', { why: 'died', would: would }); };", h)
+        self.assertIn("window.facAdsSkipped = function (would, why) { track('ads_skipped', "
+                      "{ why: why === 'safari26.5' ? why : 'died', would: would }); };", h)
+        self.assertIn("risky = /iPhone OS 18_7 .*Version\\/26\\.5(\\.\\d+)* /.test(navigator.userAgent || '')", loader())
         self.assertIn("const TRACE_PREFIX = 'fac.trace.p.';", h)
         self.assertIn("sessionStorage.getItem('fac_sid')", loader(), "the sitting id the page's own sessionId() keeps")
         self.assertIn("try { SID = sessionStorage.getItem('fac_sid'); } catch (e) {}", h)
@@ -277,7 +314,10 @@ class QuietAboutTheKnownDeath(unittest.TestCase):
         asked = []
         rows = [trace(TODAY), trace(self.AT_THE_TAG, "v2"), trace(self.OTHER, "v3"),
                 trace([[1000, "ads:load idle"], [1000 + er.AD_BOOT_MS + 1, "grid:done"]], "v4"),
-                {"event": "crash_trace", "visitor_id": "v5", "created_at": "x", "props": None}, "junk", None]
+                {"event": "crash_trace", "visitor_id": "v5", "created_at": "x", "props": None}, "junk", None,
+                # Safari 26.5 loads no ads now: its deaths are answered, and stay out of the count.
+                dict(trace(TODAY, "v6"), props=dict(trace(TODAY)["props"], ua=TheLoaderRuns.SAFARI % "26.5.2")),
+                dict(trace(TODAY, "v7"), props=dict(trace(TODAY)["props"], ua=TheLoaderRuns.SAFARI % "26.6.1"))]
         seen = []
 
         def fetch(since, key, event):
@@ -288,9 +328,14 @@ class QuietAboutTheKnownDeath(unittest.TestCase):
             seen.append(visitor)
 
         now = er.datetime.datetime(2026, 12, 15, 13, 10, tzinfo=er.datetime.timezone.utc)
-        self.assertEqual(er.ad_deaths_lately("k", fetch=fetch, now=now, kept_going=rules), 2)
+        self.assertEqual(er.ad_deaths_lately("k", fetch=fetch, now=now, kept_going=rules), 3)
         self.assertEqual(asked, [("2026-12-01T13:10:00Z", "k", "crash_trace")])
         self.assertNotIn("v3", seen, "a trace nowhere near the tag costs no lookup")
+
+    def test_the_digest_and_the_page_mean_the_same_safari(self):
+        self.assertIn("risky = /" + er.AD_HELD_UA.pattern.replace("/", "\\/") + "/.test(navigator.userAgent || '')", loader())
+        self.assertTrue(er.AD_HELD_UA.search(TheLoaderRuns.SAFARI % "26.5"))
+        self.assertFalse(er.AD_HELD_UA.search(TheLoaderRuns.SAFARI % "26.6"))
 
     def test_a_count_that_cannot_be_read_is_none_and_the_day_is_judged_alone(self):
         def down(since, key, event):
@@ -322,8 +367,8 @@ class QuietAboutTheKnownDeath(unittest.TestCase):
     def test_the_email_puts_the_ad_deaths_in_proportion(self):
         crash = self.crashes(trace(TODAY), trace(self.OTHER, "v2"))
         html, text = er.build("last 24 hours", {}, crash, {}, er.Counter(), er.Counter(), {}, set(), ad_lately=3)
-        line = "At the ad tag: 3 in the last 14 days. Ads stay on phones, and the page Safari reloads loads none. " \
-               "This email is sent for 2 in a day or 5 in 14 days."
+        line = "At the ad tag: 3 in the last 14 days, leaving out Safari 26.5, which loads no ads now. " \
+               "The page Safari reloads loads none either. This email is sent for 2 in a day or 5 in 14 days."
         self.assertIn("  " + line, text)
         self.assertIn(line + "</p>", html)
         html, text = er.build("last 24 hours", {}, self.crashes(trace(self.OTHER)), {}, er.Counter(), er.Counter(), {}, set(), ad_lately=3)

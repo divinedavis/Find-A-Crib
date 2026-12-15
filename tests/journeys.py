@@ -146,6 +146,7 @@ JOURNEY_EVENTS = {
     'search_intents':       ['search', 'search_intent'],
     'ads_later_on_phones':  [],
     'ads_off_after_a_death': ['ads_skipped'],
+    'ads_off_on_safari_26_5': ['ads_skipped'],
     'pin_and_list':         ['building_view'],
     'filters_and_save':     ['save', 'unsave', 'saved_view'],
     'deep_links_and_view':  ['building_view'],
@@ -2301,6 +2302,38 @@ class Runner:
         self.ok(page.evaluate("typeof window.facAdsSkipped") == 'function', 'the page cannot log ads_skipped', j)
         j.notes.append(f"held back at {skipped and skipped.get('at')} ms, would have been {skipped and skipped.get('would')!r}")
 
+    def j_ads_off_on_safari_26_5(self, page, j, device):
+        """An iPhone on Safari 26.5 gets no ad stack (2026-12-15; the owner,
+        asked whether to leave phone ads, cut them or drop them: "do what you
+        think is best"). Five of the seven page deaths within seconds of the
+        ad tag were that Safari, a tenth of the iPhone visits. Every other
+        phone keeps its ads, this suite's own browser included."""
+        if device != 'phone':
+            return
+        own = page.evaluate("navigator.userAgent")
+        self.ok(not re.search(r"iPhone OS 18_7 .*Version/26\.5(\.\d+)* ", own),
+                f'the journeys\' own phone would get no ads, so no journey would test the loader: {own!r}', j)
+        ua = ('Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) '
+              'Version/26.5.2 Mobile/15E148 Safari/604.1')
+        ctx = page.context.browser.new_context(user_agent=ua, viewport={'width': 393, 'height': 660}, device_scale_factor=3,
+                                               is_mobile=True, has_touch=True, service_workers='block')
+        try:
+            held = self.page(ctx, j)
+            seen = []
+            held.on('request', lambda r: seen.append(r.url) if 'scriptwrapper.com/tags/' in r.url else None)
+            self.boot(held, wait_pins=False)
+            self.ok(held.evaluate("navigator.userAgent") == ua, 'the page did not see the Safari 26.5 user agent', j)
+            self.wait_until(held, "!!window.__mvSkipped || !!window.__mvLoaded", 30000)
+            skipped = held.evaluate("window.__mvSkipped || null")
+            self.ok(bool(skipped) and skipped.get('why') == 'safari26.5', f'Safari 26.5 should get no ad stack, got {skipped!r}', j)
+            self.ok(not seen and not held.evaluate("!!window.__mvLoaded"), f'Safari 26.5 still requested Mediavine: {seen[:1]}', j)
+            traced = held.evaluate("(JSON.parse(localStorage.getItem(window.facTraceKey) || '{}').s || []).filter(x => String(x[1]).startsWith('ads:')).map(x => x[1]).join(',')")
+            self.ok(traced == 'ads:skip safari26.5', f'the trace should say why the ads were held back, got {traced!r}', j)
+            self.ok(held.evaluate("sessionStorage.getItem('fac.died')") is None, 'nothing died, yet the sitting was marked as dead', j)
+            j.notes.append(f"held back at {skipped and skipped.get('at')} ms, would have been {skipped and skipped.get('would')!r}")
+        finally:
+            ctx.close()
+
     def j_plus_no_ads(self, page, j, device):
         """Plus includes no ads (owner, 2026-09-29): a device that has seen a
         confirmed Plus membership (fac.noads) must never request Mediavine's
@@ -3109,7 +3142,7 @@ class Runner:
             if supabase_admin('GET', f'users/{uid}')[0] == 200:
                 supabase_admin('DELETE', f'users/{uid}')
 
-    JOURNEYS = ['land', 'search_address', 'search_area', 'alert_ask', 'search_zip_and_miss', 'search_intents', 'ads_later_on_phones', 'ads_off_after_a_death', 'pin_and_list',
+    JOURNEYS = ['land', 'search_address', 'search_area', 'alert_ask', 'search_zip_and_miss', 'search_intents', 'ads_later_on_phones', 'ads_off_on_safari_26_5', 'ads_off_after_a_death', 'pin_and_list',
                 'filters_and_save', 'deep_links_and_view', 'city_pages', 'city_records', 'no_signed_out_flash', 'no_chip_row_flash', 'memory', 'alerts_page', 'casa_page', 'signin_modal', 'app_chip', 'app_qr_menu', 'boot_is_usable', 'city_chip', 'crash_trace_throttled', 'rerental_deal',
                 'ad_tiles', 'list_follows_zoom', 'plus_no_ads', 'building_page_link', 'remove_ads_chip', 'overlays_clear_ad', 'portal_button', 'outbound_links', 'status_chips', 'referral_gate',
                 'retired_pages', 'platform', 'web_push', 'legal_pages', 'comments_gate', 'nearby_places', 'landlords_gate', 'consent_mode', 'account_delete', 'plus_billing', 'plus_gates', 'resume_search', 'ai_features', 'qualify', 'rerentals_chip', 'rerentals_pages', 'rerental_share_link', 'tools', 'renter_tools']

@@ -237,6 +237,12 @@ def ad_noise(m):
     m_img = re.match(r"Cannot load image (https?://\S+)", txt)
     if m_img:
         return third_party_only(m_img.group(1))
+    # An ad creative's own page carrying an Android-era viewport key WebKit
+    # does not know (2026-12-15: it failed phone:search_address on the live
+    # run). No page of ours has the key (test_journeys_noise pins that), so
+    # the message is an ad frame's wherever WebKit says it came from.
+    if 'Viewport argument key "target-densitydpi" not recognized' in txt:
+        return True
     generic = ("is not allowed by Access-Control-Allow-Origin", "Preflight response is not successful",
                "no video to play",
                # an ad creative's sandboxed about:blank frame refused scripts —

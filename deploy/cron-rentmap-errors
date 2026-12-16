@@ -1,8 +1,13 @@
 # /etc/cron.d/rentmap-errors — mirrored from deploy/cron-rentmap-errors.
 # Errors users actually hit: web JS, pages that died mid-work, iPhone app
 # failures, 5xx, API tracebacks and feeds that stopped refreshing.
-# Hourly run mails only on something new or broken; the 08:10 ET run always
-# sends the day's digest if anything is open. Recipient: ERROR_REPORT_EMAIL
+# The owner, 2026-12-16: "I get daily emails of errors, I don't want this
+# anymore". A run on his Mac now reads the report every morning (error_report.py
+# --no-email), fixes what it finds and writes to him once a week. So the hourly
+# run mails only when the site is breaking right now (server errors, API
+# exceptions, a burst of dead pages), and the 08:10 ET digest sends nothing
+# while that morning run keeps reading: it comes back, saying why, only after
+# three days without a read. Recipient: ERROR_REPORT_EMAIL
 # in /etc/findacrib/env/errors.env (this file is mirrored into a PUBLIC repo —
 # no addresses here). Runs as `facops` since 2026-10-07 (was root with both
 # growth.env and the API .env): the only job user in adm/systemd-journal, which
@@ -17,4 +22,4 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 # hour and starts with fac-ny, which lets through the one that is. See
 # deploy/fac-ny.
 25 * * * * facops cd /root/Find-A-Crib && fac-run errors -- python3 pipeline/error_report.py --hours 1 >> /var/log/rentmap-errors.log 2>&1
-10 12,13 * * * facops cd /root/Find-A-Crib && fac-ny 8 -- fac-run errors -- python3 pipeline/error_report.py --hours 24 --digest >> /var/log/rentmap-errors.log 2>&1
+10 12,13 * * * facops cd /root/Find-A-Crib && fac-ny 8 -- fac-run errors -- python3 pipeline/error_report.py --hours 24 --digest --quiet-if-read 3 >> /var/log/rentmap-errors.log 2>&1

@@ -16,14 +16,18 @@ Runs on the droplet (cron in deploy/cron-rentmap-errors). Five sources:
      feed — so the table is gone and the docstring now matches the code.)
   5. The growth engine's own heartbeat — see dead_crons().
 
-It is quiet on purpose. A run mails only when something is worth waking up
-for — a NEW JavaScript message, a 5xx burst, a traceback, a crash-shaped
-trace, or a feed that stopped — and `--digest` mails a once-a-day summary of
-whatever is still open. Nothing to say means no email (owner's rule: never
-report a no-op).
+It is quiet on purpose, and since 2026-12-16 nearly silent (owner: "I get
+daily emails of errors, I don't want this anymore"). The report is read every
+morning by a run on the owner's Mac (`--digest --no-email`), which fixes what
+it finds and writes to him once a week. The hourly run mails only when the
+site is breaking right now: a 5xx burst, an API traceback, pages dying in a
+burst. The `--digest` cron sends nothing while the morning run keeps reading
+(`--quiet-if-read 3`) and comes back, saying why, when it has not for three
+days. Nothing to say means no email (owner's rule: never report a no-op).
 
     python3 pipeline/error_report.py                 # alert mode, last 60 minutes
-    python3 pipeline/error_report.py --hours 24 --digest
+    python3 pipeline/error_report.py --hours 26 --digest --no-email   # read it, send nothing
+    python3 pipeline/error_report.py --hours 24 --digest --quiet-if-read 3
     python3 pipeline/error_report.py --dry-run       # print, never send
 
 Reading crash_trace: index.html keeps a breadcrumb trail in localStorage and
@@ -1344,13 +1348,29 @@ def worth_emailing(digest, js, new_msgs, crash, app, five, tracebacks, stale, cr
     shouldn't get alert emails": the 2026-11-15 digest was sent with nothing
     in it but "plus 64 browser-noise errors", because the digest counted the
     noise the hourly run already skipped). Nor does a lone page death at the
-    ad tag: see AD_DEATHS_A_DAY."""
+    ad tag: see AD_DEATHS_A_DAY.
+
+    The hourly run mails for one thing only since 2026-12-16: the site
+    breaking right now (server errors, API exceptions, pages dying in a
+    burst). The owner: "I get daily emails of errors, I don't want this
+    anymore"; a run on his Mac reads this report every morning with
+    --no-email, fixes what it finds and writes to him once a week. A new
+    JavaScript message, a stopped feed or a few app failures can wait for that
+    run. An outage cannot: nothing else would tell him before 9 the next
+    morning."""
     if digest:
         real_js = any(not v["noise"] for v in js.values())
         return bool(real_js or deaths_worth_a_digest(crash, ad_lately) or app or five or tracebacks or stale
                     or crons or claims)
-    return bool(new_msgs) or bool(tracebacks) or bool(stale) or sum(five.values()) >= 5 \
-        or sum(v["n"] for v in crash.values()) >= 10 or sum(v["n"] for v in app.values()) >= 3
+    return bool(tracebacks) or sum(five.values()) >= 5 or sum(v["n"] for v in crash.values()) >= 10
+
+
+def unread_days(state, now):
+    """Days since a --no-email run last read the report, or None if none ever did."""
+    try:
+        return (now - datetime.datetime.fromisoformat(state["last_read"])).total_seconds() / 86400
+    except (KeyError, TypeError, ValueError):
+        return None
 
 
 def main():
@@ -1359,6 +1379,10 @@ def main():
     ap.add_argument("--digest", action="store_true", help="send whenever anything is open, not only on something new")
     ap.add_argument("--email", default=os.environ.get("ERROR_REPORT_EMAIL") or os.environ.get("GROWTH_REPORT_EMAIL"))
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--no-email", action="store_true",
+                    help="print the report, remember it was read, send nothing (how the owner's daily fix run reads it)")
+    ap.add_argument("--quiet-if-read", type=float, default=0, metavar="DAYS",
+                    help="send nothing if a --no-email run read the report in the last DAYS days")
     a = ap.parse_args()
 
     minutes = int(a.hours * 60)
@@ -1373,6 +1397,8 @@ def main():
     try:
         state = json.loads(STATE.read_text())
     except Exception:
+        state = {}
+    if not isinstance(state, dict):
         state = {}
     known = set(state.get("known_js", []))
     # A first run has nothing known, so everything would read as new and the
@@ -1415,9 +1441,32 @@ def main():
               + (f", stale page promises {len(claims)}" if claims else "")
               + (f", ignored unreleased builds {','.join(sorted(skip))}" if skip else ""))
 
+    now = datetime.datetime.now(datetime.timezone.utc)
+    if a.no_email:
+        # The daily fix run's read. What it has seen is not new tomorrow, and
+        # the digest cron stays quiet for as long as these reads keep coming.
+        if not a.dry_run:
+            STATE.parent.mkdir(parents=True, exist_ok=True)
+            STATE.write_text(json.dumps(dict(state, known_js=sorted(known | set(js)), last_read=now.isoformat())))
+        print(text if worth_it else f"nothing to report ({counts})")
+        if worth_it:
+            print(f"\n[read, not emailed] {counts}")
+        return
     if not worth_it:
         print(f"nothing to report ({counts})")
         return
+    # The digest cron is the fallback for the daily fix run, not a second copy
+    # of it: it speaks only when that run has stopped reading (a Mac that is
+    # off, a run paused and forgotten), and says so.
+    unread = unread_days(state, now)
+    if a.quiet_if_read and unread is not None and unread < a.quiet_if_read:
+        print(f"read by the daily fix run {unread:.1f} days ago; nothing sent ({counts})")
+        return
+    if a.quiet_if_read:
+        note = ("The daily fix run has not read these errors"
+                + (f" for {unread:.0f} days" if unread is not None else "") + ", so this email is back until it does.")
+        text = note + "\n\n" + text
+        html = f"<p style='font:14px system-ui;color:#b3261e;margin:0 0 12px'>{esc(note)}</p>" + html
     if a.dry_run or not a.email:
         print(text)
         print(f"\n[{'dry run' if a.dry_run else 'no ERROR_REPORT_EMAIL set'}] would email: {counts}")
@@ -1450,8 +1499,7 @@ def main():
     subject = "Find A Crib errors: " + (", ".join(bits) if bits else label)
     emailkit.send(a.email, subject, html, text, from_name="Find A Crib alerts")
     STATE.parent.mkdir(parents=True, exist_ok=True)
-    STATE.write_text(json.dumps({"known_js": sorted(known | set(js)),
-                                 "last_sent": datetime.datetime.now(datetime.timezone.utc).isoformat()}))
+    STATE.write_text(json.dumps(dict(state, known_js=sorted(known | set(js)), last_sent=now.isoformat())))
     print(f"emailed {a.email}: {counts}")
 
 

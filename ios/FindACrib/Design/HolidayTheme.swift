@@ -97,7 +97,7 @@ enum HolidayCalendar {
 
     /// The holiday on `date`, by the renter's calendar day. Overlapping themes
     /// go to the shortest, so a single day beats the season around it
-    /// (Thanksgiving inside the gift guide).
+    /// (Watch Night inside Kwanzaa).
     static func current(on date: Date, calendar: Calendar = .holidays) -> Holiday? {
         let day = calendar.startOfDay(for: date)
         let year = calendar.component(.year, from: day)

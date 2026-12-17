@@ -107,6 +107,7 @@ def spec(ref, name, short, long_, link, badge, purpose, start, end, cost="NO_COS
 # sure it has an event for all events"), each opening a real tool with the
 # day as the reason, never the colours alone (2.3.13). Windows follow
 # Marracat's events. id: (name, short, long, deep link, from, to, cost)
+# No gift guide: it left holidays.json on 2026-12-17 (sync_holidays.py SKIP).
 P = "IN_APP_PURCHASE"   # Plus; Apple 409s "SUBSCRIPTION" (no longer supported, 10/24)
 RIGHTS = "A plain-language guide to your rights as a New York renter, from repairs and heat to rent increases."
 HOLIDAY_EVENTS = {
@@ -125,9 +126,6 @@ HOLIDAY_EVENTS = {
     "cyber-monday": ("Apply From Your Couch", "Housing lotteries open now",
                      "See every open NYC housing lottery, check if your income qualifies and set alerts for new ones.",
                      "findacrib://lotteries", 0, 1, None),
-    "gift-guide": ("Gift Yourself a Fair Lease", "Check a broker fee or your lease before you sign",
-                   "Broker fee check and Lease review look over a listing's fee and your lease before you sign.",
-                   "findacrib://broker-fee", 0, 28, P),
     "christmas": ("Home for the Holidays", "Housing lotteries open over the holidays",
                   "Housing lotteries stay open over the holidays. See which ones you qualify for and set an alert.",
                   "findacrib://lotteries", -6, 0, None),

@@ -1,5 +1,5 @@
 {
- "_about": "Holidays Find A Crib dresses up for: a copy of Marracat's list (scripts/sync_holidays.py), so both apps match on the same day. date: month + day, or the nth ISO weekday (1 = Monday) of the month (nth -1 = last), plus offset days. theme: the days around it (from/to) the splash, skyline, Map pill, tab bar and icon wear it; on overlapping days the shortest theme wins. icon_bands: [colour, weight] stripes behind the house on the Home Screen icon (AppIcon-<id>).",
+ "_about": "Holidays Find A Crib dresses up for: a copy of Marracat's list without its gift guide (scripts/sync_holidays.py), so both apps match on the same day. date: month + day, or the nth ISO weekday (1 = Monday) of the month (nth -1 = last), plus offset days. theme: the days around it (from/to) the splash, skyline, Map pill, tab bar and icon wear it; on overlapping days the shortest theme wins. icon_bands: [colour, weight] stripes behind the house on the Home Screen icon (AppIcon-<id>).",
  "holidays": [
   {
    "id": "halloween",
@@ -181,43 +181,6 @@
     ]
    ],
    "icon": "AppIcon-cyber-monday"
-  },
-  {
-   "id": "gift-guide",
-   "name": "Holiday Gift Guide",
-   "kind": "Season (Thanksgiving theme)",
-   "rule": "Nov 20 – Dec 20",
-   "date": {
-    "month": 11,
-    "day": 20
-   },
-   "theme": {
-    "from": 0,
-    "to": 28
-   },
-   "line": "GIFT GUIDE",
-   "disc": "#8A3B12",
-   "mark": "leaf.fill",
-   "tab": [
-    "#E8B000",
-    "#8A3B12",
-    "#C8781E"
-   ],
-   "icon_bands": [
-    [
-     "#E8B000",
-     1
-    ],
-    [
-     "#8A3B12",
-     2
-    ],
-    [
-     "#C8781E",
-     1
-    ]
-   ],
-   "icon": "AppIcon-gift-guide"
   },
   {
    "id": "christmas",

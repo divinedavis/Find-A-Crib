@@ -13,17 +13,37 @@ final class HolidayTests: XCTestCase {
     private func today(_ y: Int, _ m: Int, _ d: Int) -> String? { HolidayCalendar.current(on: on(y, m, d), calendar: cal)?.id }
 
     func testTheSameDaysAsMarracat() {
-        XCTAssertEqual(HolidayCalendar.holidays.count, 21)
+        // Marracat's 21 without its Holiday Gift Guide (scripts/sync_holidays.py SKIP).
+        XCTAssertEqual(HolidayCalendar.holidays.count, 20)
+    }
+
+    /// Owner, 2026-12-17: "Remove gift guide theme from fac. It doesn't make
+    /// sense." A rent app has no gifts to guide anyone to. The weeks it wore
+    /// (Nov 20 to Dec 18) are the everyday app now, apart from the single
+    /// days inside them, and Christmas still starts on Dec 19.
+    func testNoGiftGuide() {
+        XCTAssertFalse(HolidayCalendar.holidays.contains { $0.id == "gift-guide" })
+        XCTAssertFalse(HolidayCalendar.holidays.contains { $0.line.localizedCaseInsensitiveContains("gift") })
+        for (m, d) in [(11, 20), (11, 25), (12, 1), (12, 10), (12, 17), (12, 18)] {
+            XCTAssertNil(today(2026, m, d), "\(m)/\(d) wears the everyday look")
+        }
+        XCTAssertNil(today(2027, 12, 5), "and next year too")
+    }
+
+    func testChristmasWeekStillComes() {
+        for d in 19...25 { XCTAssertEqual(today(2026, 12, d), "christmas", "Dec \(d)") }
+        XCTAssertEqual(HolidayCalendar.current(on: on(2026, 12, 22), calendar: cal)?.line, "HAPPY HOLIDAYS")
+        XCTAssertEqual(today(2026, 12, 26), "kwanzaa")
     }
 
     func testDates() {
-        XCTAssertEqual(today(2026, 11, 26), "thanksgiving", "fourth Thursday, and it beats the gift guide around it")
+        XCTAssertEqual(today(2026, 11, 26), "thanksgiving", "fourth Thursday")
         XCTAssertEqual(today(2026, 11, 27), "black-friday")
         XCTAssertEqual(today(2026, 11, 30), "cyber-monday")
         XCTAssertEqual(today(2027, 5, 31), "memorial", "last Monday in May")
         XCTAssertEqual(today(2027, 1, 18), "mlk", "third Monday in January")
         XCTAssertEqual(today(2026, 10, 25), "halloween", "Halloween's look starts six days early")
-        XCTAssertEqual(today(2026, 12, 1), "gift-guide")
+        XCTAssertEqual(today(2026, 12, 31), "watch-night", "one night beats the Kwanzaa week around it")
         XCTAssertNil(today(2026, 10, 23))
         XCTAssertNil(today(2027, 3, 10))
     }

@@ -119,6 +119,32 @@ def is_noise(message: str) -> bool:
     return any(n in m for n in IGNORED)
 
 
+# Chrome and Firefox put the file's address in the message when a dynamic
+# import() fails ("Failed to fetch dynamically imported module: <url>",
+# "error loading dynamically imported module: <url>"); Safari names nothing
+# ("Importing a module script failed.", handled where the stackless messages
+# are listed).
+IMPORT_FAILED = re.compile(r"dynamically imported module:\s*(https?://\S+)", re.I)
+
+
+def ad_stack_import_failed(msg: str) -> bool:
+    """Whether the message is a failed import() of a file on an ad-stack host.
+
+    2026-12-16 23:46 UTC: one desktop Chrome visitor, twice in the same
+    second 19 s after landing, stackless: scripts.grow.me/uid2SdkLoader-<hash>.js
+    would not load (a blocker or a dropped connection). The host is read from
+    the address itself, so one of our own files failing to import, or an
+    address that only mentions an ad host in its query, stays a real error."""
+    m = IMPORT_FAILED.search(msg or "")
+    if not m:
+        return False
+    try:
+        host = (urllib.parse.urlsplit(m.group(1)).hostname or "").lower()
+    except ValueError:   # the message is whatever a browser sent: "http://[x" raises
+        return False
+    return any(host == h or host.endswith("." + h) for h in AD_STACK_HOSTS)
+
+
 def service_key():
     for k in ("SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SERVICE_KEY"):
         if os.environ.get(k):
@@ -229,6 +255,7 @@ def js_error_is_noise(p: dict) -> bool:
                   # site never uses XHR (supabase-js and ours are fetch);
                   # Prebid in Mediavine's stack does (9/29).
                   or (p.get("kind") == "promise" and not at and msg == "[object XMLHttpRequest]")
+                  or (p.get("kind") == "promise" and not at and ad_stack_import_failed(msg))
                   # A file from another site (index.html sends its host
                   # since 2026-10-27): an ad or extension script, not ours.
                   or bool(p.get("host") and p["host"] not in OUR_HOSTS)

@@ -39,6 +39,30 @@ def test_a_safari_extension_error_is_noise():
     assert all(v["noise"] for v in js.values())
 
 
+def test_an_ad_stack_module_that_would_not_load_is_noise():
+    # 2026-12-16: Chrome's wording names the file; Firefox's does too.
+    js = E.js_errors([
+        row("Failed to fetch dynamically imported module: https://scripts.grow.me/uid2SdkLoader-D3Ne-ZGC.js",
+            name="TypeError"),
+        row("error loading dynamically imported module: https://scripts.mediavine.com/tags/x.js", name="TypeError")])
+    assert len(js) == 2 and all(v["noise"] for v in js.values())
+
+
+def test_a_module_of_ours_that_would_not_load_is_not():
+    js = E.js_errors([
+        row("Failed to fetch dynamically imported module: https://findacrib.com/static/chat.js", name="TypeError"),
+        # an ad host only in the query, or as the front of another host
+        row("Failed to fetch dynamically imported module: https://findacrib.com/a.js?from=scripts.grow.me",
+            name="TypeError"),
+        row("Failed to fetch dynamically imported module: https://grow.me.example.net/a.js", name="TypeError"),
+        # an address that cannot be read must not stop the report
+        row("Failed to fetch dynamically imported module: http://[grow.me/a.js", name="TypeError"),
+        # with a stack in our own page it is ours to look at
+        row("Failed to fetch dynamically imported module: https://scripts.grow.me/a.js",
+            at="https://findacrib.com/:5123")])
+    assert len(js) == 5 and not any(v["noise"] for v in js.values())
+
+
 def test_a_real_error_is_not_noise():
     js = E.js_errors([row("TypeError: undefined is not an object (evaluating 'b.price')", kind="error",
                           at="https://findacrib.com/:4410")])

@@ -356,6 +356,37 @@ def _shadow_tail(labels):
     after = labels[len(labels) - labels[::-1].index("adoptHome"):]
     return bool(after) and all(_RESIZE_STEP.match(x) or _BOOT_FEED_STEP.match(x) or _RESIZE_ECHO_STEP.match(x)
                                for x in after)
+
+
+# A page nobody was looking at, signed out (2026-12-18 scan, "map-resize 550").
+# An iPhone Safari tab from the day before came back to life at 10 PM, got
+# through its boot in 0.16 s (first filter pass, pins, list, the header and
+# map sized once) and was gone with no tick, no pagehide and no event. Its
+# visitor's last tap was eight hours earlier and the next page booted eleven
+# hours later. The shadow rules above all hang on adoptHome, which a signed-out
+# page never reaches. What tells this from a death someone saw is the next
+# boot: when a page dies in front of a visitor Safari reloads it within a
+# second or two (every death at the ad tag has an `rboot` seconds after its
+# last step), so a trace whose reporter booted UNSEEN_GAP or more after it
+# had nobody in front of it. Only steps the boot runs by itself may be in it;
+# a tap, a search or a street photo still reports. Needs `rboot` (traces from
+# 2026-12-10 on); `booted` and `rboot` are both the visitor's own clock.
+_BOOT_OWN_STEP = re.compile(r"applyFilters( |$)|af:collected \d+|af:pins$|setPins \d+$")
+UNSEEN_GAP = datetime.timedelta(minutes=10)
+
+
+def _unseen_boot(p, labels):
+    """The trace is a visible boot that never ticked, did nothing but its own
+    boot work, and was not followed by another boot for UNSEEN_GAP."""
+    if len(labels) < 2 or labels[0] != "boot" or "tick" in labels:
+        return False
+    booted, rboot = _ts(p.get("booted")), _ts(p.get("rboot"))
+    if not booted or not rboot or rboot - booted < UNSEEN_GAP:
+        return False
+    return all(_BOOT_OWN_STEP.match(x) or _RESIZE_STEP.match(x) or _BOOT_FEED_STEP.match(x) or _RESIZE_ECHO_STEP.match(x)
+               for x in labels[1:])
+
+
 SHADOW_LOOP = 3
 SHADOW_LOOKUPS = 40       # REST calls per run, at most
 INTERACTION_EVENTS = ("building_view", "section_view", "outbound", "status_open",
@@ -723,7 +754,7 @@ def crashes(rows, key=None, kept_going=visitor_kept_going, found=None, max_looku
             went_on = kept_going(key, r.get("visitor_id"), booted)
             if went_on:
                 continue
-            if went_on is False and _shadow_tail(labels):
+            if went_on is False and (_shadow_tail(labels) or _unseen_boot(p, labels)):
                 quiet_shadows[r.get("visitor_id")].append((r, last))
                 continue
         # The page logged events after the trace's last step: the trace was

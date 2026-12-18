@@ -366,3 +366,52 @@ def test_shadow_page_ending_on_its_own_answer_to_a_resize_is_dropped():
     assert er.crashes(rows, key="k", kept_going=lambda *a: False)["map-resize 690"]["n"] == 3
     out = er.crashes([trace("v1", steps + ["openDetail"])], key="k", kept_going=lambda *a: False)
     assert out["openDetail"]["n"] == 1
+
+
+# 2026-12-18 scan ("map-resize 550"): a signed-out iPhone Safari tab that came
+# back at 10 PM, ran its boot in 0.16 s and was gone; the visitor's next page
+# booted eleven hours later.
+UNSEEN = ["boot", "vv-resize 699 la0 ad0 img14 v0", "applyFilters ", "af:collected 47981 all", "setPins 47981",
+          "pins 12", "pins:done 27", "af:pins", "grid 12", "grid:build 200", "grid:done", "hdr 189", "moveend",
+          "pins 12", "pins:done 27", "grid 12", "grid:same", "map-resize 550"]
+
+
+def unseen(steps=UNSEEN, booted="2026-12-18T03:11:01.700Z", rboot="2026-12-18T13:49:35.794Z", vid="v1"):
+    row = trace(vid, steps, booted=booted)
+    row["created_at"] = "2026-12-18T13:49:39+00:00"
+    if rboot:
+        row["props"]["rboot"] = rboot
+    return row
+
+
+def test_a_signed_out_boot_nobody_came_back_to_is_dropped():
+    assert not er.crashes([unseen()], key="k", kept_going=lambda *a: False)
+
+
+def test_a_boot_death_that_safari_reloaded_at_once_still_reports():
+    # A page that dies in front of its visitor is reloaded within seconds.
+    out = er.crashes([unseen(rboot="2026-12-18T03:11:08.600Z")], key="k", kept_going=lambda *a: False)
+    assert out["map-resize 550"]["n"] == 1
+    setpins = ["boot", "applyFilters ", "af:collected 47165 all", "setPins 47165"]     # 2026-12-15, Android
+    out = er.crashes([unseen(setpins, rboot="2026-12-18T03:11:08.600Z")], key="k", kept_going=lambda *a: False)
+    assert out["setPins 47165"]["n"] == 1
+
+
+def test_an_unseen_boot_needs_the_reporters_boot_time():
+    # Traces from before 2026-12-10 carry no rboot: nothing says how long the gap was.
+    assert er.crashes([unseen(rboot=None)], key="k", kept_going=lambda *a: False)["map-resize 550"]["n"] == 1
+
+
+def test_an_unseen_boot_with_anything_the_visitor_started_still_reports():
+    for step in ("openDetail", "la:mount 1/0", "af:frame", "ads:load idle", "trackSearch"):
+        out = er.crashes([unseen(UNSEEN + [step])], key="k", kept_going=lambda *a: False)
+        assert out[step]["n"] == 1, step
+
+
+def test_three_unseen_boots_from_one_visitor_report():
+    rows = [unseen(booted=f"2026-12-18T03:1{i}:01.700Z") for i in range(3)]
+    assert er.crashes(rows, key="k", kept_going=lambda *a: False)["map-resize 550"]["n"] == 3
+
+
+def test_an_unseen_boot_is_kept_when_the_visitors_activity_cannot_be_read():
+    assert er.crashes([unseen()], key="k", kept_going=lambda *a: None)["map-resize 550"]["n"] == 1

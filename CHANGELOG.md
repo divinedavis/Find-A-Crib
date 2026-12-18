@@ -5,6 +5,8 @@ changed on findacrib.com while that version was current.
 
 ## Unreleased
 
+- Improved the map's listing cards in the iPhone app: swipe a card's photo to see its other photos, swipe the text under it for the next listing, and the next listing is now the nearest one on the map
+
 ## 1.3.9
 
 - Added dark mode to the iPhone app, with Light, Dark or the phone's setting under Profile > Appearance

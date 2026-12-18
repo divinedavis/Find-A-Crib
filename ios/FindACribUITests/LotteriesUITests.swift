@@ -261,6 +261,8 @@ extension FindACribUITests {
     /// pane on screen as price pins; a pin's card opens the listing's page.
     /// The cards are a row (owner, 2026-12-07): a pin brings up its own, a
     /// swipe sideways goes to the next listing, a pull down puts them away.
+    /// A swipe on the card's photo pages its photos and one on the text under
+    /// it goes to the next card, the tapped pin's nearest (owner, 2026-12-18).
     func testEachPaneOpensItsOwnMap() throws {
         app.terminate()
         app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--tab", "lotteries", "--lotteries-demo", "--vouchers-demo"]
@@ -296,9 +298,30 @@ extension FindACribUITests {
             return card.exists ? card.label : ""
         }
         let first = card.label
-        card.swipeLeft()
-        if settled(not: first) == first { card.swipeRight(); _ = settled(not: first) }   // the tapped pin was the last card
-        XCTAssertNotEqual(card.label, first, "a swipe sideways goes to another listing's card")
+        // The row is a walk from the tapped pin, so its card is the first.
+        func number(_ label: String) -> String { label.range(of: #"\d+ of \d+$"#, options: .regularExpression).map { String(label[$0]) } ?? "" }
+        XCTAssertTrue(number(first).hasPrefix("1 of "), "the tapped pin's card is the first of the row: \(first)")
+        /// A sideways drag from the card's photo (its top 132 pt) or from the
+        /// text under it. `card.swipeLeft()` starts at the middle, on the photo.
+        func drag(_ dx: CGFloat, onPhoto: Bool) {
+            let start = card.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: card.frame.width * (dx < 0 ? 0.8 : 0.2), dy: onPhoto ? 60 : card.frame.height - 40))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: dx, dy: 0)), withVelocity: .fast, thenHoldForDuration: 0.05)
+        }
+        func photo() -> String { card.exists ? (card.value as? String ?? "") : "" }
+        func photoSoon(_ want: String) -> Bool {
+            let until = Date().addingTimeInterval(5)
+            while Date() < until, !photo().hasPrefix(want) { usleep(200_000) }
+            return photo().hasPrefix(want)
+        }
+        // A card with more than one photo moves on from the text under it;
+        // one with a single photo, or the street, from anywhere on it. (The
+        // photos themselves are checked on the Re-rentals map below, where
+        // most listings have a gallery.)
+        let paged = photo().hasPrefix("Photo 1 of ")
+        drag(-220, onPhoto: !paged)
+        XCTAssertNotEqual(settled(not: first), first, paged ? "a swipe on the text under the photo goes to the next card" : "a swipe on a single photo goes to the next card")
+        XCTAssertTrue(number(card.label).hasPrefix("2 of "), "the second card of the row: \(card.label)")
         XCTAssertTrue(picked.waitForExistence(timeout: 5), "a swipe picks the next listing's pin")
         let name = picked.value as? String ?? ""
         XCTAssertTrue(!name.isEmpty && name != tapped && card.label.contains(name), "and its card is in the middle: \(name) in \(card.label)")
@@ -348,6 +371,43 @@ extension FindACribUITests {
         XCTAssertTrue(card.label.contains("$") || card.label.contains("Rent not listed"), "with the rent, or that none is listed: \(card.label)")
         sleep(1)
         let rc = XCTAttachment(screenshot: app.screenshot()); rc.name = "rerentals-cards"; rc.lifetime = .keepAlways; add(rc)
+        // The photos (owner, 2026-12-18: "Allow the pictures to be swipeable.
+        // If a user swipes on the part of the tile/card under the picture it
+        // moves to the next tile"). Walk the row by its text to a listing
+        // with a gallery.
+        func toAGallery(after: Bool) -> Bool {
+            var skip = after
+            for _ in 0..<15 {
+                if !skip, photo().hasPrefix("Photo 1 of ") { return true }
+                skip = false
+                let was = card.label
+                drag(-220, onPhoto: false)
+                if settled(not: was) == was { return false }
+            }
+            return photo().hasPrefix("Photo 1 of ")
+        }
+        XCTAssertTrue(toAGallery(after: false), "a re-rental with more than one photo within 15 cards of the tapped pin")
+        let listing = card.label
+        let count = Int(photo().components(separatedBy: " ").last ?? "") ?? 2
+        drag(-200, onPhoto: true)
+        XCTAssertTrue(photoSoon("Photo 2 of "), "a swipe on the card's photo goes to its next photo: \(photo())")
+        XCTAssertEqual(card.label, listing, "and stays on the same listing")
+        let onTwo = XCTAttachment(screenshot: app.screenshot()); onTwo.name = "map-card-photo-2"; onTwo.lifetime = .keepAlways; add(onTwo)
+        // Past the last photo the card still stays: the thumb on a photo
+        // never moves the row.
+        if count <= 8 {
+            for _ in 0..<count { drag(-220, onPhoto: true); usleep(600_000) }
+            XCTAssertTrue(photoSoon("Photo \(count) of "), "the photos stop at the last one: \(photo())")
+            XCTAssertEqual(card.label, listing, "a swipe past the last photo stays on the same listing")
+        }
+        // Nor does a swipe back on a first photo slide to the card before.
+        if toAGallery(after: true) {
+            let second = card.label
+            drag(220, onPhoto: true)
+            usleep(1_200_000)
+            XCTAssertTrue(card.exists && card.label == second && photo().hasPrefix("Photo 1 of "),
+                          "a swipe back on a first photo stays on the same listing: \(card.exists ? card.label : "no card")")
+        }
         app.navigationBars.buttons.firstMatch.tap()
         // The Vouchers pane: its own map.
         let vTab = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Vouchers'")).firstMatch

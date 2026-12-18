@@ -63,11 +63,13 @@ enum ListingRef: Hashable, Identifiable {
         default: String(localized: "Ask agent")
         }
     }
-    var photo: URL? {
+    /// Every photo the listing came with, the lead first: the set its own
+    /// card in the list pages through.
+    var photos: [URL] {
         switch self {
-        case .lottery(let l): l.imageURLs.first ?? l.image.flatMap(URL.init(string:))
-        case .rerental(let f): f.imageURLs.first
-        case .voucher(let v): v.photoURL
+        case .lottery(let l): l.imageURLs.isEmpty ? [l.image.flatMap(URL.init(string:))].compactMap { $0 } : l.imageURLs
+        case .rerental(let f): f.imageURLs
+        case .voucher(let v): v.photoURLs.isEmpty ? [v.photoURL].compactMap { $0 } : v.photoURLs
         }
     }
     var route: Route {
@@ -134,6 +136,42 @@ enum ListingRef: Hashable, Identifiable {
     }
 }
 
+/// The order the map's cards go in (owner, 2026-12-18: "when someone is
+/// swiping to other apartments can we prioritize the cards that are next to
+/// each other on the map first?").
+///
+/// The row used to be in the list's order, so the next card could be across
+/// the city and the map jumped there. Now it is a walk: the pin that was
+/// tapped, then the pin nearest to it, then the nearest to that one that has
+/// not had its turn, until every pin has. Each swipe is the shortest hop
+/// there is left from where the map is.
+enum MapWalk {
+    /// The indices of `points` in walking order, starting at `start`.
+    /// Two pins as near as each other keep the list's order.
+    static func order(from start: Int, points: [CLLocationCoordinate2D]) -> [Int] {
+        guard points.indices.contains(start) else { return Array(points.indices) }
+        var left = Array(points.indices)
+        left.remove(at: start)
+        var walk = [start], here = points[start]
+        walk.reserveCapacity(points.count)
+        while !left.isEmpty {
+            // A degree of longitude is shorter than one of latitude away
+            // from the equator; without this "nearest" leans east and west.
+            let squeeze = cos(here.latitude * .pi / 180)
+            var best = 0, bestGap = Double.infinity
+            for (slot, i) in left.enumerated() {
+                let dLat = points[i].latitude - here.latitude, dLng = (points[i].longitude - here.longitude) * squeeze
+                let gap = dLat * dLat + dLng * dLng
+                if gap < bestGap { best = slot; bestGap = gap }
+            }
+            let next = left.remove(at: best)
+            walk.append(next)
+            here = points[next]
+        }
+        return walk
+    }
+}
+
 /// The Lotteries tab's map (owner, 2026-12-06: "Each tab should give me the
 /// ability to view the listing on a map based on the tab I'm on"): the pane's
 /// own listings, as filtered on the list, as price pins. A pin opens the row
@@ -144,6 +182,9 @@ struct ListingsMapView: View {
     let items: [ListingRef]
     @Environment(AppNav.self) private var nav
     @State private var selected: ListingRef?
+    /// The cards in the row, nearest neighbours next to each other, starting
+    /// at the pin last tapped (see MapWalk).
+    @State private var row: [ListingRef] = []
     @State private var camera: MapCameraPosition = .automatic
     /// What the map shows now, to keep its zoom when it follows a card.
     @State private var region: MKCoordinateRegion?
@@ -158,6 +199,7 @@ struct ListingsMapView: View {
             selected = items.first { $0.id == id }
             if let s = selected {
                 Analytics.shared.track("listings_map_pin", ["kind": String(s.id.prefix(1))])
+                row = Self.walk(from: s, among: pins)
                 follow(s, swiped: false)
             }
         })) {
@@ -185,8 +227,11 @@ struct ListingsMapView: View {
             // One row for as long as a listing is picked: it is not rebuilt
             // per pin, so it can slide from one card to the next.
             if selected != nil {
-                ListingsMapCards(items: pins.map(\.ref), selected: $selected, open: { nav.push($0.route) },
+                ListingsMapCards(items: row, selected: $selected, open: { nav.push($0.route) },
                                  swiped: { follow($0, swiped: true) })
+                    // A new walk is a new row, opened at its first card: the
+                    // old one would slide through cards that changed places.
+                    .id(row.first?.id)
                     .padding(.bottom, 16)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
@@ -214,6 +259,12 @@ struct ListingsMapView: View {
         .accessibilityIdentifier("listings-map")
     }
 
+    /// The row for a tapped pin: that pin's card, then its neighbours.
+    static func walk(from tapped: ListingRef, among pins: [(ref: ListingRef, at: CLLocationCoordinate2D)]) -> [ListingRef] {
+        guard let start = pins.firstIndex(where: { $0.ref.id == tapped.id }) else { return pins.map(\.ref) }
+        return MapWalk.order(from: start, points: pins.map(\.at)).map { pins[$0].ref }
+    }
+
     /// Bring the picked listing's pin clear of the cards.
     ///
     /// A swipe goes to it at the zoom the map is at, coming down to the
@@ -239,6 +290,13 @@ struct ListingsMapView: View {
 /// with its neighbours showing at the edges; swiping sideways picks the next
 /// one, which the map then goes to. Each card carries what the list's card
 /// leads with: photo, rent, sizes, place, income, and a lottery's days left.
+///
+/// A card is two halves to the thumb (owner, 2026-12-18: "Allow the pictures
+/// to be swipeable. If a user swipes on the part of the tile/card under the
+/// picture it moves to the next tile"). A sideways swipe on the picked card's
+/// photo pages that listing's photos and never moves the row, as on the
+/// list's cards (PhotoSwipeGuard); anywhere else it goes to the next card. A
+/// listing with one photo has nothing to page, so the whole card moves the row.
 struct ListingsMapCards: View {
     let items: [ListingRef]
     @Binding var selected: ListingRef?
@@ -249,8 +307,12 @@ struct ListingsMapCards: View {
     @State private var width: CGFloat = 390
     @State private var pull: CGFloat = 0
     @State private var leaving = false
+    /// The photo each card is on, by listing: kept here so a card that
+    /// scrolls out of the row comes back on the photo it was left at.
+    @State private var photoAt: [String: Int] = [:]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var qualify: Qualify { Qualify.shared }
+    static let photoHeight: CGFloat = 132
     /// A phone shows one card and a sliver of the next; an iPad several.
     private var cardWidth: CGFloat { min(max(width - 72, 200), 360) }
 
@@ -315,37 +377,28 @@ struct ListingsMapCards: View {
 
     private func card(_ r: ListingRef, number: Int) -> some View {
         let units = qualify.units
+        let picked = r.id == (at ?? selected?.id)
+        let photos = GonePhotos.shared.live(r.photos)
+        let photo = min(photoAt[r.id] ?? 0, max(photos.count - 1, 0))
         // A tap, not a Button: a button under a pull down still fires when the
         // finger lifts inside it, and opened the page instead of putting the
         // row away. A tap gives up as soon as the finger travels.
         return VStack(alignment: .leading, spacing: 0) {
-            ZStack {
-                ImagePlaceholder()
-                if let u = r.photo, !GonePhotos.shared.has(u) { RemoteImage(url: u) }
-                else if let c = r.coordinate {
-                    BuildingImage(building: Building(bbl: "map-" + r.id, b: "", a: "", z: nil, lat: c.latitude, lng: c.longitude))
-                }
-            }
-            .frame(maxWidth: .infinity).frame(height: 132).clipped()
-            .overlay(alignment: .topLeading) {
-                if let left = r.leftWord {
-                    HStack(spacing: 4) {
-                        Image(systemName: "clock.fill").font(.system(size: 10, weight: .bold))
-                        Text(left).font(.se(12, .bold))
+            MapCardPhotos(ref: r, urls: photos, picked: picked,
+                          page: Binding(get: { photo }, set: { photoAt[r.id] = $0 }))
+                .frame(maxWidth: .infinity).frame(height: Self.photoHeight).clipped()
+                .overlay(alignment: .topLeading) {
+                    if let left = r.leftWord {
+                        HStack(spacing: 4) {
+                            Image(systemName: "clock.fill").font(.system(size: 10, weight: .bold))
+                            Text(left).font(.se(12, .bold))
+                        }
+                        .foregroundStyle(.white).padding(.horizontal, 8).padding(.vertical, 4)
+                        // Amber in the last three days, as the list's deadline line.
+                        .background((r.daysLeft ?? 99) <= 3 ? SE.warn : Color.black.opacity(0.6), in: Capsule())
+                        .padding(8)
                     }
-                    .foregroundStyle(.white).padding(.horizontal, 8).padding(.vertical, 4)
-                    // Amber in the last three days, as the list's deadline line.
-                    .background((r.daysLeft ?? 99) <= 3 ? SE.warn : Color.black.opacity(0.6), in: Capsule())
-                    .padding(8)
                 }
-            }
-            .overlay(alignment: .bottomTrailing) {
-                if items.count > 1 {
-                    Text("\(number) of \(items.count)").font(.se(11, .bold)).foregroundStyle(.white)
-                        .padding(.horizontal, 7).padding(.vertical, 3)
-                        .background(.black.opacity(0.6), in: Capsule()).padding(8)
-                }
-            }
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(r.rent(units: units) ?? String(localized: "Rent not listed")).font(.se(19, .bold)).foregroundStyle(SE.ink)
@@ -354,8 +407,18 @@ struct ListingsMapCards: View {
                 }
                 Text(r.title).font(.se(15, .bold)).foregroundStyle(SE.ink).lineLimit(1)
                 Text(r.subtitle).font(.se(13)).foregroundStyle(SE.ink2).lineLimit(1)
-                // Always a line, so every card in the row is the same height.
-                Text(r.income(units: units) ?? " ").font(.se(13, .semibold)).foregroundStyle(SE.ink2).lineLimit(1)
+                HStack(alignment: .firstTextBaseline) {
+                    // Always a line, so every card in the row is the same height.
+                    Text(r.income(units: units) ?? " ").font(.se(13, .semibold)).foregroundStyle(SE.ink2).lineLimit(1)
+                    Spacer(minLength: 6)
+                    // Which card of the row this is. It sat on the photo until
+                    // the photos could be swiped, where "8 of 43" now reads as
+                    // the eighth photo.
+                    if items.count > 1 {
+                        Text("\(number) of \(items.count)").font(.se(12, .semibold)).foregroundStyle(SE.ink3)
+                            .lineLimit(1).fixedSize()
+                    }
+                }
             }
             .padding(.horizontal, 12).padding(.vertical, 10)
         }
@@ -366,7 +429,55 @@ struct ListingsMapCards: View {
         .onTapGesture { open(r) }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
+        // The photos are one element with the card, so VoiceOver pages them
+        // from it: swipe up or down on the card.
+        .accessibilityValue(photos.count > 1 ? Text("Photo \(photo + 1) of \(photos.count)") : Text(""))
+        .accessibilityAdjustableAction { dir in
+            guard photos.count > 1 else { return }
+            photoAt[r.id] = dir == .increment ? min(photo + 1, photos.count - 1) : max(photo - 1, 0)
+        }
         // The picked card has the id; its neighbours at the edges have their own.
-        .accessibilityIdentifier(r.id == (at ?? selected?.id) ? "listings-map-card" : "listings-map-card-near")
+        .accessibilityIdentifier(picked ? "listings-map-card" : "listings-map-card-near")
+    }
+}
+
+/// The photo half of one of the map's cards: the listing's photos, paged
+/// sideways with dots like its card in the list; one photo, or the street at
+/// its address, when that is all there is.
+private struct MapCardPhotos: View {
+    let ref: ListingRef
+    /// The photos still on their server, lead first.
+    let urls: [URL]
+    /// The card in the middle of the row. Only it pages: a neighbour shows
+    /// as a sliver at the edge, and a swipe that starts there is for the row.
+    let picked: Bool
+    @Binding var page: Int
+
+    var body: some View {
+        ZStack {
+            ImagePlaceholder()
+            if urls.count > 1 {
+                TabView(selection: $page) {
+                    ForEach(Array(urls.enumerated()), id: \.offset) { i, url in
+                        RemoteImage(url: url).tag(i)
+                    }
+                }
+                .tabViewStyle(.page(indexDisplayMode: .always))
+                .allowsHitTesting(picked)
+                // The row stays put while the thumb is on these photos, also
+                // at the first and the last one.
+                .background { if picked { PhotoSwipeGuard() } }
+                // The rest of the picked card's photos load as it is picked,
+                // so a swipe finds them ready; not every card's in the row.
+                .task(id: picked) { if picked { RemotePhotos.shared.prefetch(Array(urls.dropFirst())) } }
+                .onChange(of: page) { _, i in
+                    if i == 1 { Analytics.shared.track("listings_map_photos_swipe", ["kind": String(ref.id.prefix(1)), "photos": urls.count]) }
+                }
+            } else if let u = urls.first {
+                RemoteImage(url: u)
+            } else if let c = ref.coordinate {
+                BuildingImage(building: Building(bbl: "map-" + ref.id, b: "", a: "", z: nil, lat: c.latitude, lng: c.longitude))
+            }
+        }
     }
 }

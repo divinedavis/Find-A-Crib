@@ -11,6 +11,46 @@ final class RerentalFeedTests: XCTestCase {
         FeaturedListing(agent: "Agent \(i)", address: "\(i) Main St", borough: boro, href: "https://example.com/\(i)")
     }
 
+    /// The map's cards go pin to nearest pin from the one tapped (owner,
+    /// 2026-12-18), not in the list's order, where the next card could be
+    /// across the city.
+    func testTheMapsCardsWalkFromPinToNearestPin() {
+        func at(_ lat: Double, _ lng: Double) -> CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: lat, longitude: lng) }
+        // Downtown Brooklyn, the Bronx, Fort Greene, Harlem, Clinton Hill:
+        // the list's order zigzags between the boroughs.
+        let pins = [at(40.6936, -73.9857), at(40.8448, -73.8648), at(40.6892, -73.9762), at(40.8116, -73.9465), at(40.6895, -73.9654)]
+        XCTAssertEqual(MapWalk.order(from: 0, points: pins), [0, 2, 4, 3, 1], "Brooklyn's three first, then uptown")
+        XCTAssertEqual(MapWalk.order(from: 1, points: pins), [1, 3, 0, 2, 4], "from the Bronx: Harlem next, Brooklyn last")
+        XCTAssertEqual(MapWalk.order(from: 4, points: pins).first, 4, "the tapped pin is the first card")
+        // Every pin has one card, whatever the start.
+        for start in pins.indices { XCTAssertEqual(MapWalk.order(from: start, points: pins).sorted(), Array(pins.indices)) }
+        // Two listings in one building follow each other, in the list's order.
+        let twin = [at(40.70, -73.99), at(40.71, -73.98), at(40.70, -73.99), at(40.71, -73.98)]
+        XCTAssertEqual(MapWalk.order(from: 0, points: twin), [0, 2, 1, 3])
+        // Near is measured on the ground: at New York's latitude 0.01 of
+        // longitude (840 m) is nearer than 0.009 of latitude (1 km).
+        XCTAssertEqual(MapWalk.order(from: 0, points: [at(40.7, -74.0), at(40.709, -74.0), at(40.7, -73.99)]), [0, 2, 1])
+        XCTAssertEqual(MapWalk.order(from: 0, points: [at(40.7, -74.0)]), [0])
+        XCTAssertEqual(MapWalk.order(from: 9, points: pins), [0, 1, 2, 3, 4], "a pin that is not there leaves the order alone")
+        XCTAssertEqual(MapWalk.order(from: 0, points: []), [])
+    }
+
+    /// The row for a tapped pin holds the listings themselves in that order,
+    /// and its card pages every photo the listing came with.
+    func testATappedPinsRowStartsAtItsOwnCard() {
+        func r(_ i: Int, _ lat: Double, _ lng: Double) -> (ref: ListingRef, at: CLLocationCoordinate2D) {
+            (.rerental(f(i)), CLLocationCoordinate2D(latitude: lat, longitude: lng))
+        }
+        let pins = [r(1, 40.6936, -73.9857), r(2, 40.8448, -73.8648), r(3, 40.6892, -73.9762)]
+        XCTAssertEqual(ListingsMapView.walk(from: pins[2].ref, among: pins).map(\.title), ["3 Main St", "1 Main St", "2 Main St"])
+        XCTAssertEqual(ListingsMapView.walk(from: .rerental(f(9)), among: pins).map(\.title), ["1 Main St", "2 Main St", "3 Main St"],
+                       "a listing with no pin leaves the list's order")
+        var gallery = FeaturedListing(agent: "A", address: "5 Main St", borough: "Brooklyn", href: "https://example.com/5", image: "/img/a.jpg")
+        gallery.images = ["/img/a.jpg", "/img/b.jpg", "/img/c.jpg"]
+        XCTAssertEqual(ListingRef.rerental(gallery).photos.map(\.lastPathComponent), ["a.jpg", "b.jpg", "c.jpg"], "every photo, lead first")
+        XCTAssertEqual(ListingRef.rerental(f(1)).photos, [], "no photo: the card shows the street")
+    }
+
     /// A re-rental's map pin is a price: the feed's rent, else the cheapest
     /// row of its unit table; nil (the pin says "Ask agent") only when the
     /// agent published no rent at all (owner, 2026-12-07).

@@ -87,30 +87,20 @@ Plus adds real-time lottery alerts, managing-agent phone numbers, the Broker fee
 Terms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy Policy: https://findacrib.com/privacy/
 
-Find A Crib is an independent, informational tool. It is not a broker, does not list apartments, and takes no fee. Data: NYS Homes and Community Renewal rent-stabilization register (2024), NYC HPD open data, HUD FY2026 Fair Market Rents, HousingSearch.ny.gov, LA County Assessor parcel data under LAHD's RSO criteria, the SF Rent Board Housing Inventory via DataSF, and the DC DHCD RentRegistry.
+Find A Crib is an independent, informational tool. It is not a broker, does not list apartments, and takes no fee. Data: NYS Homes and Community Renewal rent-stabilization register (2025), NYC HPD open data, HUD FY2026 Fair Market Rents, HousingSearch.ny.gov, LA County Assessor parcel data under LAHD's RSO criteria, the SF Rent Board Housing Inventory via DataSF, and the DC DHCD RentRegistry.
 """
 
-WHATS_NEW = """New in Lotteries: Vouchers. Apartments across the five boroughs whose landlords say they take Section 8, each with its own page, rent and photos.
+WHATS_NEW = """Find A Crib now uses New York State's 2025 list of rent-stabilized buildings: 47,981 buildings, with 1,601 new to the list.
 
-Lotteries, re-rentals and voucher listings now share one card, and so do the buildings in Search.
-
-Swipe left or right to move between lotteries, re-rentals and vouchers. Tap Map to see the section you are on, tap a pin for the rent, size and income range, then swipe through the listings nearby.
-
-Pull a listing page down to save it and a skyline lights up behind the photo. Pull a saved one down to remove it.
-
-Tap a tab again to jump back to its top.
-
-Sharing a building now sends a link that opens it in the app.
+Re-rental pages now show where the income range starts and where it ends.
 
 Plus smaller fixes."""
 
-REVIEW_NOTES = """VERSION 1.3.11 (build __BUILD__)
-New since 1.3.10:
-- Lotteries tab: Vouchers replaces the New Jersey section, no account needed. Public listings from AffordableHousing.com whose landlords accept Section 8; each opens a page in the app and "View listing" opens the source page in Safari. No applications or payments in the app.
-- Lotteries tab: one card design; swipe sideways between its three sections; Map shows the section on screen with a swipeable row of cards.
-- Search results use the same card design.
-- Pulling a listing page down saves it (new animation); pulling a saved one removes it.
-- Share sends a findacrib.com link that opens the building in the app.
+REVIEW_NOTES = """VERSION 1.3.12 (build __BUILD__)
+New since 1.3.11:
+- Building data moves to the NYS DHCR 2025 rent-stabilized building list (47,981 buildings, up from 47,165).
+- Re-rental pages show both ends of the income range.
+- Lotteries section names drop the listing count; smaller fixes.
 No new SDKs, permissions or data collected.
 
 BUILDING CHAT (user-generated content, guideline 1.2; approved in 1.3.3)

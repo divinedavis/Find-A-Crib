@@ -6,6 +6,9 @@
 # this is for Dependabot alerts; deploy/install_jobs.sh pins the few packages
 # a fresh venv needs to these same versions. Refresh after an upgrade:
 #   ssh root@<droplet> /opt/findacrib/venv/bin/python -m pip freeze
+# 2026-12-23: pypdf 6.21.4 -> 7.4.2 (crafted CMap entries could use excessive
+# memory; fixed in 7.2.0). The Pillow ImageMath alert of the same day has no
+# fixed release yet and nothing here calls ImageMath.
 annotated-types==0.8.0
 anthropic==1.11.0
 anyio==4.15.1
@@ -30,7 +33,7 @@ pydantic==2.13.5
 pydantic_core==2.46.5
 pyee==13.0.1
 PyJWT==2.15.1
-pypdf==6.21.4
+pypdf==7.4.2
 requests==2.34.2
 setuptools==84.2.1
 sniffio==1.3.1

@@ -4,9 +4,14 @@
 every request to http://127.0.0.1. The check followed the redirect into the
 checking droplet's own nginx, got a 200 from another site, and emailed
 "UP again". Offline: a local HTTP server stands in for the sites."""
+import contextlib
 import http.server
 import importlib.util
+import io
+import json
 import os
+import pathlib
+import tempfile
 import threading
 import unittest
 import urllib.request
@@ -82,3 +87,60 @@ class Rules(unittest.TestCase):
     def test_every_site_names_the_text_its_page_must_contain(self):
         for url, needle in uw.SITES:
             self.assertTrue(needle, url)
+
+
+class Run(unittest.TestCase):
+    """main() and --status with the network and the mailer stood in for."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.saved = {n: getattr(uw, n) for n in ("STATE", "SITES", "check", "send", "env", "own_ips")}
+        self.addCleanup(lambda: [setattr(uw, n, v) for n, v in self.saved.items()])
+        uw.STATE = pathlib.Path(self.tmp.name) / "state.json"
+        uw.SITES = [("http://localhost:1/", "A"), ("http://localhost:2/", "B")]
+        uw.env = lambda: {}
+        uw.own_ips = lambda: set()
+        self.sent = []
+        uw.send = lambda cfg, subject, body: self.sent.append(subject)
+        self.down = {"http://localhost:1/": "redirects off the site, to http://127.0.0.1/"}
+        uw.check = lambda url, needle: self.down.get(url)
+
+    def run_main(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            uw.main()
+        return out.getvalue()
+
+    def status(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            uw.status()
+        return out.getvalue()
+
+    def test_two_failures_send_one_email_and_one_log_line(self):
+        self.assertEqual(self.run_main(), "")
+        self.assertEqual(self.status(), "")                      # one failure is not down yet
+        log = self.run_main()
+        self.assertEqual(self.sent, ["DOWN: localhost:1"])
+        self.assertRegex(log, r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ DOWN localhost:1: redirects off the site")
+        self.assertEqual(self.run_main(), "")                    # still down: no second email, no second line
+        self.assertEqual(self.sent, ["DOWN: localhost:1"])
+
+    def test_status_names_only_the_sites_down_now(self):
+        self.run_main(); self.run_main()
+        s = self.status()
+        self.assertIn("DOWN now: http://localhost:1/ (2 checks in a row) redirects off the site", s)
+        self.assertNotIn("localhost:2", s)
+
+    def test_coming_back_sends_up_again_and_clears_the_status(self):
+        self.run_main(); self.run_main()
+        self.down.clear()
+        log = self.run_main()
+        self.assertEqual(self.sent, ["DOWN: localhost:1", "UP again: localhost:1"])
+        self.assertRegex(log, r"Z UP again localhost:1")
+        self.assertEqual(self.status(), "")
+
+    def test_status_skips_a_site_this_box_no_longer_watches(self):
+        uw.STATE.write_text(json.dumps({"http://gone.example/": {"fails": 50, "alerted": True, "last": "x"}}))
+        self.assertEqual(self.status(), "")

@@ -10,6 +10,10 @@ into 104.236) it runs on 104.236 and 167.71: 167 watches what 104.236 hosts,
 
 Two failures in a row (~10 min) send one "DOWN" email; the first success
 after that sends "back up". State: /var/lib/uptime-watch/state.json.
+Each email is also one line in the cron log (/var/log/uptime-watch.log), and
+`uptime-watch --status` prints the sites it counts as down right now: the
+9 AM morning scan reads both, so an outage is seen even when the email was
+archived unread or never arrived.
 
 A site counts as up only when its OWN page answers: a redirect to another
 host is a failure, and every site has a line of text its page must contain.
@@ -130,10 +134,12 @@ def send(cfg: dict, subject: str, body: str) -> None:
             s.login(cfg["SMTP_USER"], cfg["SMTP_PASSWORD"]); s.send_message(msg)
 
 
-def main() -> None:
-    cfg, mine = env(), own_ips()
-    state = json.loads(STATE.read_text()) if STATE.exists() else {}
-    box = socket.gethostname()
+def stamp() -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+
+def watched(mine: set[str]):
+    """(url, text, host) for every site this box checks: all but the ones it hosts itself."""
     for url, needle in SITES:
         host = url.split("/")[2]
         try:
@@ -141,11 +147,29 @@ def main() -> None:
                 continue  # can't watch yourself — the other droplet does
         except OSError:
             pass  # DNS failing is exactly what check() should report
+        yield url, needle, host
+
+
+def status() -> None:
+    """The sites this box counts as down right now, one line each; nothing when all answer."""
+    state = json.loads(STATE.read_text()) if STATE.exists() else {}
+    for url, _, _ in watched(own_ips()):
+        s = state.get(url) or {}
+        if s.get("fails", 0) >= FAILS_TO_ALERT:
+            print(f"DOWN now: {url} ({s['fails']} checks in a row) {s.get('last', '')}"[:300])
+
+
+def main() -> None:
+    cfg, mine = env(), own_ips()
+    state = json.loads(STATE.read_text()) if STATE.exists() else {}
+    box = socket.gethostname()
+    for url, needle, host in watched(mine):
         s = state.setdefault(url, {"fails": 0, "alerted": False})
         why = check(url, needle)
         if why is None:
             if s["alerted"]:
                 send(cfg, f"UP again: {host}", f"{url} is answering again (checked from {box}).")
+                print(f"{stamp()} UP again {host}")
             state[url] = {"fails": 0, "alerted": False}
             continue
         s["fails"] += 1
@@ -153,6 +177,7 @@ def main() -> None:
         if s["fails"] >= FAILS_TO_ALERT and not s["alerted"]:
             send(cfg, f"DOWN: {host}", f"{url} failed {s['fails']} checks in a row, 5 min apart.\n"
                  f"Latest: {why}\nChecked from {box}. You'll get one more email when it's back.")
+            print(f"{stamp()} DOWN {host}: {why}")
             s["alerted"] = True
     STATE.parent.mkdir(parents=True, exist_ok=True)
     STATE.write_text(json.dumps(state, indent=1))
@@ -161,5 +186,7 @@ def main() -> None:
 if __name__ == "__main__":
     if "--test-email" in os.sys.argv:
         send(env(), "uptime-watch: test", f"Test from {socket.gethostname()} — alerts reach you.")
+    elif "--status" in os.sys.argv:
+        status()
     else:
         main()

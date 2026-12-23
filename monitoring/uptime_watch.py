@@ -10,6 +10,14 @@ into 104.236) it runs on 104.236 and 167.71: 167 watches what 104.236 hosts,
 
 Two failures in a row (~10 min) send one "DOWN" email; the first success
 after that sends "back up". State: /var/lib/uptime-watch/state.json.
+
+A site counts as up only when its OWN page answers: a redirect to another
+host is a failure, and every site has a line of text its page must contain.
+On 2026-12-22 rawchella.com's DNS moved to another company's forwarding
+service, which answered every request with a redirect to http://127.0.0.1.
+The check followed it into the checking droplet's own nginx, got a 200 from a
+different site, and emailed "UP again" while visitors could not reach the
+site at all.
 SMTP settings come from /etc/uptime-watch.env (SMTP_HOST/PORT/USER/PASSWORD,
 ALERT_TO). Deployed by monitoring/deploy_uptime_watch.sh.
 """
@@ -23,11 +31,13 @@ import ssl
 import subprocess
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from email.message import EmailMessage
 from pathlib import Path
 
-# (url, text the body must contain — None for status-only)
+# (url, text the body must contain). Give every site its text: with None any
+# 200 passes, a parked-domain page included.
 SITES = [
     ("https://findacrib.com/", "Find A Crib"),
     ("https://findacrib.com/api/geo", '"lat"'),
@@ -36,14 +46,14 @@ SITES = [
     ("https://api.creasenyc.com/healthz", '"ok":true'),
     # The alias shipped iOS builds and the Stripe webhook still call.
     ("https://crease.divinedavis.com/healthz", '"ok":true'),
-    ("https://nemoseamlessgutter.com/", None),
-    ("https://haukley.com/", None),
-    ("https://rawchella.com/", None),
-    ("https://marracat.com/", None),
-    ("https://caprecruiting.com/", None),
-    ("https://divinedavis.com/", None),
-    ("https://jordansjobfinder.com/", None),
-    ("https://workcompapp.com/", None),
+    ("https://nemoseamlessgutter.com/", "NEMO Seamless Gutter"),
+    ("https://haukley.com/", "Haukley"),
+    ("https://rawchella.com/", "Rawchella"),
+    ("https://marracat.com/", "Marracat"),
+    ("https://caprecruiting.com/", "Collegiate Athletic Planning"),
+    ("https://divinedavis.com/", "Divine Davis"),
+    ("https://jordansjobfinder.com/", "Job Finder"),
+    ("https://workcompapp.com/", "WorkComp+"),
     ("https://hoophouse.104.236.120.144.sslip.io/", "Hoop House"),
     ("https://divinedavis.com/hoophouse/", "Hoop House"),
 ]
@@ -64,15 +74,39 @@ def own_ips() -> set[str]:
     return set(subprocess.run(["hostname", "-I"], capture_output=True, text=True).stdout.split())
 
 
+def same_site(a: str, b: str) -> bool:
+    """Two host names are one site when they are equal or differ only by a leading www."""
+    return a.lower().removeprefix("www.") == b.lower().removeprefix("www.")
+
+
+class OffSite(Exception):
+    """The site answered with a redirect to another host."""
+
+
+class StayOnSite(urllib.request.HTTPRedirectHandler):
+    """Follow a redirect only within the site being checked (http to https, a
+    trailing slash, www to the bare name). Anywhere else is not this site
+    answering, whatever the page at the far end says."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        here = urllib.parse.urlsplit(req.full_url).hostname or ""
+        there = urllib.parse.urlsplit(newurl).hostname or ""
+        if not same_site(here, there):
+            raise OffSite(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def check(url: str, needle: str | None) -> str | None:
     """None when healthy, else a one-line reason."""
     req = urllib.request.Request(url, headers={"User-Agent": "uptime-watch/1"})
     t0 = time.time()
     try:
-        with urllib.request.urlopen(req, timeout=20) as r:
+        with urllib.request.build_opener(StayOnSite).open(req, timeout=20) as r:
             body = r.read(400_000).decode("utf-8", "replace")
             if needle and needle not in body:
                 return f"HTTP {r.status} but the page is missing {needle!r}"
+    except OffSite as e:
+        return f"redirects off the site, to {e}"[:200]
     except urllib.error.HTTPError as e:
         return f"HTTP {e.code}"
     except Exception as e:  # timeouts, DNS, TLS, refused

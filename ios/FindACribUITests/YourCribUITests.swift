@@ -97,7 +97,9 @@ extension FindACribUITests {
         // left on screen 0.4 s after the tap (2026-12-07), while the test
         // alone passed. Small drags, so the button is not flung past.
         let bar = app.buttons["tab-Your Crib"]
-        for _ in 0..<6 where !more.isHittable || more.frame.maxY > bar.frame.minY - 16 {
+        // Twelve since 2026-12-25: the violations card sits above the chart
+        // now and the page is a screen longer.
+        for _ in 0..<12 where !more.isHittable || more.frame.maxY > bar.frame.minY - 16 {
             let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -140)), withVelocity: .slow, thenHoldForDuration: 0.3)
         }

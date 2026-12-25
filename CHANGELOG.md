@@ -5,6 +5,7 @@ changed on findacrib.com while that version was current.
 
 ## Unreleased
 
+- Added address lookup: type any New York City address on the site, in the app's Search box or in Your Crib to see that building's violations, complaints, pest, bedbug and rat records, with a note when the address is not on the rent-stabilized list
 - Improved the map's listing cards in the iPhone app: swipe a card's photo to see its other photos, swipe the text under it for the next listing, and the next listing is now the nearest one on the map
 
 ## 1.3.9

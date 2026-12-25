@@ -2,12 +2,18 @@ import SwiftUI
 
 struct LocationPickerView: View {
     @Environment(DataStore.self) private var store
+    @Environment(AppNav.self) private var nav
     @Environment(\.dismiss) private var dismiss
     @Binding var selected: [LocationScope]
     /// Bedrooms, vouchers or a rent cap typed into the box ("2 bedroom",
     /// "voucher") turn on the matching filters through this (2026-10-19).
     var applyIntent: ((SearchText.Intent) -> Void)? = nil
     @State private var text = ""
+    /// A street address typed into the box (owner, 2026-12-25): NYC
+    /// Planning's GeoSearch names the lot, and a tap opens the building's
+    /// page when it is on the list, or the City's records for it when not.
+    @State private var addresses: [Casa.Place] = []
+    private var addressTyped: Bool { store.city.isNYC && AddressMatch.looksLikeAddress(intent?.rest ?? raw) }
 
     private var raw: String { text.trimmingCharacters(in: .whitespaces) }
     private var intent: SearchText.Intent? { store.city.isNYC ? SearchText.intent(raw) : nil }
@@ -34,7 +40,7 @@ struct LocationPickerView: View {
         guard !q.isEmpty, q.allSatisfy(\.isNumber) else { return [] }
         return store.zips.filter { $0.hasPrefix(q) }
     }
-    private var nothingMatches: Bool { !q.isEmpty && boroughs.isEmpty && neighborhoods.isEmpty && zips.isEmpty }
+    private var nothingMatches: Bool { !q.isEmpty && boroughs.isEmpty && neighborhoods.isEmpty && zips.isEmpty && !addressTyped }
     /// Outside New York the register divides the city differently — named
     /// neighborhoods in SF and DC, ZIP areas in LA, whose parcel source has no
     /// neighborhood at all — so the picker offers whatever that city has.
@@ -106,6 +112,15 @@ struct LocationPickerView: View {
                         Text("Nothing matches that. Try a borough, a neighborhood or a ZIP.").font(.se(15)).foregroundStyle(SE.ink3)
                             .accessibilityIdentifier("location-nomatch")
                     }
+                    if addressTyped {
+                        Section(header: header(String(localized: "Addresses"))) {
+                            if addresses.isEmpty {
+                                Text("Keep typing the street address in New York City.").font(.se(15)).foregroundStyle(SE.ink3)
+                                    .accessibilityIdentifier("location-address-hint")
+                            }
+                            ForEach(addresses) { p in addressRow(p) }
+                        }
+                    }
                     if store.city.isNYC {
                         if !boroughs.isEmpty {
                             Section(header: header(String(localized: "Boroughs"))) {
@@ -145,6 +160,14 @@ struct LocationPickerView: View {
                 .listStyle(.plain)
             }
             .background(SE.surface)
+            .task(id: text) {
+                guard addressTyped else { addresses = []; return }
+                if CommandLine.arguments.contains("--address-demo") { addresses = [Casa.Place.demoOffList]; return }
+                try? await Task.sleep(for: .milliseconds(250))
+                guard !Task.isCancelled else { return }
+                let found = await Casa.suggest(intent?.rest ?? raw)
+                if !Task.isCancelled { addresses = found }
+            }
             .navigationTitle(store.city.isNYC ? String(localized: "Location") : store.city.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -156,6 +179,37 @@ struct LocationPickerView: View {
                 }
             }
         }
+    }
+
+    /// The address, and under it whether it is on the list.
+    private func addressRow(_ p: Casa.Place) -> some View {
+        let listed = store.listed(at: p)
+        return Button {
+            Analytics.shared.track("address_lookup", ["listed": listed != nil, "bbl": p.bbl])
+            dismiss()
+            // The sheet is on its way down: push once it has let go of the stack.
+            let route: Route = listed.map { .building($0.bbl) } ?? .address(p)
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(350))
+                nav.tab = .search
+                nav.searchPath.append(route)
+            }
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "mappin.circle.fill").foregroundStyle(SE.royalInk)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(p.short).font(.se(18)).foregroundStyle(SE.ink)
+                    Text(listed != nil ? String(localized: "Rent stabilized · open the building")
+                                       : String(localized: "Not on the rent-stabilized list · see its violations"))
+                        .font(.se(14)).foregroundStyle(listed != nil ? SE.goodInk : SE.ink3)
+                }
+                Spacer()
+                Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(SE.ink3)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("location-address")
     }
 
     private func header(_ t: String) -> some View {

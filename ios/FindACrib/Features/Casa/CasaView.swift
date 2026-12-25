@@ -109,6 +109,13 @@ struct CasaView: View {
                 else if reports != nil { showCrimeList(proxy) }
             }
             .onAppear { if nav.casaShowCrime, reports != nil { showCrimeList(proxy) } }
+            // "Open in Your Crib" on an address's page under Search.
+            .onChange(of: nav.casaOpen, initial: true) { _, p in
+                guard let p else { return }
+                nav.casaOpen = nil
+                nav.casaPath = []
+                Task { await open(p) }
+            }
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .active, let p = place, !CommandLine.arguments.contains("--casa-demo"),
                       Self.isStale(loadedAt, now: Date()) else { return }
@@ -211,11 +218,9 @@ struct CasaView: View {
                         .font(.se(16, .bold)).foregroundStyle(SE.royalInk).accessibilityIdentifier("casa-edit-alerts")
                 }
             }
-            if let b = store.byBBL[p.bbl] {
-                Button { nav.casaPath.append(.building(b.bbl)) } label: {
-                    Label("Rent stabilized · open the building page", systemImage: "building.2").font(.se(15, .semibold)).foregroundStyle(SE.royalInk)
-                }
-            }
+            // On the list or not, in words (owner, 2026-12-25): an address
+            // off it used to get no line at all.
+            StabilizedStatusNote(listed: store.listed(at: p)) { nav.casaPath.append(.building($0.bbl)) }
             // Directly under the address (owner, 2026-10-17): the building's
             // own chat, end-to-end encrypted. See BuildingChatView.
             if p.bbl.count == 10 {
@@ -261,6 +266,10 @@ struct CasaView: View {
         } else {
             pestCard
             if alertsKnown && watch.watch?.bbl != p.bbl { alertCard(p) }
+            // The building's violations and inspections, for any address
+            // (owner, 2026-12-25). Under the alert card: above it, "Alert
+            // me" slid beneath the tab bar on the first screen.
+            if p.bbl.count == 10 { LotRecordsCard(place: p) { nav.casaPath.append(.lotRecords(p, $0)) } }
             crimeCard
             callsCard
             olderCard

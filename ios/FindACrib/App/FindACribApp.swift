@@ -167,6 +167,8 @@ enum Route: Hashable {
     case lottery(LotteryFeed.Lottery)              // a Housing Connect lottery's own page (2026-11-29)
     case voucher(VoucherFeed.Listing)              // a Section 8 listing's own page (2026-12-04)
     case listingsMap(String, [ListingRef])         // a Lotteries pane on a map (2026-12-06)
+    case address(Casa.Place)                       // a typed address that is not on the list (2026-12-25)
+    case lotRecords(Casa.Place, HPDRecordsView.Kind)   // the City's records for any tax lot (2026-12-25)
 }
 
 @Observable @MainActor
@@ -239,6 +241,9 @@ final class AppNav {
     /// Your Crib should open on its list of NYPD reports: the crime alert's
     /// email button or notification (owner, 2026-11-06). Cleared once used.
     var casaShowCrime = false
+    /// An address handed to Your Crib from its page under Search ("Open in
+    /// Your Crib"): the tab opens it and clears this.
+    var casaOpen: Casa.Place?
     /// Set by a Siri intent that launched the app before AppNav existed.
     static var launchLink: DeepLink?
 }
@@ -278,6 +283,9 @@ enum LaunchArgs {
         // nothing anywhere else; outside NYC start from the unfiltered city.
         if !store.city.isNYC { q = SearchQuery() }
         if r == "results" { nav.searchPath = [.results(q)] }
+        // The page for a typed address that is not on the list; with
+        // `--address-demo` its numbers are fixed and it asks no server.
+        else if r == "address" { nav.searchPath = [.address(Casa.Place.demoOffList)] }
         else if r == "hcr" { var h = SearchQuery(); h.hcrOnly = true; nav.searchPath = [.results(h)] }
         else if r == "map" { nav.searchPath = [.results(q), .map(q)] }
         else if r.hasPrefix("rerental") {

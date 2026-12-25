@@ -27,6 +27,5 @@
   "Closes in %lld days": {"one": "Closes in %lld day", "other": "Closes in %lld days"},
   "Like, %lld likes": {"one": "Like, %lld like", "other": "Like, %lld likes"},
   "Unlike, %lld likes": {"one": "Unlike, %lld like", "other": "Unlike, %lld likes"},
-  "View %lld more replies": {"one": "View %lld more reply", "other": "View %lld more replies"},
-  "%lld drawings are open elsewhere in New Jersey. Pick another county or tap Clear.": {"one": "%lld drawing is open elsewhere in New Jersey. Pick another county or tap Clear.", "other": "%lld drawings are open elsewhere in New Jersey. Pick another county or tap Clear."}
+  "View %lld more replies": {"one": "View %lld more reply", "other": "View %lld more replies"}
 }

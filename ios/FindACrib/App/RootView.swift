@@ -129,6 +129,8 @@ struct RouteView: View {
         case .lottery(let l): LotteryDetailView(lottery: l)
         case .voucher(let v): VoucherDetailView(listing: v)
         case .listingsMap(let title, let items): ListingsMapView(title: title, items: items)
+        case .address(let place): AddressView(place: place)
+        case .lotRecords(let place, let kind): HPDRecordsView(building: store.listed(at: place) ?? place.asBuilding, kind: kind)
         }
     }
 }

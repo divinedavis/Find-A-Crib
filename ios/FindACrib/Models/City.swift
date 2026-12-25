@@ -131,7 +131,7 @@ struct City: Identifiable, Hashable, Codable, Sendable {
         regionKind: .borough, regionLabel: String(localized: "Borough"),
         statusLabel: String(localized: "Rent-stabilized"), idLabel: "BBL",
         sourceNote: String(localized: "Registered with NYS Homes and Community Renewal under rent stabilization."),
-        searchPlaceholder: String(localized: "Neighborhood, borough or ZIP"),
+        searchPlaceholder: String(localized: "Address, neighborhood or ZIP"),
         hasPrices: true, priceLabel: String(localized: "Typical rent for the ZIP"),
         recordsPath: nil, records: nil,
         aboutNote: String(localized: "Registered with NYS Homes and Community Renewal as rent stabilized (2025 building file). Rents in stabilized units rise only by the Rent Guidelines Board's annual percentage, and tenants have a right to renew."),

@@ -340,34 +340,6 @@
         }
       }
     },
-    " · Closes %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : " · Cierra el %@"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : " · %@ 마감"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : " · %@截止"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : " · %@截止"
-          }
-        }
-      }
-    },
     " · synced" : {
       "localizations" : {
         "es" : {
@@ -681,96 +653,6 @@
       },
       "shouldTranslate" : false
     },
-    "%@ County" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Condado de %@"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%@ 카운티"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@县"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@縣"
-          }
-        }
-      }
-    },
-    "%@ County (%lld)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ County (%2$lld)"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Condado de %1$@ (%2$lld)"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%1$@ 카운티 (%2$lld)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%1$@县（%2$lld）"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%1$@縣（%2$lld）"
-          }
-        }
-      }
-    },
-    "%@ County, NJ" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Condado de %@, NJ"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%@ 카운티, 뉴저지"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "新泽西州%@县"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "新澤西州%@縣"
-          }
-        }
-      }
-    },
     "%@ and %@ are typing…" : {
       "localizations" : {
         "en" : {
@@ -835,6 +717,68 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "這裡是%1$@和%2$@——看看每個"
+          }
+        }
+      }
+    },
+    "%@ are for 1 person." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ son para 1 persona."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@은(는) 1인용입니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@仅限1人入住。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@僅限1人入住。"
+          }
+        }
+      }
+    },
+    "%@ are for up to %lld people." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ are for up to %2$lld people."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ son para hasta %2$lld personas."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@은(는) 최대 %2$lld인용입니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@最多可住%2$lld人。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@最多可住%2$lld人。"
           }
         }
       }
@@ -1283,6 +1227,40 @@
         }
       }
     },
+    "%@ start at %lld people." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ start at %2$lld people."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ son a partir de %2$lld personas."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@은(는) %2$lld인부터입니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@至少需要%2$lld人。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@至少需要%2$lld人。"
+          }
+        }
+      }
+    },
     "%@ tax return" : {
       "localizations" : {
         "es" : {
@@ -1352,6 +1330,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ · 已新增 %2$lld 頁"
+          }
+        }
+      }
+    },
+    "%@ · %lld calls" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$lld calls"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$lld llamadas"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · 신고 %2$lld건"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$lld通电话"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$lld通電話"
           }
         }
       }
@@ -1644,17 +1656,6 @@
       },
       "shouldTranslate" : false
     },
-    "%@–%@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@–%2$@"
-          }
-        }
-      },
-      "shouldTranslate" : false
-    },
     "%@–%@ bed" : {
       "localizations" : {
         "en" : {
@@ -1847,6 +1848,34 @@
         }
       }
     },
+    "%lld ba" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ba."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "욕실 %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld卫"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld衛"
+          }
+        }
+      }
+    },
     "%lld bathrooms" : {
       "localizations" : {
         "en" : {
@@ -1925,6 +1954,34 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld bd" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld hab."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "침실 %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld室"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld室"
           }
         }
       }
@@ -2275,84 +2332,18 @@
         }
       }
     },
-    "%lld drawings are open elsewhere in New Jersey. Pick another county or tap Clear." : {
+    "%lld days left" : {
       "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld drawing is open elsewhere in New Jersey. Pick another county or tap Clear."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld drawings are open elsewhere in New Jersey. Pick another county or tap Clear."
-                }
-              }
-            }
-          }
-        },
-        "es" : {
-          "variations" : {
-            "plural" : {
-              "many" : {
-                "stringUnit" : {
-                  "state" : "needs_review",
-                  "value" : "Los dibujos %lld están abiertos en otro lugar en New Jersey. Elija otro condado o toque Borrar."
-                }
-              },
-              "one" : {
-                "stringUnit" : {
-                  "state" : "needs_review",
-                  "value" : "El dibujo %lld está abierto en otro lugar en New Jersey. Elija otro condado o toque Borrar."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "needs_review",
-                  "value" : "Los dibujos %lld están abiertos en otro lugar en New Jersey. Elija otro condado o toque Borrar."
-                }
-              }
-            }
-          }
-        },
-        "ko" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "needs_review",
-                  "value" : "%lld 도면은 New Jersey의 다른 곳에서 열려 있습니다. 다른 카운티를 선택하거나 지우기를 탭하세요."
-                }
-              }
-            }
-          }
-        },
         "zh-Hans" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "needs_review",
-                  "value" : "%lld图纸在New Jersey的其他地方打开。选择另一个县或轻点清除。"
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "还剩%lld天"
           }
         },
         "zh-Hant" : {
-          "variations" : {
-            "plural" : {
-              "other" : {
-                "stringUnit" : {
-                  "state" : "needs_review",
-                  "value" : "%lld圖紙在New Jersey的其他地方是開放的。選擇另一個縣或輕點清除。"
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "還剩%lld天"
           }
         }
       }
@@ -2743,6 +2734,156 @@
         }
       }
     },
+    "%lld new 311 calls" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld nuevas llamadas 311"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld 신규 311 통화"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld个新的311电话"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld 新311通話"
+          }
+        }
+      }
+    },
+    "%lld new comments" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld 새로운 댓글"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld条新评论"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld條新評論"
+          }
+        }
+      }
+    },
+    "%lld new lotteries" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld nuevas loterías"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld 신규 추첨"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld新抽签"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld新抽籤"
+          }
+        }
+      }
+    },
+    "%lld new openings" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld 신규 개설"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld个新职位空缺"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld個新職位空缺"
+          }
+        }
+      }
+    },
+    "%lld new re-rentals" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld nuevas reasquilaciones"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld 신규 재임대"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld次新的重新出租"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld次新的重新出租"
+          }
+        }
+      }
+    },
+    "%lld new voucher listings" : {
+      "localizations" : {
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld 신규 바우처 목록"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld个新的住房券列表"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld個新的住房券列表"
+          }
+        }
+      }
+    },
     "%lld of %lld" : {
       "localizations" : {
         "en" : {
@@ -2807,40 +2948,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%2$lld 個中 %1$lld 個開放"
-          }
-        }
-      }
-    },
-    "%lld of %lld open in New Jersey" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld of %2$lld open in New Jersey"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%1$lld de %2$lld se abre en New Jersey"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%2$lld의 %1$lld이 New Jersey에서 열립니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%2$lld的%1$lld在New Jersey中打开"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%2$lld的%1$lld在New Jersey中開啟"
           }
         }
       }
@@ -2943,6 +3050,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "被侵佔的%2$lld單元的%1$lld"
+          }
+        }
+      }
+    },
+    "%lld of 5" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld de 5"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5개 중 %lld개"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld/5"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld/5"
           }
         }
       }
@@ -3341,34 +3476,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "%1$lld在%2$@中開啟，沒有這些過濾器。點選清除過濾器以檢視它們。"
-          }
-        }
-      }
-    },
-    "%lld open in New Jersey" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%lld abrir en New Jersey"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%lld는 New Jersey에서 열립니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%lld在New Jersey中打开"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%lld在New Jersey中開啟"
           }
         }
       }
@@ -4077,6 +4184,34 @@
         }
       }
     },
+    "%lld saved listings" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld anuncios guardados"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld 저장된 목록"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld已保存的列表"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld已儲存的列表"
+          }
+        }
+      }
+    },
     "%lld sizes" : {
       "localizations" : {
         "en" : {
@@ -4265,6 +4400,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 項仍未解決"
+          }
+        }
+      }
+    },
+    "%lld taking vouchers in %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld taking vouchers in %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld aceptan vales en %2$@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@에서 바우처 가능 %1$lld건"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@有%1$lld套接受住房券"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@有%1$lld套接受住房券"
           }
         }
       }
@@ -4757,6 +4926,34 @@
         }
       }
     },
+    "%lld-bedrooms" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld habitaciones"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "침실 %lld개"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld居室"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld居室"
+          }
+        }
+      }
+    },
     "%lld-person" : {
       "localizations" : {
         "es" : {
@@ -4795,6 +4992,74 @@
         }
       },
       "shouldTranslate" : false
+    },
+    "%lld–%@ bed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld–%2$@ bed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cama %1$lld-%2$@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$lld-%2$@ 침대"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$lld-%2$@床"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%1$lld-%2$@床"
+          }
+        }
+      }
+    },
+    "%lld–%lld bd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld–%2$lld bd"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld–%2$lld hab."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "침실 %1$lld–%2$lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld–%2$lld室"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld–%2$lld室"
+          }
+        }
+      }
     },
     "%lld–%lld bed" : {
       "localizations" : {
@@ -5066,6 +5331,174 @@
         }
       }
     },
+    "1 new 311 call" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 llamada nueva al 311"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 311 신고 1건"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1通新的311电话"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1通新的311電話"
+          }
+        }
+      }
+    },
+    "1 new comment" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "1 nuevo comentario"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "1개의 새로운 댓글"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "1条新评论"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "1條新評論"
+          }
+        }
+      }
+    },
+    "1 new lottery" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 lotería nueva"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 추첨 1건"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1个新的住房抽签"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1個新的住房抽籤"
+          }
+        }
+      }
+    },
+    "1 new opening" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 vacante nueva"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 매물 1건"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1套新房源"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1套新房源"
+          }
+        }
+      }
+    },
+    "1 new re-rental" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 re-alquiler nuevo"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 재임대 1건"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1套新的再出租房源"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1套新的再出租房源"
+          }
+        }
+      }
+    },
+    "1 new voucher listing" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 anuncio nuevo con vale"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 바우처 매물 1건"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1套新的住房券房源"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1套新的住房券房源"
+          }
+        }
+      }
+    },
     "1 person" : {
       "localizations" : {
         "es" : {
@@ -5118,6 +5551,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 次蟲害違規"
+          }
+        }
+      }
+    },
+    "1 saved listing" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 anuncio guardado"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장한 매물 1건"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1套已保存的房源"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1套已保存的房源"
           }
         }
       }
@@ -5348,6 +5809,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "311 投訴"
+          }
+        }
+      }
+    },
+    "311 calls and crime nearby" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Llamadas al 311 y delitos cerca"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "311 신고와 주변 범죄"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "311电话和附近的犯罪"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "311電話和附近的犯罪"
           }
         }
       }
@@ -6024,6 +6513,34 @@
         }
       }
     },
+    "Accepted ✓" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aceptado ✓"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가능 ✓"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接受 ✓"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接受 ✓"
+          }
+        }
+      }
+    },
     "Accepting Section 8 — %lld listings on AffordableHousing.com" : {
       "localizations" : {
         "en" : {
@@ -6158,6 +6675,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "目前接受住房券"
+          }
+        }
+      }
+    },
+    "Accepts Section 8" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acepta Section 8"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Section 8 가능"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接受Section 8"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接受Section 8"
           }
         }
       }
@@ -6498,6 +7043,62 @@
         }
       }
     },
+    "Address, neighborhood or ZIP" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dirección, barrio o código postal"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "주소, 동네 또는 우편번호"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地址、街区或邮编"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地址、街區或郵編"
+          }
+        }
+      }
+    },
+    "Addresses" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direcciones"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "주소"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地址"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地址"
+          }
+        }
+      }
+    },
     "Adjust filters" : {
       "localizations" : {
         "es" : {
@@ -6522,34 +7123,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "調整過濾器"
-          }
-        }
-      }
-    },
-    "Affordable Homes New Jersey isn't listing an open drawing today. Pull down to check again." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Affordable Homes New Jersey no está listando un dibujo abierto hoy. Baja para comprobarlo de nuevo."
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "저렴한 주택 New Jersey는 오늘 공개 도면을 나열하지 않습니다. 아래로 당겨 다시 확인하세요."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "实惠住宅New Jersey今天没有公布开放的图纸。向下拉动以再次检查。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "負擔得起的房屋New Jersey今天沒有列出開放的圖紙。向下拉動以再次檢視。"
           }
         }
       }
@@ -6638,6 +7211,34 @@
         }
       }
     },
+    "Alert settings" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes de alertas"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "알림 설정"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提醒设置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提醒設置"
+          }
+        }
+      }
+    },
     "Alerts" : {
       "localizations" : {
         "es" : {
@@ -6662,34 +7263,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "提醒"
-          }
-        }
-      }
-    },
-    "Alerts are on" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Las alertas están activadas"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "알림 켜짐"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "提醒已开启"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "提醒已開啓"
           }
         }
       }
@@ -6750,6 +7323,62 @@
         }
       }
     },
+    "Alerts the minute a re-rental opens, not at 8 AM" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alertas en el minuto en que sale un re-alquiler, no a las 8 AM"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오전 8시가 아니라 재임대가 올라오는 즉시 알림"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再出租房源一上线就提醒，而不是等到早上8点"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再出租房源一上線就提醒，而不是等到早上8點"
+          }
+        }
+      }
+    },
+    "All %lld" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los %lld"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "전체 %lld개"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部%lld个"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部%lld個"
+          }
+        }
+      }
+    },
     "All %lld units are income-restricted" : {
       "localizations" : {
         "es" : {
@@ -6802,34 +7431,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "所有區"
-          }
-        }
-      }
-    },
-    "All counties" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Todos los condados"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "모든 카운티"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "所有县"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "所有縣"
           }
         }
       }
@@ -7282,34 +7883,6 @@
         }
       }
     },
-    "App icon" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Icono de la aplicación"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "앱 아이콘"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "应用程序图标"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "應用程式圖示"
-          }
-        }
-      }
-    },
     "Appearance" : {
       "localizations" : {
         "es" : {
@@ -7337,9 +7910,6 @@
           }
         }
       }
-    },
-    "Apple Look Around" : {
-      "shouldTranslate" : false
     },
     "Apple couldn't verify the purchase." : {
       "localizations" : {
@@ -7795,6 +8365,34 @@
         }
       }
     },
+    "Apply online" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solicitar en línea"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "온라인 신청"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在线申请"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在線申請"
+          }
+        }
+      }
+    },
     "Apply online at HousingSearch.ny.gov" : {
       "localizations" : {
         "es" : {
@@ -7991,6 +8589,34 @@
         }
       }
     },
+    "Ask agent" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preguntar al agente"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "중개인에게 문의"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "咨询中介"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "咨詢中介"
+          }
+        }
+      }
+    },
     "Ask before you sign" : {
       "localizations" : {
         "es" : {
@@ -8015,6 +8641,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "簽名前請諮詢"
+          }
+        }
+      }
+    },
+    "Ask the state for a rent history" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pide al estado el historial de alquiler"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "주 정부에 임대료 내역 요청하기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "向州政府申请租金历史记录"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "向州政府申請租金歷史記錄"
           }
         }
       }
@@ -8495,6 +9149,34 @@
         }
       }
     },
+    "Boroughs, rent cap, income" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condados, tope de alquiler, ingresos"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자치구, 임대료 상한, 소득"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行政区、租金上限、收入"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行政區、租金上限、收入"
+          }
+        }
+      }
+    },
     "Broker fee" : {
       "localizations" : {
         "es" : {
@@ -8806,58 +9488,30 @@
         }
       }
     },
-    "Built %@" : {
+    "Built" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Construido en %@"
+            "value" : "Construido"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@년 건축"
+            "value" : "준공"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 年建"
+            "value" : "建成年份"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 年建"
-          }
-        }
-      }
-    },
-    "Built –" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Construido: –"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "건축 연도 –"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "建成年份 –"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "建成年份 –"
+            "value" : "建成年份"
           }
         }
       }
@@ -9618,6 +10272,118 @@
         }
       }
     },
+    "Checked this morning" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisado esta mañana"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오늘 아침 확인됨"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今早已核对"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今早已核對"
+          }
+        }
+      }
+    },
+    "Checking %@'s listings…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisando los anuncios de %@…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@의 매물 확인 중…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在查看%@的房源…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在查看%@的房源…"
+          }
+        }
+      }
+    },
+    "Checking 311 and NYPD…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisando el 311 y la NYPD…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "311과 NYPD 확인 중…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在查看311和NYPD…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在查看311和NYPD…"
+          }
+        }
+      }
+    },
+    "Checking Housing Connect…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisando Housing Connect…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Housing Connect 확인 중…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在查看Housing Connect…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在查看Housing Connect…"
+          }
+        }
+      }
+    },
     "Checking findacrib.com…" : {
       "localizations" : {
         "es" : {
@@ -9642,6 +10408,90 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "正在檢查findacrib.com…"
+          }
+        }
+      }
+    },
+    "Checking for comments…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscando comentarios…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "댓글 확인 중…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在查看评论…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在查看評論…"
+          }
+        }
+      }
+    },
+    "Checking the agents' re-rentals…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisando los re-alquileres de los agentes…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "중개인의 재임대 확인 중…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在查看中介的再出租房源…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在查看中介的再出租房源…"
+          }
+        }
+      }
+    },
+    "Checking voucher listings…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisando los anuncios con vale…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "바우처 매물 확인 중…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在查看住房券房源…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在查看住房券房源…"
           }
         }
       }
@@ -9782,6 +10632,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "亞特蘭大市住房辦公室住房跟蹤器·亞特蘭大帶狀線負擔得起的住房開發·HUD低收入住房稅收抵免資料庫·HUD公共住房（亞特蘭大住房）。"
+          }
+        }
+      }
+    },
+    "City records" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registros de la ciudad"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시 기록"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "市政记录"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "市政記錄"
           }
         }
       }
@@ -10260,6 +11138,34 @@
         }
       }
     },
+    "Collapsed" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contraído"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "접힘"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已收起"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已收起"
+          }
+        }
+      }
+    },
     "Comments" : {
       "localizations" : {
         "es" : {
@@ -10624,6 +11530,34 @@
         }
       }
     },
+    "Couldn't change your alerts just now. Try again in a minute." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No pude cambiar tus alertas ahora mismo. Inténtalo de nuevo en un minuto."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "방금 알림을 변경할 수 없었습니다. 1분 후에 다시 시도해 주세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "刚才无法更改您的警报。请一分钟后再试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "現在無法更改您的警報。請稍後再試。"
+          }
+        }
+      }
+    },
     "Couldn't check right now. Try again in a minute." : {
       "localizations" : {
         "es" : {
@@ -10932,6 +11866,34 @@
         }
       }
     },
+    "Couldn't load voucher listings" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron cargar los anuncios con vale"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "바우처 매물을 불러올 수 없습니다"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法加载住房券房源"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法加載住房券房源"
+          }
+        }
+      }
+    },
     "Couldn't load your rights just now — try again." : {
       "localizations" : {
         "es" : {
@@ -11012,6 +11974,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "剛才無法到達Find A Crib。請一分鐘後再試。"
+          }
+        }
+      }
+    },
+    "Couldn't reach NYC Open Data for some of these just now. Tap a tile to try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo conectar con NYC Open Data para algunos de estos. Toca un recuadro para intentarlo de nuevo."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "방금 일부 기록에 대해 NYC Open Data에 연결하지 못했습니다. 타일을 눌러 다시 시도하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刚才无法从NYC Open Data获取其中一些记录。点按卡片重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剛才無法從NYC Open Data獲取其中一些記錄。點按卡片重試。"
           }
         }
       }
@@ -11124,6 +12114,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法連接聊天。下拉重試。"
+          }
+        }
+      }
+    },
+    "Couldn't refresh. Check your connection." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudo actualizar. Comprueba tu conexión."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "갱신할 수 없습니다. 연결 상태를 확인하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "无法刷新。请检查您的连接。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "無法重新整理。請檢查您的連線。"
           }
         }
       }
@@ -11264,34 +12282,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "無法取消發送。請檢查您的連線並重試。"
-          }
-        }
-      }
-    },
-    "County" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Condado"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "카운티"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "县"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "郡"
           }
         }
       }
@@ -12255,6 +13245,34 @@
         }
       }
     },
+    "Documents you'll need" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Documentos que necesitarás"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "필요한 문서들"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "您需要的文件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "您需要的文件"
+          }
+        }
+      }
+    },
     "Does your building have pests?" : {
       "localizations" : {
         "es" : {
@@ -12367,6 +13385,34 @@
         }
       }
     },
+    "Download the application" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descargar la solicitud"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "신청서 다운로드"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载申请表"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下載申請表"
+          }
+        }
+      }
+    },
     "Driver's license, passport or IDNYC" : {
       "localizations" : {
         "es" : {
@@ -12475,6 +13521,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "每天早上8點，如果市政府在該建築上釋出了新的311呼叫，您將收到通知和電子郵件。"
+          }
+        }
+      }
+    },
+    "Earn more" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingreso insuficiente"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "소득 미달"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收入不足"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收入不足"
           }
         }
       }
@@ -12843,30 +13917,30 @@
         }
       }
     },
-    "Estimation" : {
+    "Est. rent" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Estimación"
+            "state" : "translated",
+            "value" : "Alquiler est."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "추정"
+            "value" : "예상 임대료"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "估算"
+            "value" : "预估租金"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "估算"
+            "value" : "預估租金"
           }
         }
       }
@@ -12957,6 +14031,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "這棟建築的每個311電話都可以追溯到2010年。是Find A Crib Plus的一部分。"
+          }
+        }
+      }
+    },
+    "Every 311 call on this building in the past year, and reported crime within half a mile." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todas las llamadas al 311 sobre este edificio en el último año y los delitos denunciados a menos de media milla."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지난 1년간 이 건물에 대한 모든 311 신고와 반 마일 이내의 신고된 범죄."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "过去一年有关这栋楼的每一通311电话，以及半英里内报告的犯罪。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "過去一年有關這棟樓的每一通311電話，以及半英里內報告的犯罪。"
           }
         }
       }
@@ -13101,34 +14203,6 @@
         }
       }
     },
-    "Every rent-stabilized building in New York City, in your pocket." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Cada edificio estabilizado en alquiler en la ciudad de New York, en tu bolsillo."
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "New York 시티의 모든 임대 안정화 건물은 당신의 주머니에 있습니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "New York市的每个租金稳定建筑，都在你的口袋里。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "New York市的每棟租金穩定的建築，都在你的口袋裡。"
-          }
-        }
-      }
-    },
     "Eviction notices" : {
       "localizations" : {
         "es" : {
@@ -13181,6 +14255,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "已提交的驅逐通知"
+          }
+        }
+      }
+    },
+    "Expanded" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expandido"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "펼침"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已展开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已展開"
           }
         }
       }
@@ -13889,34 +14991,6 @@
         }
       }
     },
-    "For sale" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "En venta"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "판매 중"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "出售"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "待售"
-          }
-        }
-      }
-    },
     "For the letter" : {
       "localizations" : {
         "es" : {
@@ -14169,6 +15243,34 @@
         }
       }
     },
+    "From %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desde %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@부터"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@起"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@起"
+          }
+        }
+      }
+    },
     "From %@'s listing. Check the details with them before you apply." : {
       "localizations" : {
         "es" : {
@@ -14197,30 +15299,30 @@
         }
       }
     },
-    "From Affordable Homes New Jersey (CGP&H), checked daily. To be in a drawing, fill in CGP&H's pre-application, then join that town's waiting list from your CGP&H profile by the date shown. Units, rents and income limits are shown in your profile." : {
+    "From AffordableHousing.com. Check the details with the landlord before you apply." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "De Affordable Homes New Jersey (CGP&H), comprobado diariamente. Para estar en un sorteo, rellene la solicitud previa de CGP&H, luego unirse a la lista de espera de esa ciudad desde su perfil de CGP&H antes de la fecha indicada. Las unidades, los alquileres y los límites de ingresos se muestran en su perfil."
+            "value" : "De AffordableHousing.com. Compruebe los detalles con el propietario antes de solicitarlo."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "저렴한 주택 New Jersey(CGP&H)에서 매일 확인됩니다. 추첨에 참여하려면 CGP&H의 사전 신청서를 작성한 다음 표시된 날짜까지 CGP&H 프로필에서 해당 마을의 대기 명단에 가입하십시오. 단위, 임대료 및 소득 제한은 프로필에 표시됩니다."
+            "value" : "AffordableHousing.com에서. 신청하기 전에 집주인과 자세한 내용을 확인하세요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "来自Affordable Homes New Jersey（CGP&H），每天检查。要参加抽奖，请填写CGP&H的申请预案，然后在显示的日期之前通过您的CGP&H个人资料加入该镇的候补名单。您的个人资料中显示了单位、租金和收入限制。"
+            "value" : "来自AffordableHousing.com。在申请之前，请与房东核实详细信息。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "來自負擔得起的房屋New Jersey（CGP&H），每天檢查一次。要參加抽籤，請填寫CGP&H的申請預案，然後在顯示的日期之前從您的CGP&H個人資料中加入該鎮的候選名單。單位、租金和收入限制顯示在您的個人資料中。"
+            "value" : "來自AffordableHousing.com。在申請之前，請與房東核實詳細資訊。"
           }
         }
       }
@@ -14277,6 +15379,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "資訊來自 NYC Housing Connect。申請前請在那裡核對詳情。"
+          }
+        }
+      }
+    },
+    "From NYC Open Data, by the building's tax lot. Tap a tile to see each one." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De NYC Open Data, por el lote fiscal del edificio. Toca un recuadro para ver cada uno."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NYC Open Data에서 건물의 과세 필지 기준으로 가져왔습니다. 타일을 눌러 각각 확인하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自NYC Open Data，按楼盘的税务地块查询。点按卡片查看详情。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "來自NYC Open Data，按樓盤的稅務地塊查詢。點按卡片查看詳情。"
           }
         }
       }
@@ -14785,6 +15915,34 @@
         }
       }
     },
+    "Get re-rentals, housing lotteries and voucher listings the minute they open. Without Plus, it's once a day at 8 AM." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Consigue nuevas alquileres, loterías de viviendas y listados de vales en el momento en que se abran. Sin Plus, es una vez al día a las 8 de la mañana."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "재임대, 주택 추첨 및 바우처 목록이 열리자마자 바로 받아보세요. Plus가 없으면 매일 오전 8시에 한 번씩입니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "一旦重新出租、住房抽奖和住房券上市，即可立即获得。如果没有Plus，则每天上午8点一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "一旦重新出租、住房抽籤和住房券上市，就立即獲取。沒有Plus，則每天上午8點一次。"
+          }
+        }
+      }
+    },
     "Get real-time alerts" : {
       "localizations" : {
         "es" : {
@@ -14897,30 +16055,30 @@
         }
       }
     },
-    "HCR listing" : {
+    "HC" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anuncio de HCR"
+            "value" : "HC"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "HCR 매물"
+            "value" : "HC"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "HCR 房源"
+            "value" : "HC"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "HCR 房源"
+            "value" : "HC"
           }
         }
       }
@@ -15513,6 +16671,34 @@
         }
       }
     },
+    "Hide for a week" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar una semana"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일주일 동안 숨기기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏一周"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱藏一周"
+          }
+        }
+      }
+    },
     "Hide replies" : {
       "localizations" : {
         "es" : {
@@ -15569,6 +16755,34 @@
         }
       }
     },
+    "Home" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vivienda"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "주거지"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "住宅"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "住宅"
+          }
+        }
+      }
+    },
     "Home borough" : {
       "localizations" : {
         "es" : {
@@ -15593,34 +16807,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "所在行政區"
-          }
-        }
-      }
-    },
-    "Homes for sale" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Casas en venta"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "판매 중인 주택"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "待售房屋"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "待售房屋"
           }
         }
       }
@@ -15765,6 +16951,34 @@
         }
       }
     },
+    "Housing Connect lotteries" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loterías de Housing Connect"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Housing Connect 추첨"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Housing Connect住房抽签"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Housing Connect住房抽籤"
+          }
+        }
+      }
+    },
     "Housing Connect lottery" : {
       "localizations" : {
         "es" : {
@@ -15789,6 +17003,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Housing Connect 抽籤"
+          }
+        }
+      }
+    },
+    "Housing Connect lottery · %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lotería de Housing Connect · %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Housing Connect 추첨 · %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Housing Connect住房抽签 · %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Housing Connect住房抽籤 · %@"
           }
         }
       }
@@ -15929,6 +17171,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "HousingSearch.ny.gov一次列出了該市大約50個開放抽籤和候選名單。清除其他「顯示」框和價格範圍，即可檢視所有內容。"
+          }
+        }
+      }
+    },
+    "How many people will live there?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Cuántas personas vivirán allí?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "몇 명이 거주하나요?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有多少人入住？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有多少人入住？"
           }
         }
       }
@@ -16349,6 +17619,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "在抽籤或重新出租開啟的那一刻，應用程式內通知和電子郵件會立即發送到%@。"
+          }
+        }
+      }
+    },
+    "Income" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ingresos"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "수입"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "收入"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "收入"
           }
         }
       }
@@ -17233,28 +18531,6 @@
         }
       }
     },
-    "Join the waiting list by %@" : {
-      "localizations" : {
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%@까지 대기 명단에 가입하세요"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "在%@之前加入候补名单"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "在%@之前加入候選名單"
-          }
-        }
-      }
-    },
     "Jump to the newest message" : {
       "localizations" : {
         "es" : {
@@ -17335,6 +18611,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "保留它們"
+          }
+        }
+      }
+    },
+    "Keep typing the street address in New York City." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sigue escribiendo la dirección en la ciudad de Nueva York."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "뉴욕시의 도로명 주소를 계속 입력하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请继续输入纽约市的街道地址。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請繼續輸入紐約市的街道地址。"
           }
         }
       }
@@ -17559,34 +18863,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "房東推薦信等信函"
-          }
-        }
-      }
-    },
-    "Landlord soliciting voucher tenants on AffordableHousing.com" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Arrendador solicitando inquilinos con vales en AffordableHousing.com"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "AffordableHousing.com에서 보증금 없는 임대인을 모집하는 집주인"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "房东在AffordableHousing.com上招募住房券租户"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "房東在AffordableHousing.com上招募住房券租戶"
           }
         }
       }
@@ -18290,6 +19566,34 @@
         }
       }
     },
+    "Listings whose landlords accept Section 8 vouchers, from AffordableHousing.com (where HPD and NYCHA send voucher landlords), checked every morning. Confirm rent and availability with the landlord." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Listados cuyos propietarios aceptan vales Section 8, de AffordableHousing.com (donde HPD y NYCHA envían vales a los propietarios), comprobados cada mañana. Confirme el alquiler y la disponibilidad con el propietario."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "AffordableHousing.com에서 집주인이 Section 8 바우처를 수락하는 목록(HPD 및 NYCHA가 바우처 집주인을 보내는 곳)은 매일 아침 확인됩니다. 임대료와 가용성을 집주인과 확인하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "AffordableHousing.com上接受Section 8住房券的房东的列表（HPD和NYCHA将住房券发送给房东），每天早上都会检查。与房东确认租金和可用性。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "來自AffordableHousing.com的房東接受Section 8住房券的房源（HPD和NYCHA將住房券發送到房東），每天早上都會檢查。與房東確認租金和可用性。"
+          }
+        }
+      }
+    },
     "Live listings on AffordableHousing.com only" : {
       "localizations" : {
         "es" : {
@@ -18542,6 +19846,34 @@
         }
       }
     },
+    "Look & privacy" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apariencia y privacidad"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "외관 & 개인 정보 보호"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "外观和隐私"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "外觀和隱私"
+          }
+        }
+      }
+    },
     "Look it up" : {
       "localizations" : {
         "es" : {
@@ -18766,6 +20098,34 @@
         }
       }
     },
+    "Lotteries, re-rentals and voucher listings in these boroughs. Leave all off for all five." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Loterías, re-alquileres y listados de vales en estos condados. Deje todos los campos vacíos para los cinco."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "이 자치구의 추첨, 재임대 및 바우처 목록. 모두 다섯 개에 대해 모두 비워 두세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "这些区内的抽签、重新出租和住房券上市。所有五个区都取消所有选项。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "這些區的抽籤、轉租和住房券列表。所有五個區都將全部取消。"
+          }
+        }
+      }
+    },
     "Lottery" : {
       "localizations" : {
         "es" : {
@@ -18874,6 +20234,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "抽籤提醒"
+          }
+        }
+      }
+    },
+    "Lottery alerts" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alertas de loterías"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추첨 알림"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "住房抽签提醒"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "住房抽籤提醒"
           }
         }
       }
@@ -19609,6 +20997,34 @@
         }
       }
     },
+    "More" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "더 보기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更多"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更多"
+          }
+        }
+      }
+    },
     "More reactions" : {
       "localizations" : {
         "es" : {
@@ -19885,34 +21301,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "我的公寓申請文件，合併為一個 PDF："
-          }
-        }
-      }
-    },
-    "NJ (%lld)" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "NJ (%lld)"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "뉴저지 (%lld)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "新泽西州（%lld）"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "新澤西州（%lld）"
           }
         }
       }
@@ -20310,34 +21698,6 @@
         }
       }
     },
-    "Neighborhood, borough or ZIP" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Barrio, condado o código postal"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "동네, 자치구 또는 우편번호"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "社区、区或邮政编码"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "街區、自治區或郵政編碼"
-          }
-        }
-      }
-    },
     "Neighborhood, price, bedrooms, anything — e.g. “2 bed under $2,500 near Prospect Park, no violations”." : {
       "localizations" : {
         "es" : {
@@ -20393,9 +21753,6 @@
           }
         }
       }
-    },
-    "New Jersey" : {
-      "shouldTranslate" : false
     },
     "New alerts" : {
       "localizations" : {
@@ -20873,34 +22230,6 @@
         }
       }
     },
-    "No New Jersey drawings right now" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "No hay dibujos New Jersey en este momento"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "지금은 New Jersey 도면이 없습니다"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "目前没有New Jersey图纸"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "目前沒有New Jersey圖紙"
-          }
-        }
-      }
-    },
     "No Rent Board eviction, petition or buyout on file for this block." : {
       "localizations" : {
         "es" : {
@@ -21065,6 +22394,62 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "應用程式或findacrib.com上沒有廣告。"
+          }
+        }
+      }
+    },
+    "No apartment here is for %lld people." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquí ningún apartamento es para %lld personas."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여기에는 %lld인용 아파트가 없습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这里没有适合%lld人的公寓。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這裡沒有適合%lld人的公寓。"
+          }
+        }
+      }
+    },
+    "No apartment here is for 1 person." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquí ningún apartamento es para 1 persona."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여기에는 1인용 아파트가 없습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这里没有适合1人的公寓。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這裡沒有適合1人的公寓。"
           }
         }
       }
@@ -21317,6 +22702,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "沒有熱水"
+          }
+        }
+      }
+    },
+    "No longer posted" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya no está publicado"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "게시 종료"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已下架"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已下架"
           }
         }
       }
@@ -21915,6 +23328,34 @@
         }
       }
     },
+    "No voucher listings in %@ today. Pull down to check again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No hay listados de vales en %@ hoy. Baja para comprobar de nuevo."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "오늘 %@에 대한 바우처 목록이 없습니다. 아래로 당겨 다시 확인하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "今天%@没有住房券列表。向下拉动以再次检查。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "今天%@沒有住房券列表。向下拉動以再次檢視。"
+          }
+        }
+      }
+    },
     "Non-hazardous" : {
       "localizations" : {
         "es" : {
@@ -22027,62 +23468,6 @@
         }
       }
     },
-    "None in %@ County" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ninguna en el condado de %@"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 카운티에 없음"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%@县没有"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%@縣沒有任何"
-          }
-        }
-      }
-    },
-    "None in this selection" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ninguna en esta selección"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "이 선택 항목에 없음"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "此选择中没有"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "此選項中沒有任何內容"
-          }
-        }
-      }
-    },
     "None in your income range" : {
       "localizations" : {
         "es" : {
@@ -22135,6 +23520,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "沒有符合這些過濾器的。"
+          }
+        }
+      }
+    },
+    "None of these listings has a map location." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguno de estos anuncios tiene ubicación en el mapa."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 매물들은 지도 위치가 없습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这些房源都没有地图位置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這些房源都沒有地圖位置。"
           }
         }
       }
@@ -22223,6 +23636,34 @@
         }
       }
     },
+    "None right now" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguno por ahora"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금은 없음"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前没有"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前沒有"
+          }
+        }
+      }
+    },
     "None with %@" : {
       "localizations" : {
         "es" : {
@@ -22247,6 +23688,40 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "沒有帶%@的"
+          }
+        }
+      }
+    },
+    "None with %@ in %@. Change Beds under Filter." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "None with %1$@ in %2$@. Change Beds under Filter."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguno con %1$@ en %2$@. Cambia Habitaciones en Filtro."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@에 %1$@ 매물이 없습니다. 필터에서 침실 수를 바꾸세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@没有%1$@的房源。请在筛选中更改卧室数。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@沒有%1$@的房源。請在篩選中更改臥室數。"
           }
         }
       }
@@ -22335,6 +23810,34 @@
         }
       }
     },
+    "Not listed" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No indicado"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "정보 없음"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未注明"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未注明"
+          }
+        }
+      }
+    },
     "Not now" : {
       "localizations" : {
         "es" : {
@@ -22359,6 +23862,62 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "現在不行"
+          }
+        }
+      }
+    },
+    "Not on the rent-stabilized list" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No está en la lista de renta estabilizada"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "임대료 안정화 목록에 없음"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不在租金稳定名单上"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不在租金穩定名單上"
+          }
+        }
+      }
+    },
+    "Not on the rent-stabilized list · see its violations" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No está en la lista de renta estabilizada · ver sus violaciones"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "임대료 안정화 목록에 없음 · 위반 내역 보기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不在租金稳定名单上 · 查看违规记录"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不在租金穩定名單上 · 查看違規記錄"
           }
         }
       }
@@ -22667,6 +24226,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "好"
+          }
+        }
+      }
+    },
+    "ON" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SÍ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "켬"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開"
           }
         }
       }
@@ -23035,6 +24622,34 @@
         }
       }
     },
+    "Open %lld" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abiertos %lld"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "진행 중 %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开放中 %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開放中 %lld"
+          }
+        }
+      }
+    },
     "Open Find A Crib's Renewal coach to check the offer." : {
       "localizations" : {
         "es" : {
@@ -23171,6 +24786,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "開啟詳細資訊"
+          }
+        }
+      }
+    },
+    "Open in Your Crib" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir en Your Crib"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Crib에서 열기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在Your Crib中打开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在Your Crib中打開"
           }
         }
       }
@@ -23377,6 +25020,34 @@
         }
       }
     },
+    "Opens the listing in Find A Crib" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre el anuncio en Find A Crib"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find A Crib에서 매물 열기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在Find A Crib中打开该房源"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在Find A Crib中打開該房源"
+          }
+        }
+      }
+    },
     "Opens the photos full screen" : {
       "localizations" : {
         "es" : {
@@ -23401,6 +25072,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "以全螢幕開啟照片"
+          }
+        }
+      }
+    },
+    "Other" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otro"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기타"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他"
+          }
+        }
+      }
+    },
+    "Over limit" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supera el límite"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "한도 초과"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "超过上限"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "超過上限"
+          }
+        }
+      }
+    },
+    "Over the limit" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supera el límite"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "한도 초과"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "超过上限"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "超過上限"
           }
         }
       }
@@ -24842,6 +26597,202 @@
         }
       }
     },
+    "Pull to check for new comments" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desliza para buscar comentarios nuevos"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "당겨서 새 댓글 확인"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下拉查看新评论"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下拉查看新評論"
+          }
+        }
+      }
+    },
+    "Pull to check for new lotteries" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desliza para buscar loterías nuevas"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "당겨서 새 추첨 확인"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下拉查看新的住房抽签"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下拉查看新的住房抽籤"
+          }
+        }
+      }
+    },
+    "Pull to check for new openings" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desliza para buscar vacantes nuevas"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "당겨서 새 매물 확인"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下拉查看新房源"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下拉查看新房源"
+          }
+        }
+      }
+    },
+    "Pull to check for new re-rentals" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desliza para buscar re-alquileres nuevos"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "당겨서 새 재임대 확인"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下拉查看新的再出租房源"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下拉查看新的再出租房源"
+          }
+        }
+      }
+    },
+    "Pull to check for new reports" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desliza para buscar reportes nuevos"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "당겨서 새 신고 확인"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下拉查看新报告"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下拉查看新報告"
+          }
+        }
+      }
+    },
+    "Pull to check for new voucher listings" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desliza para buscar anuncios nuevos con vale"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "당겨서 새 바우처 매물 확인"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下拉查看新的住房券房源"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下拉查看新的住房券房源"
+          }
+        }
+      }
+    },
+    "Pull to remove" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desliza para quitar"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "당겨서 제거"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下拉移除"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下拉移除"
+          }
+        }
+      }
+    },
     "Push alerts" : {
       "localizations" : {
         "es" : {
@@ -24985,6 +26936,62 @@
         }
       }
     },
+    "Re-rental" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Re-alquiler"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재임대"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再出租"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再出租"
+          }
+        }
+      }
+    },
+    "Re-rental alerts" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alertas de re-alquileres"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재임대 알림"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再出租提醒"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再出租提醒"
+          }
+        }
+      }
+    },
     "Re-rentals" : {
       "localizations" : {
         "es" : {
@@ -25009,34 +27016,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "再出租房源"
-          }
-        }
-      }
-    },
-    "Re-rentals go first come, first served. Hear the minute one opens in your boroughs — without Plus, alerts come once a day at 8 AM." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Las nuevas alquileres se realizan por orden de llegada. Escuche cuando se abra la primera en sus condados, sin Plus, los alertas llegan una vez al día a las 8 a. m."
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "재임대는 먼저 오는 사람이 먼저 받을 수 있습니다. 귀하의 자치구에 개점하는 즉시 알림을 받으세요. Plus 없이 알림은 매일 오전 8시에 한 번만 발송됩니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "重新出租按先到先得的原则进行。一旦在您的城区开业，即可立即听到消息——没有Plus，警报每天上午8点发出一次。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "重新出租按先到先得原則進行。一旦在您的區開業，即可立即聽取訊息——無需Plus，警報每天上午8點發出一次。"
           }
         }
       }
@@ -25657,6 +27636,34 @@
         }
       }
     },
+    "Remove from saved" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar de guardados"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장 목록에서 제거"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从已保存中移除"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從已保存中移除"
+          }
+        }
+      }
+    },
     "Remove the PDF" : {
       "localizations" : {
         "es" : {
@@ -25681,6 +27688,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "刪除PDF檔案"
+          }
+        }
+      }
+    },
+    "Removed from My Activity" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitado de Mi actividad"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "내 활동에서 제거됨"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已从我的活动中移除"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已從我的活動中移除"
           }
         }
       }
@@ -25909,6 +27944,34 @@
         }
       }
     },
+    "Rent not listed" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alquiler no indicado"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "임대료 정보 없음"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未注明租金"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未注明租金"
+          }
+        }
+      }
+    },
     "Rent now" : {
       "localizations" : {
         "es" : {
@@ -25961,6 +28024,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "租金穩定"
+          }
+        }
+      }
+    },
+    "Rent stabilized · open the building" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renta estabilizada · abrir el edificio"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "임대료 안정화 · 건물 열기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "租金稳定 · 打开楼盘"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "租金穩定 · 打開樓盤"
           }
         }
       }
@@ -26077,6 +28168,34 @@
         }
       }
     },
+    "Rent-stabilized building" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edificio de renta estabilizada"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "임대료 안정화 건물"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "租金稳定楼盘"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "租金穩定樓盤"
+          }
+        }
+      }
+    },
     "Rent-stabilized buildings" : {
       "localizations" : {
         "es" : {
@@ -26133,58 +28252,30 @@
         }
       }
     },
-    "Rental" : {
+    "Rent-stabilized · violations, complaints, rent history" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alquiler"
+            "state" : "needs_review",
+            "value" : "Alquiler estabilizado · infracciones, quejas, historial de alquiler"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "임대"
+            "value" : "임대 안정화 · 위반, 불만, 임대 내역"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "出租"
+            "state" : "needs_review",
+            "value" : "租金稳定·违规行为、投诉、租金历史记录"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "出租"
-          }
-        }
-      }
-    },
-    "Rentals" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Alquileres"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "임대"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "出租"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "出租"
+            "value" : "租金穩定·違規行為、投訴、租金歷史記錄"
           }
         }
       }
@@ -26973,6 +29064,34 @@
         }
       }
     },
+    "Room" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Habitación"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "방"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "單間"
+          }
+        }
+      }
+    },
     "SNAP, SSI, unemployment, support orders" : {
       "localizations" : {
         "es" : {
@@ -27514,6 +29633,34 @@
         }
       }
     },
+    "Section 8 listing" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anuncio de Section 8"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Section 8 매물"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Section 8房源"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Section 8房源"
+          }
+        }
+      }
+    },
     "Security deposit" : {
       "localizations" : {
         "es" : {
@@ -27570,6 +29717,34 @@
         }
       }
     },
+    "See listing" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver anuncio"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "매물 보기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看房源"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看房源"
+          }
+        }
+      }
+    },
     "See listing on HousingSearch.ny.gov" : {
       "localizations" : {
         "es" : {
@@ -27594,6 +29769,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "請參閱HousingSearch.ny.gov上的列表"
+          }
+        }
+      }
+    },
+    "See the building's record" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver el historial del edificio"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "건물 기록 보기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看楼盘记录"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看樓盤記錄"
           }
         }
       }
@@ -27930,34 +30133,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "建立"
-          }
-        }
-      }
-    },
-    "Set up or change" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Configurar o cambiar"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "설정 또는 변경"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "设置或更改"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "設定或更改"
           }
         }
       }
@@ -29200,34 +31375,6 @@
         }
       }
     },
-    "Signed in" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sesión iniciada"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "로그인됨"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "已登录"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "已登入"
-          }
-        }
-      }
-    },
     "Signed in as %@" : {
       "localizations" : {
         "es" : {
@@ -29284,58 +31431,30 @@
         }
       }
     },
-    "Since %@" : {
+    "Size" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desde %@"
+            "value" : "Tamaño"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@년부터"
+            "value" : "크기"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 年起"
+            "value" : "户型"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 年起"
-          }
-        }
-      }
-    },
-    "Since –" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desde –"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "시작 연도 –"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "起始年份 –"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "起始年份 –"
+            "value" : "戶型"
           }
         }
       }
@@ -29937,6 +32056,62 @@
         }
       }
     },
+    "Stores" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiendas"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "상점"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "商店"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "商店"
+          }
+        }
+      }
+    },
+    "Street" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calle"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "거리"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "街道"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "街道"
+          }
+        }
+      }
+    },
     "Street and apartment" : {
       "localizations" : {
         "es" : {
@@ -29961,34 +32136,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "街道和公寓"
-          }
-        }
-      }
-    },
-    "Street view near %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Vista de la calle cerca de %@"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 근처 거리 보기"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%@附近的街道景色"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%@附近的街景"
           }
         }
       }
@@ -30045,6 +32192,84 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開間"
+          }
+        }
+      }
+    },
+    "Studios" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estudios"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스튜디오"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開間"
+          }
+        }
+      }
+    },
+    "Studio–%@ bed" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cama Studio-%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "스튜디오–%@ 침대"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "單間–%@床"
+          }
+        }
+      }
+    },
+    "Studio–%lld bd" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Estudio–%lld dormitorio"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "스튜디오–%lld 침실"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "工作室–%lld卧室"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "工作室–%lld 臥室"
           }
         }
       }
@@ -30889,6 +33114,34 @@
         }
       }
     },
+    "The building" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El edificio"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "건물"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "楼盘"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "樓盤"
+          }
+        }
+      }
+    },
     "The fees were in the listing and a written list I signed" : {
       "localizations" : {
         "es" : {
@@ -31059,6 +33312,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的提醒所關注的類型。"
+          }
+        }
+      }
+    },
+    "The landlord marked this listing as accepting Section 8 vouchers. In New York City a landlord or broker can't turn you down because you pay with a voucher or other rental help. If one does, report it to the NYC Commission on Human Rights by calling 311." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El propietario ha marcado esta oferta como aceptadora de vales Section 8. En New York City, un propietario o corredor no puede rechazarte porque pagues con un vale u otra ayuda de alquiler. Si uno lo hace, infórmalo a la Comisión NYC de Derechos Humanos llamando al 311."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "집주인은 이 목록을 Section 8 바우처를 수락하는 것으로 표시했습니다. New York 시티에서는 집주인이나 중개인이 바우처나 기타 임대 지원을 통해 지불하는 경우 당신을 거절할 수 없습니다. 만약 그렇다면, 311에 전화하여 NYC 인권 위원회에 보고하십시오."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "房东将此列表标记为接受Section 8住房券。在New York城市，房东或经纪人不能拒绝你，因为你用住房券或其他租金援助付款。如果有人这样做，请致电311向NYC人权委员会报告。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "房東將此房源標記為接受Section 8住房券。在New York城市，房東或經紀人不能拒絕您，因為您用住房券或其他租金援助付款。如果有人這樣做，請致電311向NYC人權委員會舉報。"
           }
         }
       }
@@ -31311,6 +33592,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "通報，%@"
+          }
+        }
+      }
+    },
+    "The state's 2025 list of buildings with rent-stabilized apartments doesn't include this address. A building can be missing from it, so to be sure ask the landlord or ask the state for the apartment's rent history." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La lista estatal de 2025 de edificios con apartamentos de renta estabilizada no incluye esta dirección. Un edificio puede faltar en ella, así que para estar seguro pregunta al propietario o pide al estado el historial de alquiler del apartamento."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "주 정부의 2025년 임대료 안정화 아파트 건물 목록에 이 주소가 없습니다. 목록에서 누락된 건물이 있을 수 있으니, 확실히 하려면 집주인에게 문의하거나 주 정부에 해당 아파트의 임대료 내역을 요청하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "州政府2025年的租金稳定公寓楼名单不包括这个地址。名单可能有遗漏，如需确认，请询问房东或向州政府申请该公寓的租金历史记录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "州政府2025年的租金穩定公寓樓名單不包括這個地址。名單可能有遺漏，如需確認，請詢問房東或向州政府申請該公寓的租金歷史記錄。"
           }
         }
       }
@@ -32205,6 +34514,34 @@
         }
       }
     },
+    "Type your address to start" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe tu dirección para empezar"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "주소를 입력해 시작하세요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入您的地址开始"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輸入您的地址開始"
+          }
+        }
+      }
+    },
     "Type your address. You'll see every 311 call on your building in the past year — roaches, mice, rats, bed bugs, heat, noise, leaks — and reported crime within half a mile." : {
       "localizations" : {
         "es" : {
@@ -32369,6 +34706,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "不到0.1英里"
+          }
+        }
+      }
+    },
+    "Under minimum" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bajo el mínimo"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최소 기준 미달"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "低于最低要求"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "低於最低要求"
           }
         }
       }
@@ -32735,6 +35100,230 @@
         }
       }
     },
+    "Up to date · %lld 311 calls this year" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Actualizado · %lld 311 llamadas este año"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "최신 · 올해 %lld 311 통화"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "最新·今年%lld 311通话"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "最新·今年%lld 311通話"
+          }
+        }
+      }
+    },
+    "Up to date · %lld available" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al día · %lld disponibles"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최신 상태 · %lld건 가능"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已是最新 · %lld套可租"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已是最新 · %lld套可租"
+          }
+        }
+      }
+    },
+    "Up to date · %lld comments" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Actualizado · %lld comentarios"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "최신 · %lld 댓글"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "最新 · %lld条评论"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "最新·%lld條評論"
+          }
+        }
+      }
+    },
+    "Up to date · %lld listings" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al día · %lld anuncios"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최신 상태 · 매물 %lld건"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已是最新 · %lld套房源"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已是最新 · %lld套房源"
+          }
+        }
+      }
+    },
+    "Up to date · %lld open" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al día · %lld abiertos"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최신 상태 · %lld건 진행 중"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已是最新 · %lld个开放中"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已是最新 · %lld個開放中"
+          }
+        }
+      }
+    },
+    "Up to date · 1 311 call this year" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al día · 1 llamada al 311 este año"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최신 상태 · 올해 311 신고 1건"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已是最新 · 今年有1通311电话"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已是最新 · 今年有1通311電話"
+          }
+        }
+      }
+    },
+    "Up to date · no 311 calls this year" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al día · sin llamadas al 311 este año"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최신 상태 · 올해 311 신고 없음"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已是最新 · 今年没有311电话"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已是最新 · 今年沒有311電話"
+          }
+        }
+      }
+    },
+    "Up to date · no comments yet" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al día · aún sin comentarios"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최신 상태 · 아직 댓글 없음"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已是最新 · 暂无评论"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已是最新 · 暫無評論"
+          }
+        }
+      }
+    },
     "Upgrade to Plus for instant notifications and emails" : {
       "localizations" : {
         "es" : {
@@ -32931,6 +35520,34 @@
         }
       }
     },
+    "Using your voucher" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con tu vale"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "바우처 사용 시"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用您的住房券"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用您的住房券"
+          }
+        }
+      }
+    },
     "Vandalism" : {
       "localizations" : {
         "es" : {
@@ -33093,6 +35710,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "檢視可用性"
+          }
+        }
+      }
+    },
+    "View listing" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver anuncio"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "매물 보기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看房源"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看房源"
           }
         }
       }
@@ -33289,6 +35934,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "記錄中的違規行為，歷時"
+          }
+        }
+      }
+    },
+    "Voucher" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vale"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "바우처"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "住房券"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "住房券"
           }
         }
       }
@@ -33513,34 +36186,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "你點選了什麼·%@"
-          }
-        }
-      }
-    },
-    "Waiting list opening soon" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "La lista de espera se abrirá pronto"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "대기 명단 개설 예정"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "候补名单即将开放"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "候補名單即將開放"
           }
         }
       }
@@ -34581,6 +37226,34 @@
         }
       }
     },
+    "You fit ✓" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calificas ✓"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자격 충족 ✓"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "符合条件 ✓"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "符合條件 ✓"
+          }
+        }
+      }
+    },
     "You have Plus" : {
       "localizations" : {
         "es" : {
@@ -34863,6 +37536,34 @@
     },
     "Your Crib" : {
       "shouldTranslate" : false
+    },
+    "Your Crib alerts" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alertas de Your Crib"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Crib 알림"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Crib提醒"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Crib提醒"
+          }
+        }
+      }
     },
     "Your account email doesn't look valid. Update it under Profile." : {
       "localizations" : {
@@ -35152,34 +37853,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "您的第一個%1$@由我們承擔——然後是每月%2$@。"
-          }
-        }
-      }
-    },
-    "Your income fits" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Tu ingreso encaja"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "소득 조건 충족"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "你的收入合适"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "你的收入很合適"
           }
         }
       }
@@ -36108,34 +38781,6 @@
         }
       }
     },
-    "estimation" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "estimación"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "추정"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "估计"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "估計"
-          }
-        }
-      }
-    },
     "failed" : {
       "localizations" : {
         "es" : {
@@ -36500,30 +39145,30 @@
         }
       }
     },
-    "location approximate" : {
+    "listed by %@" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ubicación aproximada"
+            "value" : "publicado por %@"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "대략적인 위치"
+            "value" : "%@ 등록"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "位置大致"
+            "state" : "translated",
+            "value" : "由%@发布"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "位置大致"
+            "state" : "translated",
+            "value" : "由%@發佈"
           }
         }
       }
@@ -36836,6 +39481,34 @@
         }
       }
     },
+    "off" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "desactivadas"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "꺼짐"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已关闭"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已關閉"
+          }
+        }
+      }
+    },
     "open" : {
       "localizations" : {
         "es" : {
@@ -36888,6 +39561,62 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "或者繼續用電子郵件"
+          }
+        }
+      }
+    },
+    "people" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "personas"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "명"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "人"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "人"
+          }
+        }
+      }
+    },
+    "person" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "persona"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "명"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "人"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "人"
           }
         }
       }
@@ -37228,6 +39957,62 @@
         }
       }
     },
+    "today" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "hoy"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "오늘"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "今天"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "今天"
+          }
+        }
+      }
+    },
+    "tomorrow" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "mañana"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "내일"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "明天"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "明天"
+          }
+        }
+      }
+    },
     "typically %@ sq ft" : {
       "localizations" : {
         "es" : {
@@ -37336,34 +40121,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "高達%@/年"
-          }
-        }
-      }
-    },
-    "voucher listing" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "anuncio con vales"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "바우처 매물"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "接受住房券的房源"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "接受住房券的房源"
           }
         }
       }
@@ -37620,34 +40377,6 @@
         }
       }
     },
-    "– units" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "– unidades"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "– 세대"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "– 套"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "– 套"
-          }
-        }
-      }
-    },
     "—" : {
       "shouldTranslate" : false
     },
@@ -37738,35 +40467,38 @@
         }
       }
     },
-    "“New re-rental in Brooklyn: 75 Dupont St, 1 bedroom $3,661” — at 2:14 PM, not tomorrow at 8." : {
+    "“New re-rental in Brooklyn: 372 51st St, studio $1,045” at 2:14 PM, not 8 AM tomorrow." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "\"Nueva rearrendación en Brooklyn: 75 Dupont St, 1 dormitorio 3.661 $\" - a las 2:14 p. m., no mañana a las 8."
+            "value" : "\"Nueva rearrendación en Brooklyn: 372 51st St, estudio 1.045 $\" a las 2:14 p. m., no a las 8 a. m. de mañana."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "\"Brooklyn에 대한 새로운 재임대: 75 Dupont St, 1 침실 3,661달러\" - 오후 2시 14분에, 내일 8시가 아니라."
+            "value" : "\"Brooklyn에 대한 새로운 재임대: 372 51st St, 스튜디오 $1,045\"는 내일 오전 8시 아니라 오후 2시 14분에 이루어집니다."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "“Brooklyn的新重新出租：杜邦街75号，1间卧室，3661美元”——下午2:14，而不是明天8点。"
+            "value" : "“Brooklyn的新重新出租：第372号51街，单间1045美元”，下午2:14，而不是明天早上8点。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "「Brooklyn的新重新出租：杜邦街75號，1間臥室，3661美元」——下午2:14，而不是明天8點。"
+            "value" : "「Brooklyn的新重新出租：第372號51街，單間公寓1,045美元」，下午2:14，而不是明天早上8點。"
           }
         }
       }
     },
     "• %@" : {
+      "shouldTranslate" : false
+    },
+    "…" : {
       "shouldTranslate" : false
     },
     "…or paste the lease's text" : {
@@ -37821,6 +40553,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "≈ %@/月"
+          }
+        }
+      }
+    },
+    "✓ You fit" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "✓ Calificas"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "✓ 자격 충족"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "✓ 符合条件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "✓ 符合條件"
           }
         }
       }

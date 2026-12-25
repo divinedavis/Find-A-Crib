@@ -143,6 +143,7 @@ JOURNEY_EVENTS = {
                              'evictions_open', 'litigations_open', 'pests_open', 'bedbugs_open', 'rodents_open'],
     'search_area':          ['search'],
     'search_zip_and_miss':  ['search'],
+    'search_address_off_list': ['search', 'address_lookup', 'violations_open', 'pests_open'],
     'search_intents':       ['search', 'search_intent'],
     'ads_later_on_phones':  [],
     'ads_off_after_a_death': ['ads_skipped'],
@@ -885,6 +886,105 @@ class Runner:
         h = page.evaluate("document.getElementById('search-helper').innerText")
         self.ok('landlord' in h.lower() and 'account' in h.lower(), f'signed-out landlord search should point at sign-in, got {h[:120]!r}', j)
 
+    def j_search_address_off_list(self, page, j, device):
+        """An address that is not on the map (owner, 2026-12-25): the card says
+        it is not on the rent-stabilized list and opens the City's records for
+        that lot. One the state lists as a range of house numbers is found
+        and offered instead. GeoSearch and the lot's records are stood in for,
+        so the journey does not depend on what the City holds that day."""
+        import urllib.parse
+        with open(ROOT / 'data' / 'buildings.min.json') as f:
+            blds = json.load(f)
+        # A range on one side of a numbered-free street: "183 TO 185 SULLIVAN ST".
+        ranged = next(b for b in blds if re.fullmatch(r'\d+ TO \d+ [A-Z]+ (ST|AVE)', b['a']) and b['b'] == 'M')
+        lo, hi, street = re.fullmatch(r'(\d+) TO (\d+) (.+)', ranged['a']).groups()
+        off = '3999990001'                      # no such lot: never on the list
+        geo = {'features': []}
+        page.route('https://geosearch.planninglabs.nyc/**',
+                   lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps(geo)))
+
+        def city(r):
+            u = urllib.parse.unquote(r.request.url)
+            if off not in u:
+                return r.continue_()
+            if 'count(*)' in u:
+                n = {'wvxf-dwi5': '3' if "'Open'" in u else '9', 'ygpa-z7cr': '1' if 'CLOSE' in u else '4'}
+                return r.fulfill(status=200, content_type='application/json',
+                                 body=json.dumps([{'n': next((v for k, v in n.items() if k in u), '0')}]))
+            rows = [{'class': 'C', 'novdescription': 'SECTION 27-2005 ADM CODE REPAIR THE BROKEN OR DEFECTIVE PLASTERED SURFACES',
+                     'novissueddate': '2026-11-02T00:00:00.000', 'currentstatus': 'NOV SENT OUT',
+                     'currentstatusdate': '2026-11-03T00:00:00.000', 'apartment': '4B', 'story': '4'}] if ('wvxf-dwi5' in u and 'INFESTATION' not in u) else []
+            r.fulfill(status=200, content_type='application/json', body=json.dumps(rows))
+        page.route('https://data.cityofnewyork.us/resource/**', city)
+        ours = []
+        page.route(LIVE + '/api/records/' + off, lambda r: (ours.append(1), r.fulfill(status=200, content_type='application/json',
+                   body=json.dumps({'bbl': off, 'records': {'pests': [], 'bedbugs': [], 'rodents': []}}))))
+
+        self.boot(page)
+        helper = "document.getElementById('search-helper').innerText"
+        geo['features'] = [{'properties': {'label': '1 ZZYZX AVENUE, Brooklyn, NY, USA', 'addendum': {'pad': {'bbl': off}}},
+                            'geometry': {'coordinates': [-73.97, 40.68]}}]
+        self.typeq(page, '1 Zzyzx Avenue')
+        # The lookup, then the counts: the card is painted twice.
+        try:
+            page.wait_for_function("(document.querySelector('.sh-recs') || {innerText: ''}).innerText.includes('open')", timeout=15000)
+        except Exception:
+            pass
+        h = page.evaluate(helper)
+        self.ok('1 Zzyzx Avenue, Brooklyn is not on the rent-stabilized list' in h, f'off-list address should say so, got {h[:140]!r}', j)
+        self.ok('free' not in h.lower(), 'the card must not say "free"', j)
+        self.ok('3 open' in h and '1 open' in h, f'the violations and complaints chips should carry the open counts, got {h[-220:]!r}', j)
+        note = page.evaluate("(()=>{const n=document.getElementById('q-note'); return n.hidden ? '' : n.textContent})()")
+        self.ok('Not on the rent-stabilized list' in note, f'the note under the box should say it too, got {note!r}', j)
+        if device == 'phone':
+            # The card is in the list sheet, under the map: the note leads to it.
+            self.ok('Tap here' in note, f'on a phone the note should offer the records, got {note!r}', j)
+            page.evaluate("document.getElementById('q-note').click()")
+            time.sleep(0.6)
+            self.ok(page.evaluate("document.body.classList.contains('list-open')"), 'tapping the note should open the list with the card', j)
+        page.evaluate("document.querySelector('[data-sh=\"rec\"][data-kind=\"violations\"]').click()")
+        try:
+            page.wait_for_function("!document.getElementById('viol-sheet').innerText.includes('Loading')", timeout=15000)
+        except Exception:
+            pass
+        time.sleep(1.5)
+        sheet = page.evaluate("document.getElementById('viol-sheet').hidden ? '' : document.getElementById('viol-sheet').innerText")
+        self.ok('3 open violations' in sheet and '9 on record' in sheet, f'violations sheet should open with the lot\'s counts, got {sheet[:120]!r}', j)
+        self.ok('plaster' in sheet.lower(), f'violations sheet should list the lot\'s violation, got {sheet[:200]!r}', j)
+        self.ok('alert' not in sheet.lower(), 'a lot that is not on the map offers no building alert', j)
+        page.evaluate("document.querySelector('[data-viol=\"close\"]').click()")
+        page.evaluate("document.querySelector('[data-sh=\"rec\"][data-kind=\"pests\"]').click()")
+        try:
+            page.wait_for_function("!document.getElementById('viol-sheet').innerText.includes('Loading')", timeout=15000)
+        except Exception:
+            pass
+        time.sleep(1.5)
+        sheet = page.evaluate("document.getElementById('viol-sheet').hidden ? '' : document.getElementById('viol-sheet').innerText")
+        self.ok('No pest violations on record' in sheet, f'pests sheet should open for the lot, got {sheet[:120]!r}', j)
+        self.ok(not ours, 'our own records copy holds only buildings on the map: an off-list lot must ask the City', j)
+        page.evaluate("document.querySelector('[data-viol=\"close\"]').click()")
+        self.ok(page.evaluate("!!document.querySelector('#search-helper a[href=\"/casa/?bbl=%s\"]')" % off), 'the card should link to 311 calls and crime nearby', j)
+
+        # The same block, another lot id, a house number inside the range.
+        geo['features'] = [{'properties': {'label': f'{hi} {street}REET, New York, NY, USA' if street.endswith(' ST') else f'{hi} {street}NUE, New York, NY, USA',
+                                           'addendum': {'pad': {'bbl': ranged['bbl'][:6] + '9999'}}},
+                            'geometry': {'coordinates': [ranged['lng'], ranged['lat']]}}]
+        typed = f'{hi} {street}'
+        self.typeq(page, typed)
+        try:
+            page.wait_for_selector('#sh-listed', timeout=8000)
+        except Exception:
+            pass
+        h = page.evaluate(helper)
+        if "We couldn" in h or 'is rent-stabilized' in h:
+            self.ok('is rent-stabilized' in h and 'Open the building' in h, f'{typed!r} is inside {ranged["a"]!r}: the card should offer the building, got {h[:160]!r}', j)
+            page.evaluate("document.querySelector('[data-sh=\"openbbl\"]').click()")
+            time.sleep(1.5)
+            self.ok(page.evaluate("!!detailRec && detailRec.bbl") == ranged['bbl'], 'Open the building should open the listed building', j)
+        else:
+            # The site's own search already reads this range: nothing to look up.
+            self.ok(page.evaluate("document.getElementById('q-note').hidden"), f'{typed!r} should match the list or be looked up, got {h[:120]!r}', j)
+
     def j_search_intents(self, page, j, device):
         # A month of real no-match searches (2026-10-19): "rent", "2 bedroom",
         # "yonkers", "bronx ny", "bedford stuy", "voucher", "10550".
@@ -1364,6 +1464,10 @@ class Runner:
             page.click('#calls-less')
             self.ok(page.evaluate("document.querySelectorAll('#calls .call').length") == 10, 'Show fewer should fold back to ten', j)
         self.ok('/casa/?bbl=1017480035' in page.url, f'the page should keep the building in its URL: {page.url}', j)
+        # The address goes on to the map's search for its violations and
+        # whether it is on the rent-stabilized list (2026-12-25).
+        href = page.evaluate("document.getElementById('recs-link').getAttribute('href')")
+        self.ok(href.startswith('/?q=1919') and 'MADISON' in href.upper(), f'the records link should carry the street address: {href!r}', j)
         self.wait_until(page, "!document.getElementById('crime').hidden || /Couldn/.test(document.getElementById('crime-loading').textContent)", 60000)
         self.ok(page.evaluate("document.querySelectorAll('#chart polyline').length") == 2, 'the crime chart should draw all crime and felonies', j)
         self.ok(page.evaluate("document.querySelectorAll('#chart circle').length") == 12, 'six months, two lines', j)
@@ -3148,7 +3252,7 @@ class Runner:
             if supabase_admin('GET', f'users/{uid}')[0] == 200:
                 supabase_admin('DELETE', f'users/{uid}')
 
-    JOURNEYS = ['land', 'search_address', 'search_area', 'alert_ask', 'search_zip_and_miss', 'search_intents', 'ads_later_on_phones', 'ads_off_on_safari_26_5', 'ads_off_after_a_death', 'pin_and_list',
+    JOURNEYS = ['land', 'search_address', 'search_area', 'alert_ask', 'search_zip_and_miss', 'search_address_off_list', 'search_intents', 'ads_later_on_phones', 'ads_off_on_safari_26_5', 'ads_off_after_a_death', 'pin_and_list',
                 'filters_and_save', 'deep_links_and_view', 'city_pages', 'city_records', 'no_signed_out_flash', 'no_chip_row_flash', 'memory', 'alerts_page', 'casa_page', 'signin_modal', 'app_chip', 'app_qr_menu', 'boot_is_usable', 'city_chip', 'crash_trace_throttled', 'rerental_deal',
                 'ad_tiles', 'list_follows_zoom', 'plus_no_ads', 'building_page_link', 'remove_ads_chip', 'overlays_clear_ad', 'portal_button', 'outbound_links', 'status_chips', 'referral_gate',
                 'retired_pages', 'platform', 'web_push', 'legal_pages', 'comments_gate', 'nearby_places', 'landlords_gate', 'consent_mode', 'account_delete', 'plus_billing', 'plus_gates', 'resume_search', 'ai_features', 'qualify', 'rerentals_chip', 'rerentals_pages', 'rerental_share_link', 'tools', 'renter_tools']

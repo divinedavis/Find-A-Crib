@@ -627,6 +627,9 @@
   .sh-src { font-size: 11px; color: var(--ink-2); margin: 6px 0 9px; }
   .sh-chips button.on { background: var(--blue-solid); color: #fff; border-color: var(--blue); }
   .sh-signup { margin-top: 8px; font-size: 12.5px; color: var(--ink-2); }
+  .sh-sub { font-size: 12.5px; color: var(--ink-2); margin: -2px 0 9px; line-height: 1.45; }
+  .sh-sub a { color: var(--blue); font-weight: 600; }
+  .sh-recs button small { font-weight: 700; color: var(--ink-2); margin-left: 3px; }
   .sh-signup a { color: var(--blue); font-weight: 700; cursor: pointer; }
   .folder-chip { flex: none; padding: 6px 12px; border-radius: 15px; border: 1px solid var(--line);
     background: var(--surface); font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
@@ -1018,6 +1021,7 @@
   .q-note { position: fixed; z-index: 1740; background: var(--bad-bg, #fdecec); color: var(--bad-ink, #b42318); border: 1px solid var(--bad-ink, #b42318);
     border-radius: 10px; padding: 8px 12px; font-size: 13px; font-weight: 600; line-height: 1.35; box-shadow: 0 6px 18px rgba(0,0,0,.14); }
   .q-note[hidden] { display: none; }
+  .q-note.q-note-go { cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
   input.search-input.q-nomatch { border-color: var(--bad-ink, #b42318); }
   .ac-item { display: block; width: 100%; text-align: left; background: var(--surface); border: none;
     border-bottom: 1px solid var(--line); padding: 11px 14px; cursor: pointer; }
@@ -6132,11 +6136,20 @@ function favActive() {
     if (n && !n.hidden) { n.style.left = r.left + 'px'; n.style.top = (r.bottom + 4) + 'px'; n.style.width = r.width + 'px'; }
   }
   // Under the search box: what a no-match means. Hidden again on the next keystroke.
-  function setQueryNote(text) {
+  function setQueryNote(text, go) {
     const n = document.getElementById('q-note'); if (!n) return;
+    n.classList.toggle('q-note-go', !!go);
     if (!text) { n.hidden = true; qInput.classList.remove('q-nomatch'); return; }
     n.textContent = text; n.hidden = false; qInput.classList.add('q-nomatch'); positionAC();
   }
+  // On a phone the card with an address's records is in the list sheet, under
+  // the map: the note is the way to it.
+  document.getElementById('q-note').addEventListener('click', e => {
+    if (!e.currentTarget.classList.contains('q-note-go') || !document.getElementById('sh-offlist')) return;
+    setListOpen(true);
+    e.currentTarget.hidden = true;   // the card says it now; the note sat over its first line
+    searchHelper.scrollIntoView({ block: 'start' });
+  });
   // The rendered list is kept in memory and rows address it by index, so a
   // suggestion can carry a whole resolved area or landlord rather than
   // whatever fits in a data- attribute.
@@ -6467,6 +6480,159 @@ function favActive() {
   // #2 post-search narrowing: a broad neighborhood/ZIP search returns hundreds
   // of buildings with no obvious next step. Turn that into quick filters + a
   // count of what's actually available, so people find a unit instead of drowning.
+  // ---------- an address that is not on the map (owner, 2026-12-25) ----------
+  // "If someone types in an address we should show the violations of that
+  // building and other free data on it but also note that it's not rent
+  // stabilized if it not rent stabilized". NYC Planning's GeoSearch turns the
+  // typed address into its tax lot (BBL), the key every City dataset uses.
+  // On our list after all (DHCR types 5,119 buildings as a range, "183 TO
+  // 185 SULLIVAN ST", which no typed house number matches): offer that
+  // building. Not on it: say so, and open the City's records for the lot.
+  const ADDR_GEO = 'https://geosearch.planninglabs.nyc/v2/autocomplete?text=';
+  const addrCache = new Map();   // QUERY -> Promise<place | null>
+  function addressish(q) { return q.length >= 6 && q.length <= 80 && /^\d[\d-]*[a-z]?\s+[a-z0-9]/i.test(q) && !/^\d{5}$/.test(q) && !/\b(?:br|bd|bdr|bdrm|beds?|bedrooms?|bedrm|studios?)\b/i.test(q); }
+  function addrLookup(q) {
+    const key = q.toUpperCase();
+    if (!addrCache.has(key)) {
+      const ctl = window.AbortController ? new AbortController() : null;
+      const t = ctl ? setTimeout(() => ctl.abort(), 8000) : null;
+      const p = fetch(ADDR_GEO + encodeURIComponent(q), ctl ? { signal: ctl.signal } : {})
+        .then(r => r.ok ? r.json() : Promise.reject(r.status))
+        .then(j => {
+          for (const f of (j && j.features) || []) {
+            const pr = f.properties || {}, bbl = pr.addendum && pr.addendum.pad && pr.addendum.pad.bbl;
+            const xy = f.geometry && f.geometry.coordinates;
+            // A lot, not a street or a neighbourhood: those carry no BBL.
+            if (/^[1-5]\d{9}$/.test(bbl || '') && pr.label && Array.isArray(xy) && xy.length === 2)
+              return { label: String(pr.label), bbl, lat: +xy[1], lng: +xy[0] };
+          }
+          return null;
+        })
+        .finally(() => t && clearTimeout(t));
+      p.catch(() => addrCache.delete(key));   // a failed lookup can be tried again
+      addrCache.set(key, p);
+    }
+    return addrCache.get(key);
+  }
+  // "185 SULLIVAN STREET, New York, NY, USA" -> "185 Sullivan Street, New York"
+  function addrShort(label) {
+    const parts = String(label || '').split(', ');
+    return titleCase(parts[0]) + (parts.length > 1 ? ', ' + parts[1] : '');
+  }
+  const STREET_NOISE = new Set(['N', 'S', 'E', 'W', 'NORTH', 'SOUTH', 'EAST', 'WEST', 'ST', 'STREET', 'AVE', 'AVENUE', 'RD', 'ROAD',
+    'PL', 'PLACE', 'BLVD', 'BOULEVARD', 'PKWY', 'PARKWAY', 'DR', 'DRIVE', 'CT', 'COURT', 'LN', 'LANE', 'TER', 'TERRACE', 'SAINT', 'THE', 'TO']);
+  const ORDINAL_WORDS = { FIRST: '1', SECOND: '2', THIRD: '3', FOURTH: '4', FIFTH: '5', SIXTH: '6', SEVENTH: '7', EIGHTH: '8', NINTH: '9', TENTH: '10' };
+  function streetCore(s) {
+    return new Set(String(s || '').toUpperCase().replace(/[^A-Z0-9 ]/g, '').split(/\s+/)
+      .map(w => ORDINAL_WORDS[w] || w.replace(/(\d)(ST|ND|RD|TH)$/, '$1')).filter(w => w && !STREET_NOISE.has(w)));
+  }
+  // GeoSearch always answers with its nearest guess. Only an answer with the
+  // typed house number, on a street that shares a naming word with the one
+  // typed, is the address that was asked about ("2 bedroom" is not 2 Bedford
+  // Avenue, and "185 Sull" is not finished).
+  function sameAddress(q, label) {
+    const t = /^(\S+)\s+(.+)$/.exec(String(q).trim().toUpperCase()), l = /^(\S+)\s+(.+?),/.exec(String(label).toUpperCase());
+    if (!t || !l || t[1] !== l[1]) return false;
+    const want = streetCore(t[2]), got = streetCore(l[2]);
+    return [...want].some(w => got.has(w));
+  }
+  function houseNo(h) { const d = String(h || '').split('-').pop().replace(/\D/g, ''); return d ? +d : null; }
+  function housePre(h) { h = String(h || ''); return h.includes('-') ? h.split('-')[0] : ''; }
+  // The building on our list at this place: by tax lot, else a DHCR entry on
+  // the same block and street whose number, or range of numbers on that side
+  // of the street, takes the typed one in (the lot ids disagree now and then).
+  function listedAt(place) {
+    const hit = recByBbl.get(place.bbl);
+    if (hit) return hit;
+    const m = /^(\S+)\s+(.+?),/.exec(place.label || '');
+    if (!m) return null;
+    const n = houseNo(m[1]), pre = housePre(m[1]), core = streetCore(m[2]);
+    if (n == null || !core.size) return null;
+    const block = place.bbl.slice(0, 6);
+    for (const r of data) {
+      if (!r.bbl || r.bbl.slice(0, 6) !== block) continue;
+      const a = /^(\S+)(?: TO (\S+))? (.+)$/.exec(r.a || '');
+      if (!a) continue;
+      const lo = houseNo(a[1]), hi = a[2] ? houseNo(a[2]) : null;
+      if (lo == null || housePre(a[1]) !== pre) continue;
+      if (![...streetCore(a[3])].some(w => core.has(w))) continue;
+      if (hi == null ? lo === n : (lo <= n && n <= hi && n % 2 === lo % 2)) return r;
+    }
+    return null;
+  }
+  // Open counts for the two chips that say a number. One small query each.
+  const offListCounts = new Map();   // bbl -> Promise<{viol, violOpen, comp, compOpen}>
+  function offListCount(bbl) {
+    if (!offListCounts.has(bbl)) {
+      const n = (url, where) => fetch(url + '?$select=' + encodeURIComponent('count(*) as n') + '&$where=' + encodeURIComponent(where))
+        .then(r => r.ok ? r.json() : Promise.reject(r.status)).then(rows => Number(rows && rows[0] && rows[0].n) || 0);
+      const p = Promise.all([
+        n(VIOL_URL, `bbl='${bbl}'`), n(VIOL_URL, `bbl='${bbl}' AND violationstatus='Open'`),
+        n(COMP_URL, `bbl='${bbl}'`), n(COMP_URL, `bbl='${bbl}' AND (complaint_status IS NULL OR complaint_status != 'CLOSE')`),
+      ]).then(([viol, violOpen, comp, compOpen]) => ({ viol, violOpen, comp, compOpen }));
+      p.catch(() => offListCounts.delete(bbl));
+      offListCounts.set(bbl, p);
+    }
+    return offListCounts.get(bbl);
+  }
+  let offListPlace = null;   // the address the card on screen is about
+  function offListRec(counts) {
+    const p = offListPlace, c = counts || {};
+    return { bbl: p.bbl, a: p.label.split(', ')[0].toUpperCase(), lat: p.lat, lng: p.lng, offList: true,
+             h: counts ? { violations: { open: c.violOpen || 0, total: c.viol || 0 },
+                           complaints: { open: c.compOpen || 0, total: c.comp || 0 } } : null };
+  }
+  function offListCard(place, counts) {
+    const c = counts || null;
+    const num = (n, word) => c ? ` <small>${n} ${word}</small>` : '';
+    return `<div class="sh-head" id="sh-offlist"><b>${esc(addrShort(place.label))}</b> is not on the rent-stabilized list.</div>
+      <div class="sh-sub">The state’s 2025 list of buildings with rent-stabilized apartments doesn’t include this address. A building can be missing from it, so to be sure ask the landlord or <a href="https://hcr.ny.gov/records-access" target="_blank" rel="noopener">ask the state for the apartment’s rent history</a>. The City’s records on the building:</div>
+      <div class="sh-chips sh-recs">
+        <button data-sh="rec" data-kind="violations">Violations${num(c && c.violOpen, 'open')}</button>
+        <button data-sh="rec" data-kind="complaints">Complaints${num(c && c.compOpen, 'open')}</button>
+        <button data-sh="rec" data-kind="pests">Pests</button>
+        <button data-sh="rec" data-kind="bedbugs">Bedbugs</button>
+        <button data-sh="rec" data-kind="rodents">Rats</button>
+        <button data-sh="rec" data-kind="evictions">Evictions</button>
+        <button data-sh="rec" data-kind="litigations">Housing court</button>
+      </div>
+      <div class="sh-signup"><a href="/casa/?bbl=${esc(place.bbl)}">311 calls on this building and crime nearby →</a></div>`;
+  }
+  // Runs after the plain no-match card is up: the lookup takes a moment, and
+  // an address GeoSearch can't place keeps that card. Also when the search
+  // answered with other buildings: no building has the typed number and the
+  // list shows its neighbours on the street, or the typed text is a piece of
+  // their addresses. The address typed is the one being asked about.
+  function resolveTypedAddress(q) {
+    if (!IS_NYC || !addressish(q)) return;
+    // A building on screen with exactly the typed address: the search worked.
+    const cq = canonAddr(stripFiller(q).toUpperCase());
+    if (cq && filtered.some(r => r.a && canonOf(r) === cq)) return;
+    addrLookup(q).then(place => {
+      if (!place || qInput.value.trim() !== q || !['nomatch', 'street', 'exact'].includes(searchState.tier)) return;
+      if (!sameAddress(q, place.label)) return;
+      const rec = listedAt(place);
+      // Found, and it is the one result showing: nothing to add.
+      if (rec && filtered.length === 1 && filtered[0].bbl === rec.bbl) return;
+      const put = html => { searchHelper.innerHTML = `<div class="sh-card">${html}</div>`; searchHelper.hidden = false; };
+      if (rec) {
+        offListPlace = null;
+        track('address_lookup', { listed: true, bbl: rec.bbl });
+        setQueryNote('');
+        put(`<div class="sh-head" id="sh-listed"><b>${esc(addrShort(place.label))}</b> is rent-stabilized. It is on the list as <b>${esc(titleCase(rec.a))}</b>.</div>
+          <div class="sh-chips"><button class="sh-go" data-sh="openbbl" data-bbl="${esc(rec.bbl)}">Open the building</button></div>`);
+        return;
+      }
+      offListPlace = place;
+      track('address_lookup', { listed: false, bbl: place.bbl });
+      setQueryNote(isMobile ? 'Not on the rent-stabilized list. Tap here for the City’s records on this address.'
+                            : 'Not on the rent-stabilized list. The City’s records for this address are below.', isMobile);
+      put(offListCard(place, null));
+      offListCount(place.bbl).then(counts => {
+        if (offListPlace === place && document.getElementById('sh-offlist')) put(offListCard(place, counts));
+      }).catch(() => {});
+    }).catch(() => {});
+  }
   const searchHelper = document.getElementById('search-helper');
   function renderSearchHelper(q) {
     const st = searchState;
@@ -6589,6 +6755,7 @@ function favActive() {
       const orgHint = (IS_NYC && !authUser && orgNameish(q))
         ? `<div class="sh-signup">💡 Searching by landlord or managing-agent name needs an account — <a data-sh="save">sign in</a> and this search will run again.</div>` : '';
       card(`<div class="sh-head">We couldn’t find “${esc(q)}”. That usually means one of two things: it isn’t a ${reg} building${IS_NYC ? ' (only buildings on the DHCR register are here)' : ''}, or the address is outside ${where}. Showing all <b>${n.toLocaleString()}</b> buildings you can browse.</div>${orgHint}${guesses}${beds}`);
+      resolveTypedAddress(q);
       return;
     }
     // A search that simply worked gets no card. The "Showing every building
@@ -6597,6 +6764,9 @@ function favActive() {
     // showed (removed 2026-09-06). The cards above stay: each one explains
     // why the result is not what was typed.
     searchHelper.hidden = true;
+    // "1 West 72nd Street" also reads as a piece of "101 W 72ND ST": a typed
+    // address that only matched its neighbours is still looked up.
+    if (st.tier === 'street' || st.tier === 'exact') resolveTypedAddress(q);
   }
   searchHelper.addEventListener('click', e => {
     const act = e.target.closest('[data-sh]')?.dataset.sh;
@@ -6617,6 +6787,24 @@ function favActive() {
     } else if (act === 'clear') {
       qInput.value = '';
       qInput.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    } else if (act === 'openbbl') {
+      const rec = recByBbl.get(e.target.closest('[data-sh]').dataset.bbl || '');
+      if (rec) openDetail(rec);
+      return;
+    } else if (act === 'rec') {
+      // The same sheets the building page opens, for a lot that is not on
+      // the map. The counts are already asked for; a slow one opens at zero.
+      if (!offListPlace) return;
+      const kind = e.target.closest('[data-sh]').dataset.kind, place = offListPlace;
+      const open = counts => {
+        if (offListPlace !== place) return;
+        const rec = offListRec(counts);
+        if (kind === 'violations') openViolSheet(rec);
+        else if (kind === 'complaints') openCompSheet(rec);
+        else if (OPEN_DATA[kind]) openOpenDataSheet(kind, rec);
+      };
+      offListCount(place.bbl).then(open, () => open(null));
       return;
     } else if (act === 'try') {
       const g = e.target.closest('[data-sh]').dataset.q || '';
@@ -8938,7 +9126,10 @@ function favActive() {
     const k = kind + '|' + bbl;
     if (!OD_ROWS.has(k)) {
       const city = () => odFetch(kind, bbl, true).then(r => Array.isArray(r) ? r : []);
-      const p = (OUR_KINDS.has(kind) ? ourRecords(bbl).then(rec => Array.isArray(rec[kind]) ? rec[kind] : city()) : city());
+      // Our copy holds the buildings on the map and nothing else: for any
+      // other lot it would answer "none on record", so those ask the City.
+      const ours = OUR_KINDS.has(kind) && recByBbl.has(bbl);
+      const p = (ours ? ourRecords(bbl).then(rec => Array.isArray(rec[kind]) ? rec[kind] : city()) : city());
       p.catch(() => OD_ROWS.delete(k));
       OD_ROWS.set(k, p);
     }
@@ -9393,7 +9584,8 @@ function favActive() {
   // Under the sheet's summary: the Violations note, or the other sheets'
   // answer card. Nothing on an empty or failed sheet.
   function placeBuildingAlert(body, bbl) {
-    if (!bbl) return;
+    // Alerts watch a building on the map; a lot looked up by address is not one.
+    if (!bbl || !recByBbl.has(bbl)) return;
     const after = body.querySelector('.rs-note') || body.querySelector('.rs-card');
     if (!after) return;
     after.insertAdjacentHTML('afterend', `<div class="ba-slot" data-ba-bbl="${esc(bbl)}">${buildingAlertHtml(bbl)}</div>`);
@@ -9434,9 +9626,12 @@ function favActive() {
     const v = (rec.h && rec.h.violations) || {};
     const total = v.total != null ? v.total : (v.open || 0);
     const open = v.open || 0;
-    document.getElementById('viol-title').textContent = `${open} open violation${open === 1 ? '' : 's'}`;
-    document.getElementById('viol-sub').textContent =
-      `${titleCase(rec.a || '')} · ${total} on record · NYC HPD`.replace(/^ · /, '');
+    // A lot looked up by address whose count did not arrive: no number is
+    // better than a zero that may be wrong.
+    const unknown = rec.offList && v.total == null;
+    document.getElementById('viol-title').textContent = unknown ? 'Open violations' : `${open} open violation${open === 1 ? '' : 's'}`;
+    document.getElementById('viol-sub').textContent = unknown ? `${titleCase(rec.a || '')} · NYC HPD`
+      : `${titleCase(rec.a || '')} · ${total} on record · NYC HPD`.replace(/^ · /, '');
     const body = document.getElementById('viol-body');
     body.innerHTML = '<div class="hpd-viol-note" style="border:none">Loading violations from NYC Open Data…</div>';
     violSheet.hidden = false;
@@ -9457,8 +9652,8 @@ function favActive() {
     const total = c.total != null ? c.total : (c.open || 0);
     const open = c.open || 0;
     document.getElementById('viol-title').textContent = rec.a || 'Complaints';
-    document.getElementById('viol-sub').textContent =
-      `${total} complaint${total === 1 ? '' : 's'} to 311 / HPD · ${open} open`;
+    document.getElementById('viol-sub').textContent = (rec.offList && c.total == null) ? 'Complaints to 311 / HPD'
+      : `${total} complaint${total === 1 ? '' : 's'} to 311 / HPD · ${open} open`;
     const body = document.getElementById('viol-body');
     body.innerHTML = '<div class="hpd-viol-note" style="border:none">Loading complaints from NYC Open Data…</div>';
     violSheet.hidden = false;

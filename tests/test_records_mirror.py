@@ -57,5 +57,25 @@ class Mirror(unittest.TestCase):
         self.assertIn(":updated_at > '2026-11-30T00:00:00'", got[0], "a day's overlap")
 
 
+
+class OffTheMap(unittest.TestCase):
+    """The copy holds the buildings on the map and nothing else. Since
+    2026-12-25 the site opens the City's records for any typed address, and
+    an empty list from our copy would read as "none on record" there."""
+    ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+    def test_the_api_holds_no_kind_for_a_lot_off_the_map(self):
+        src = open(os.path.join(self.ROOT, "api/api_server.py")).read()
+        route = src[src.index('@app.route("/records/<bbl>")'):]
+        route = route[:route.index("\n@app.route", 10)]
+        self.assertIn("if bbl not in BY_BBL:", route)
+        self.assertLess(route.index("if bbl not in BY_BBL:"), route.index("sqlite3.connect"))
+        self.assertIn("records={}", route)
+
+    def test_the_page_asks_the_city_for_a_lot_off_the_map(self):
+        page = open(os.path.join(self.ROOT, "web/index.html")).read()
+        self.assertIn("const ours = OUR_KINDS.has(kind) && recByBbl.has(bbl);", page)
+
+
 if __name__ == "__main__":
     unittest.main()

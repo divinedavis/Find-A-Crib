@@ -1559,6 +1559,13 @@ def building_records_cached(bbl):
         return jsonify(error="bad bbl"), 400
     if rate_limited("records", 240, 600):
         return jsonify(error="rate_limited"), 429
+    if bbl not in BY_BBL:
+        # The copy holds the buildings on the map and nothing else. An empty
+        # list for any other lot would read as "none on record", so say we
+        # hold no kind for it and the caller asks the City (2026-12-25).
+        resp = jsonify(bbl=bbl, records={})
+        resp.headers["Cache-Control"] = "public, max-age=1800"
+        return resp
     import sqlite3
     try:
         db = sqlite3.connect(f"file:{RECORDS_DB}?mode=ro", uri=True, timeout=2)

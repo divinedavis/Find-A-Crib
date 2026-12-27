@@ -31,6 +31,8 @@ struct FindACribApp: App {
             // it can be looked at and recorded before it replaces anything.
             if CommandLine.arguments.contains("--splash-preview") {
                 LetterSplash(loop: true)
+            } else if CommandLine.arguments.contains("--live-preview") {
+                LiveGalleryView()   // PREVIEW ONLY: six Live Activity designs (2026-12-26)
             } else {
             // The splash holds until a signed-in user's session is confirmed,
             // so no screen ever renders as signed out first.

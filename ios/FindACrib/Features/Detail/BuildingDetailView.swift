@@ -22,6 +22,7 @@ struct BuildingDetailView: View {
     @State private var showAgentSignIn = false
     @State private var paywallSource = "phone"
     @State private var showComments = false
+    @State private var showViewing = false
     @State private var scene: MKLookAroundScene?
     @State private var sceneChecked = false
     /// Computed once per building, not once per render. `body` is evaluated
@@ -163,6 +164,13 @@ struct BuildingDetailView: View {
                     Button { activity.toggleSaved(b.bbl) } label: {
                         Label(activity.isSaved(b.bbl) ? String(localized: "Unsave") : String(localized: "Save"), systemImage: activity.isSaved(b.bbl) ? "heart.fill" : "heart")
                     }
+                    // Going to see a saved building: its record on the Lock
+                    // Screen that day (a Live Activity, saved homes only).
+                    if activity.isSaved(b.bbl) {
+                        Button { showViewing = true } label: {
+                            Label(LiveActivities.shared.viewing(for: b.bbl) == nil ? String(localized: "Set a viewing time") : String(localized: "Change viewing time"), systemImage: "calendar.badge.clock")
+                        }
+                    }
                 } label: {
                     Image(systemName: "ellipsis").font(.system(size: 20, weight: .bold)).foregroundStyle(SE.ink).frame(width: 36, height: 36)
                 }
@@ -170,6 +178,7 @@ struct BuildingDetailView: View {
             }
         }
         .sheet(isPresented: $showPaywall) { PaywallView(source: paywallSource) }
+        .sheet(isPresented: $showViewing) { ViewingSheet(building: b) }
         .sheet(isPresented: $showAgentSignIn) { EmailSignInView(offersSocialSignIn: true, agentPreview: true) }
         .sheet(isPresented: $showRecordsSignIn) {
             EmailSignInView(offersSocialSignIn: true,

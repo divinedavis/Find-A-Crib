@@ -407,6 +407,9 @@ struct LotteryDetailView: View {
             if let href = lottery.href, let url = URL(string: href), ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
                 Button {
                     Analytics.shared.track("outbound", ["kind": "housing_connect", "href": href, "from": "lottery_page"])
+                    // A saved lottery's steps go on the Lock Screen while
+                    // they are on Housing Connect (LiveActivities.applying).
+                    LiveActivities.shared.applying(lottery)
                     openURL(url)
                 } label: {
                     HStack(spacing: 6) {

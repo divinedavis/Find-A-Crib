@@ -55,6 +55,7 @@ if os.path.basename(HERE) == "pipeline":  # in the repo, data and growth/ live o
     HERE = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import lottery_alerts as la                       # feeds, rpc, boro helpers
+import apns                                       # the Lock Screen card for a re-rental at a saved building
 
 SITE = la.SITE
 DATA_DIR = la.DATA_DIR
@@ -415,6 +416,68 @@ def rerental_hits(watched, feeds):
                 hits.setdefault(bbl, []).append(it)
             break
     return hits
+
+
+# ---- the Lock Screen card for a re-rental at a saved building ----
+#
+# The iPhone app's Live Activity (ios/Shared/CribLive.swift), started by push
+# for the same event this job emails about. The owner's rule (2026-12-26:
+# "Only show show homes they saved or on thier own home") holds by
+# construction: the only thing sent is a re-rental at a building in that
+# account's own saved list, to that account's own phones.
+LIVE_TEXT = {
+    "en": ("A re-rental opened at a building you saved", "first come, first served"),
+    "es": ("Se abrió un re-alquiler en un edificio que guardaste", "por orden de llegada"),
+    "ko": ("저장한 건물에 재임대가 나왔습니다", "선착순"),
+    "zh-Hans": ("你保存的楼有再出租房源", "先到先得"),
+    "zh-Hant": ("你保存的樓有再出租房源", "先到先得"),
+}
+BORO_FULL = {"M": "Manhattan", "Bk": "Brooklyn", "Q": "Queens", "Bx": "Bronx", "SI": "Staten Island"}
+
+
+def live_card(bbl, rec, item, lang, now_ts):
+    """(attributes, alert title, alert body) for apns.send_live_start."""
+    import urllib.parse
+    title, served = LIVE_TEXT.get(lang) or LIVE_TEXT["en"]
+    addr = titlecase_addr(rec.get("a"))
+    place = rec.get("nb") or BORO_FULL.get(rec.get("b") or "", "")
+    url = item.get("url") or ""
+    link = ("findacrib://rerental?href=" + urllib.parse.quote(url, safe="")) if url.startswith("https://") else f"findacrib://building/{bbl}"
+    attributes = {"kind": "rerental", "style": 0, "key": str(bbl), "title": addr,
+                  "subtitle": f"{place} · {served}" if place else served, "link": link,
+                  "startEpoch": float(now_ts), "endEpoch": float(now_ts + apns.LIVE_LIFE),
+                  "lines": [], "temps": []}
+    if lang in LIVE_TEXT and lang != "en":
+        attributes["lang"] = lang
+    return attributes, title, addr
+
+
+def start_live_cards(uid, pending, buildings, tokens, now_ts, key, dry_run=False):
+    """A card on each of this account's phones for each re-rental in what was
+    just sent. Never raises: a push that fails must not cost anyone an email.
+    Returns how many started."""
+    started = 0
+    for p in pending:
+        if p.get("kind") != "rerental" or p.get("bbl") not in buildings:
+            continue
+        for t in tokens.get(uid, []):
+            try:
+                attributes, title, body = live_card(p["bbl"], buildings[p["bbl"]], p, t.get("lang") or "en", now_ts)
+                if dry_run:
+                    print(f"     live card (dry run): {attributes['title']}")
+                    continue
+                r = apns.send_live_start(t["token"], t.get("env") or "production", attributes, title, body)
+                if r["ok"]:
+                    started += 1
+                    if r.get("refile"):
+                        la.rpc("live_start_token_refile", {"p_token": t["token"], "p_env": r["refile"]}, key)
+                elif r.get("remove"):
+                    la.rpc("live_start_token_remove", {"p_token": t["token"]}, key)
+                else:
+                    print(f"     live card not started: {r.get('status')} {r.get('reason')}")
+            except Exception as e:
+                print(f"     live card failed: {type(e).__name__}")
+    return started
 
 
 def gather_feeds():
@@ -899,6 +962,17 @@ def main():
         else:
             st["pending"].pop(uid, None)
 
+    # The phones (iOS 17.2+, Live Activities on) of the accounts about to
+    # hear of a re-rental at a building they saved. One lookup; none is fine.
+    live_tokens, live_started = {}, 0
+    rr_uids = sorted(uid for uid, q in st["pending"].items() if any(p.get("kind") == "rerental" for p in q))
+    if rr_uids:
+        try:
+            for r in la.rpc("live_start_tokens_for_users", {"p_user_ids": rr_uids}, key) or []:
+                live_tokens.setdefault(str(r["user_id"]), []).append(r)
+        except Exception as e:
+            print(f"live activity tokens unreadable ({type(e).__name__}) — emails only today")
+
     # ---- send: one email per person, digest on digest day ----
     sent, marks = 0, []
     for u in users:
@@ -925,6 +999,7 @@ def main():
         subject, html, text, unsub = built
         print(f"  {kind:6s} -> {la.mask_email(u['email'])}: {subject}")
         if args.dry_run:
+            start_live_cards(uid, pending, buildings, live_tokens, now.timestamp(), key, dry_run=True)
             continue
         if sent >= MAX_SENDS_PER_RUN:
             print("  send budget exhausted — the rest wait for tomorrow")
@@ -943,6 +1018,9 @@ def main():
             mailcap.release(u["email"])
             continue
         sent += 1
+        # The same news on the Lock Screen, for a re-rental (the cooldown
+        # marks below cover it too: one card per building per 60 days).
+        live_started += start_live_cards(uid, pending, buildings, live_tokens, now.timestamp(), key)
         for p in pending:
             marks.append({"user_id": uid, "bbl": p["bbl"], "source": p["kind"], "price": p.get("price")})
         st["pending"].pop(uid, None)
@@ -959,7 +1037,7 @@ def main():
             except Exception as e:
                 print(f"cooldown write failed: {e}")
         save_state(st)
-    print(f"done: {sent} email(s) sent, {sum(len(v) for v in st['pending'].values())} change(s) held")
+    print(f"done: {sent} email(s) sent, {live_started} live card(s) started, {sum(len(v) for v in st['pending'].values())} change(s) held")
 
 
 if __name__ == "__main__":

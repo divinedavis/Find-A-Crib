@@ -134,5 +134,8 @@ struct LotteryWidget: Widget {
 
 @main
 struct FindACribWidgetBundle: WidgetBundle {
-    var body: some Widget { LotteryWidget() }
+    var body: some Widget {
+        LotteryWidget()
+        CribLiveActivity()   // Lock Screen cards for saved lotteries and homes (2026-12-28)
+    }
 }

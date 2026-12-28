@@ -27,5 +27,6 @@
   "Closes in %lld days": {"one": "Closes in %lld day", "other": "Closes in %lld days"},
   "Like, %lld likes": {"one": "Like, %lld like", "other": "Like, %lld likes"},
   "Unlike, %lld likes": {"one": "Unlike, %lld like", "other": "Unlike, %lld likes"},
-  "View %lld more replies": {"one": "View %lld more reply", "other": "View %lld more replies"}
+  "View %lld more replies": {"one": "View %lld more reply", "other": "View %lld more replies"},
+  "%lld pest violations this year": {"one": "%lld pest violation this year", "other": "%lld pest violations this year"}
 }

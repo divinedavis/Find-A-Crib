@@ -20,6 +20,7 @@ struct ProfileView: View {
     @State private var confirmTurnOff = false
     @State private var turnOffFailed = false
     @State private var showPacket = false
+    @State private var showLive = false
     @State private var showBrokerFee = false
     @State private var showLeaseReview = false
     @State private var homeTool: HomeTool?
@@ -81,6 +82,7 @@ struct ProfileView: View {
             Text("You'll stop getting notifications and emails about new lotteries and re-rentals.")
         }
         .sheet(isPresented: $showPacket) { PacketView() }
+        .sheet(isPresented: $showLive) { LiveSettingsView() }
         .sheet(isPresented: $showBrokerFee) { BrokerFeeView() }
         .sheet(isPresented: $showLeaseReview) { LeaseReviewView() }
         .sheet(item: $homeTool) { t in
@@ -423,6 +425,11 @@ struct ProfileView: View {
                 // Language UI test, in Spanish) can tell it from the Language menu.
                 .accessibilityLabel(Text(verbatim: "\(String(localized: "Appearance")), \(Appearance.shared.choice.title)"))
             }
+            // Lock Screen cards for what they saved and their own home
+            // (owner, 2026-12-28). A setting, never a prompt on the way in.
+            item(symbol: "lock.iphone", title: String(localized: "Live Activities"),
+                 value: LiveActivities.shared.enabled ? String(localized: "on") : String(localized: "off")) { showLive = true }
+                .accessibilityIdentifier("profile-live")
             // The Home Screen icon in the day's colours on holidays (owner, 2026-10-23).
             toggleRow(String(localized: "Holiday app icons"), String(localized: "The icon on your Home Screen wears each holiday's colours, then goes back. iOS tells you each time it changes."), $holidayIcons)
                 .accessibilityIdentifier("profile-holiday-icons")

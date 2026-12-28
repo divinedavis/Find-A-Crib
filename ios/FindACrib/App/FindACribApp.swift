@@ -78,6 +78,12 @@ struct FindACribApp: App {
                     await LotteryFeed.shared.refresh()
                     if CommandLine.arguments.contains("--tab"), CommandLine.arguments.contains("lotteries"), store.city.isNYC { nav.tab = .lotteries }
                     await PushService.shared.reregisterIfAuthorized()
+                    // Live Activities for what they saved and their own home
+                    // (Services/LiveActivities.swift); never a prompt of ours.
+                    LiveActivities.shared.auth = auth
+                    LiveActivities.shared.watchStartToken()
+                    LiveActivities.shared.applyLaunchArguments()
+                    await LiveActivities.shared.refresh(store: store, activity: activity, signedIn: auth.isSignedIn)
                     // The one notifications card, after the launch settles.
                     try? await Task.sleep(for: .seconds(2))
                     await PushService.shared.offerAtLaunchIfNeeded()
@@ -90,7 +96,10 @@ struct FindACribApp: App {
                     if phase == .active { KeyboardDismiss.install(); HolidayIcon.apply() }
                     if phase == .active, wasBackgrounded {
                         wasBackgrounded = false
-                        Task { await LotteryFeed.shared.refresh() }
+                        Task {
+                            await LotteryFeed.shared.refresh()
+                            await LiveActivities.shared.refresh(store: store, activity: activity, signedIn: auth.isSignedIn)
+                        }
                         ReviewPrompt.shared.appOpened(signedIn: auth.isSignedIn, pushCardShowing: PushService.shared.launchPrompt)
                     }
                 }
@@ -103,6 +112,7 @@ struct FindACribApp: App {
                 }
                 .onChange(of: auth.isSignedIn) { _, on in
                     if on { Task { await PushService.shared.reregisterIfAuthorized() } }
+                    Task { await LiveActivities.shared.syncStartToken() }
                     Task { await LotteryFeed.shared.refresh() }
                 }
                 .onOpenURL { url in

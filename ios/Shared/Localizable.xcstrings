@@ -1522,6 +1522,68 @@
         }
       }
     },
+    "%@ · first come, first served" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · por orden de llegada"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · 선착순"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · 先到先得"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · 先到先得"
+          }
+        }
+      }
+    },
+    "%@ · from %@ a month" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · from %2$@ a month"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · desde %2$@ al mes"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · 월 %2$@부터"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · 每月 %2$@ 起"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · 每月 %2$@ 起"
+          }
+        }
+      }
+    },
     "%@ · open" : {
       "localizations" : {
         "es" : {
@@ -3942,6 +4004,88 @@
         }
       }
     },
+    "%lld pest violations this year" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld pest violation this year"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld pest violations this year"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld violaciones por plagas este año"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld violación por plagas este año"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld violaciones por plagas este año"
+                }
+              }
+            }
+          }
+        },
+        "ko" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "올해 해충 위반 %lld건"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "今年 %lld 项虫害违规"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant" : {
+          "variations" : {
+            "plural" : {
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "今年 %lld 項蟲害違規"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld re-infested" : {
       "localizations" : {
         "es" : {
@@ -5639,6 +5783,34 @@
         }
       }
     },
+    "10 PM" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "10 p. m."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오후 10시"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "晚上 10 点"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "晚上 10 點"
+          }
+        }
+      }
+    },
     "2" : {
       "shouldTranslate" : false
     },
@@ -5953,6 +6125,62 @@
         }
       }
     },
+    "6 AM" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6 a. m."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오전 6시"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "早上 6 点"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "早上 6 點"
+          }
+        }
+      }
+    },
+    "6 PM" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6 p. m."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오후 6시"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下午 6 点"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下午 6 點"
+          }
+        }
+      }
+    },
     "; some have their office elsewhere in the city" : {
       "localizations" : {
         "es" : {
@@ -6061,6 +6289,62 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "收購是指房東向租戶支付費用，讓其離開受租金管制的單位。必須披露，因此在一棟街區內連續發生收購行為，就是一個訊號。"
+          }
+        }
+      }
+    },
+    "A card on your Lock Screen for a lottery or home you saved, or for your own home in Your Crib. Never for anything you did not pick." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una tarjeta en tu pantalla de bloqueo para una lotería o un hogar que guardaste, o para tu propio hogar en Your Crib. Nunca para algo que no elegiste."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장한 추첨이나 집, 또는 Your Crib에 등록한 내 집에 대한 카드가 잠금 화면에 표시됩니다. 직접 고르지 않은 것은 절대 표시하지 않습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "锁定屏幕上的卡片只关于你保存的抽签或住处，或你在 Your Crib 里的家。绝不显示你没有选择的内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "鎖定畫面上的卡片只關於你保存的抽籤或住處，或你在 Your Crib 裡的家。絕不顯示你沒有選擇的內容。"
+          }
+        }
+      }
+    },
+    "A countdown on the evening a lottery you saved closes." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una cuenta regresiva la tarde en que cierra una lotería que guardaste."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장한 추첨이 마감되는 날 저녁에 카운트다운을 표시합니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在你保存的抽签截止当晚显示倒计时。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在你保存的抽籤截止當晚顯示倒數計時。"
           }
         }
       }
@@ -6313,6 +6597,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "用你自己的話寫一封維修信，並回答你關於作為租戶權利的問題。"
+          }
+        }
+      }
+    },
+    "A saved building's record on the way to see it. Set the time on its page." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El historial de un edificio guardado cuando vas a verlo. Pon la hora en su página."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "보러 가는 길에 저장한 건물의 기록을 보여 줍니다. 건물 페이지에서 시간을 정하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "去看房的路上显示已保存楼的记录。在该楼的页面设置时间。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "去看房的路上顯示已保存樓的記錄。在該樓的頁面設定時間。"
           }
         }
       }
@@ -8421,6 +8733,34 @@
         }
       }
     },
+    "Applying" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solicitud"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "신청 중"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申请中"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申請中"
+          }
+        }
+      }
+    },
     "Applying is free. Never pay anyone to apply — report fee requests to HPD's Inspector General, (212) 825-3502." : {
       "localizations" : {
         "es" : {
@@ -8445,6 +8785,62 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "申請是免費的。切勿向任何人付費申請——請向HPD的監察長報告費用請求，電話：（212）825-3502。"
+          }
+        }
+      }
+    },
+    "Applying steps" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasos de la solicitud"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "신청 단계"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申请步骤"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申請步驟"
+          }
+        }
+      }
+    },
+    "Applying · %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solicitud · %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "신청 중 · %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申请中 · %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申請中 · %@"
           }
         }
       }
@@ -9600,6 +9996,34 @@
         }
       }
     },
+    "CLOSES" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CIERRA"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "마감"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "截止"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "截止"
+          }
+        }
+      }
+    },
     "Cafés nearby" : {
       "localizations" : {
         "es" : {
@@ -9880,6 +10304,34 @@
         }
       }
     },
+    "Card style" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estilo de la tarjeta"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "카드 스타일"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "卡片样式"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "卡片樣式"
+          }
+        }
+      }
+    },
     "Change boroughs or stop the alerts any time here or at findacrib.com/alerts/." : {
       "localizations" : {
         "es" : {
@@ -9904,6 +10356,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "隨時在此處或在findacrib.com/alerts/上更改區或停止警報。"
+          }
+        }
+      }
+    },
+    "Change viewing time" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar hora de visita"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "방문 시간 변경"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改看房时间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改看房時間"
           }
         }
       }
@@ -10996,6 +11476,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已結束"
+          }
+        }
+      }
+    },
+    "Closes in" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cierra en"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "마감까지"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "距截止"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "距截止"
           }
         }
       }
@@ -12286,6 +12794,34 @@
         }
       }
     },
+    "Countdown bar" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barra regresiva"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "카운트다운 막대"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "倒计时条"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "倒數計時條"
+          }
+        }
+      }
+    },
     "Covered by the San Francisco Rent Ordinance and reported to the Rent Board by the owner. Reports are anonymised to the block, so this pin is a block-side of rent-controlled units rather than one address." : {
       "localizations" : {
         "es" : {
@@ -12681,6 +13217,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你收到通知的提前天數"
+          }
+        }
+      }
+    },
+    "Deadline line" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Línea de cierre"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "마감선"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "截止线"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "截止線"
           }
         }
       }
@@ -14259,6 +14823,34 @@
         }
       }
     },
+    "Example card" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tarjeta de ejemplo"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "예시 카드"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "示例卡片"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "範例卡片"
+          }
+        }
+      }
+    },
     "Expanded" : {
       "localizations" : {
         "es" : {
@@ -14507,6 +15099,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "填寫您的詳細資訊"
+          }
+        }
+      }
+    },
+    "Fill in your household and income" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indica tu hogar y tus ingresos"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가구와 소득 입력"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "填写家庭人数和收入"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "填寫家庭人數和收入"
           }
         }
       }
@@ -16587,6 +17207,62 @@
         }
       }
     },
+    "Heat watch" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alerta de calefacción"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "난방 확인"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "供暖提醒"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "供暖提醒"
+          }
+        }
+      }
+    },
+    "Heat watch · Your Crib" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alerta de calefacción · Your Crib"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "난방 확인 · Your Crib"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "供暖提醒 · Your Crib"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "供暖提醒 · Your Crib"
+          }
+        }
+      }
+    },
     "Help me apply" : {
       "localizations" : {
         "es" : {
@@ -17679,6 +18355,40 @@
         }
       }
     },
+    "Income %@ to %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Income %1$@ to %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingresos de %1$@ a %2$@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "소득 %1$@ ~ %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收入 %1$@ 至 %2$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收入 %1$@ 至 %2$@"
+          }
+        }
+      }
+    },
     "Income %@–%@" : {
       "localizations" : {
         "en" : {
@@ -18191,6 +18901,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "傳送了資訊通知"
+          }
+        }
+      }
+    },
+    "Inside must be 68° or more" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dentro debe haber 68° o más"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "실내는 68° 이상이어야 합니다"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "室内须达到 68° 或以上"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "室內須達到 68° 或以上"
           }
         }
       }
@@ -18895,6 +19633,62 @@
         }
       }
     },
+    "Last day" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Último día"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "마지막 날"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最后一天"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最後一天"
+          }
+        }
+      }
+    },
+    "Last day of a saved lottery" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Último día de una lotería guardada"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장한 추첨의 마지막 날"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保存抽签的最后一天"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保存抽籤的最後一天"
+          }
+        }
+      }
+    },
     "Last name" : {
       "localizations" : {
         "es" : {
@@ -19590,6 +20384,62 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "來自AffordableHousing.com的房東接受Section 8住房券的房源（HPD和NYCHA將住房券發送到房東），每天早上都會檢查。與房東確認租金和可用性。"
+          }
+        }
+      }
+    },
+    "Live Activities" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actividades en vivo"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "실시간 현황"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实时活动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "即時動態"
+          }
+        }
+      }
+    },
+    "Live Activities are off for Find A Crib in the Settings app. Turn them on there to see these cards." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las Actividades en vivo están desactivadas para Find A Crib en la app Ajustes. Actívalas allí para ver estas tarjetas."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정 앱에서 Find A Crib의 실시간 현황이 꺼져 있습니다. 이 카드를 보려면 설정에서 켜세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“设置”中已关闭 Find A Crib 的实时活动。请在那里开启以查看这些卡片。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「設定」中已關閉 Find A Crib 的即時動態。請在那裡開啟以查看這些卡片。"
           }
         }
       }
@@ -20290,6 +21140,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "抽籤截止：%@"
+          }
+        }
+      }
+    },
+    "Low of %lld° tonight" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mínima de %lld° esta noche"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오늘 밤 최저 %lld°"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今晚最低 %lld°"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今晚最低 %lld°"
           }
         }
       }
@@ -21754,6 +22632,34 @@
         }
       }
     },
+    "New" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuevo"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 매물"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新"
+          }
+        }
+      }
+    },
     "New alerts" : {
       "localizations" : {
         "es" : {
@@ -21974,6 +22880,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最新在前"
+          }
+        }
+      }
+    },
+    "Next step" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siguiente paso"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음 단계"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一步"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一步"
           }
         }
       }
@@ -22650,6 +23584,34 @@
         }
       }
     },
+    "No heat?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Sin calefacción?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "난방이 안 되나요?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有暖气？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有暖氣？"
+          }
+        }
+      }
+    },
     "No homes for sale are taking applications in %@ today. Pull down to check again." : {
       "localizations" : {
         "es" : {
@@ -22982,6 +23944,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這棟樓沒有蟲害違規記錄——HPD 從未在此開出蟑螂、小鼠、大鼠或臭蟲的違規。"
+          }
+        }
+      }
+    },
+    "No pest violations this year" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin violaciones por plagas este año"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "올해 해충 위반 없음"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今年没有虫害违规"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今年沒有蟲害違規"
           }
         }
       }
@@ -24454,6 +25444,34 @@
         }
       }
     },
+    "On a freezing night, what the law says your own home must be inside." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En una noche helada, la temperatura que la ley exige dentro de tu hogar."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "영하의 밤에 법이 정한 내 집의 실내 온도."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在冰冻的夜晚，显示法律规定你家室内应有的温度。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在冰凍的夜晚，顯示法律規定你家室內應有的溫度。"
+          }
+        }
+      }
+    },
     "On letterhead, with your salary" : {
       "localizations" : {
         "es" : {
@@ -24506,6 +25524,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "前往 App Store"
+          }
+        }
+      }
+    },
+    "On the rent-stabilized list" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En la lista de renta estabilizada"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "임대료 안정화 목록에 있음"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在租金稳定名单上"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在租金穩定名單上"
           }
         }
       }
@@ -24818,6 +25864,34 @@
         }
       }
     },
+    "Open now" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disponible ahora"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금 신청 가능"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现可申请"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現可申請"
+          }
+        }
+      }
+    },
     "Open on record, never certified. Last HPD action: %@, %@ — nothing since, %lld years." : {
       "localizations" : {
         "en" : {
@@ -24904,6 +25978,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打開該大樓"
+          }
+        }
+      }
+    },
+    "Open the listing" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre el anuncio"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "공고 열기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开房源页面"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打開房源頁面"
           }
         }
       }
@@ -26992,6 +28094,34 @@
         }
       }
     },
+    "Re-rental at a saved home" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Re-alquiler en un hogar guardado"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장한 집에 재임대"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保存的住处有再出租"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保存的住處有再出租"
+          }
+        }
+      }
+    },
     "Re-rentals" : {
       "localizations" : {
         "es" : {
@@ -27688,6 +28818,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "刪除PDF檔案"
+          }
+        }
+      }
+    },
+    "Remove viewing time" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar hora de la visita"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "방문 시간 삭제"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除看房时间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除看房時間"
           }
         }
       }
@@ -29288,6 +30446,34 @@
         }
       }
     },
+    "Save viewing time" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardar hora de la visita"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "방문 시간 저장"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存看房时间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存看房時間"
+          }
+        }
+      }
+    },
     "Saved" : {
       "localizations" : {
         "es" : {
@@ -29340,6 +30526,62 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "儲存的建築物"
+          }
+        }
+      }
+    },
+    "Saved lottery" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lotería guardada"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장한 추첨"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保存的抽签"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保存的抽籤"
+          }
+        }
+      }
+    },
+    "Saved lottery closes tonight" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La lotería guardada cierra esta noche"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장한 추첨이 오늘 밤 마감됩니다"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保存的抽签今晚截止"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保存的抽籤今晚截止"
           }
         }
       }
@@ -29685,6 +30927,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "押金"
+          }
+        }
+      }
+    },
+    "See it" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "보기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看"
           }
         }
       }
@@ -30105,6 +31375,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "在這部手機加入之前發送的，所以這裡無法讀取"
+          }
+        }
+      }
+    },
+    "Set a viewing time" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poner hora de visita"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "방문 시간 정하기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置看房时间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定看房時間"
           }
         }
       }
@@ -30755,6 +32053,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "登入或建立帳戶"
+          }
+        }
+      }
+    },
+    "Sign in to Housing Connect" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia sesión en Housing Connect"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Housing Connect에 로그인"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录 Housing Connect"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登入 Housing Connect"
           }
         }
       }
@@ -31944,6 +33270,40 @@
     "Staten Island" : {
       "shouldTranslate" : false
     },
+    "Step %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Step %1$lld of %2$lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paso %1$lld de %2$lld"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld단계 중 %1$lld단계"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %1$lld 步，共 %2$lld 步"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %1$lld 步，共 %2$lld 步"
+          }
+        }
+      }
+    },
     "Step 1 of 2 — then choose Plus. Your account works on findacrib.com too." : {
       "localizations" : {
         "es" : {
@@ -32298,6 +33658,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開間–%lld 臥"
+          }
+        }
+      }
+    },
+    "Submit before the deadline" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envía antes de la fecha límite"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "마감 전에 제출"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在截止前提交"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在截止前提交"
+          }
+        }
+      }
+    },
+    "TODAY" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HOY"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오늘"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天"
           }
         }
       }
@@ -33142,6 +34558,34 @@
         }
       }
     },
+    "The examples use a made-up address. A card stays up to eight hours, and you can swipe any card away." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los ejemplos usan una dirección inventada. Una tarjeta dura hasta ocho horas y puedes quitar cualquiera deslizándola."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "예시는 가상의 주소입니다. 카드는 최대 8시간 표시되며, 어떤 카드든 밀어서 없앨 수 있습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "示例使用的是虚构地址。卡片最多显示八小时，你可以滑动移除任何卡片。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "範例使用的是虛構地址。卡片最多顯示八小時，你可以滑動移除任何卡片。"
+          }
+        }
+      }
+    },
     "The fees were in the listing and a written list I signed" : {
       "localizations" : {
         "es" : {
@@ -33620,6 +35064,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "州政府2025年的租金穩定公寓樓名單不包括這個地址。名單可能有遺漏，如需確認，請詢問房東或向州政府申請該公寓的租金歷史記錄。"
+          }
+        }
+      }
+    },
+    "The steps on Housing Connect after you tap Apply on a saved lottery." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los pasos en Housing Connect después de tocar Solicitar en una lotería guardada."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장한 추첨에서 신청을 누른 뒤 Housing Connect에서 할 단계."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在已保存的抽签上点“申请”后，在 Housing Connect 上要做的步骤。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在已保存的抽籤上點「申請」後，在 Housing Connect 上要做的步驟。"
           }
         }
       }
@@ -35016,6 +36488,34 @@
         }
       }
     },
+    "Until 10 PM, then 62° until 6 AM" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasta las 10 p. m.; luego 62° hasta las 6 a. m."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오후 10시까지, 이후 오전 6시까지 62°"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "至晚上 10 点；之后到早上 6 点为 62°"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "至晚上 10 點；之後到早上 6 點為 62°"
+          }
+        }
+      }
+    },
     "Up to %@" : {
       "localizations" : {
         "es" : {
@@ -35794,6 +37294,118 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "查看房源"
+          }
+        }
+      }
+    },
+    "Viewing" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visita"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "방문"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看房"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看房"
+          }
+        }
+      }
+    },
+    "Viewing at" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visita a las"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "방문 시간"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看房时间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看房時間"
+          }
+        }
+      }
+    },
+    "Viewing time" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hora de la visita"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "방문 시간"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看房时间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "看房時間"
+          }
+        }
+      }
+    },
+    "Viewing today" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visita de hoy"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오늘 방문"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天看房"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天看房"
           }
         }
       }
@@ -36690,6 +38302,62 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "怎麼了？"
+          }
+        }
+      }
+    },
+    "When a building you saved has a re-rental open." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando un edificio que guardaste tiene un re-alquiler disponible."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장한 건물에 재임대가 나왔을 때."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当你保存的楼有再出租房源时。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "當你保存的樓有再出租房源時。"
+          }
+        }
+      }
+    },
+    "When are you seeing it? On the day, this building's record goes on your Lock Screen, so it is in front of you when you walk in." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Cuándo vas a verlo? Ese día, el historial de este edificio aparece en tu pantalla de bloqueo, para que lo tengas delante al entrar."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "언제 보러 가시나요? 그날 이 건물의 기록이 잠금 화면에 표시되어, 들어설 때 바로 볼 수 있습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你什么时候去看房？当天这栋楼的记录会显示在锁定屏幕上，进门时就在眼前。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你什麼時候去看房？當天這棟樓的記錄會顯示在鎖定畫面上，進門時就在眼前。"
           }
         }
       }
@@ -39509,6 +41177,34 @@
         }
       }
     },
+    "on" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "activadas"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "켜짐"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已开启"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已開啟"
+          }
+        }
+      }
+    },
     "open" : {
       "localizations" : {
         "es" : {
@@ -39953,6 +41649,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "至"
+          }
+        }
+      }
+    },
+    "to go" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "faltan"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "남음"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "后开始"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "後開始"
           }
         }
       }

@@ -111,7 +111,11 @@ house number + lot distance / street), gains or clears open HPD violations, or
 has its DHCR registration change. Only a *change* alerts: the first run seeds a
 snapshot (`saved_alerts_state.json`) and sends nothing; each (user, building,
 kind) is announced at most once per cooldown (`listing_alert_state`, via the
-`saved_alert_state` / `saved_alert_mark` RPCs in `db/0024`). Tuesdays the same
+`saved_alert_state` / `saved_alert_mark` RPCs in `db/0024`). A re-rental at a
+saved building also starts the iPhone app's Live Activity on that account's
+phones (iOS 17.2+, `apns.send_live_start`, tokens in `db/0086`), right after the
+email and under the same cooldown; this run is the only thing that may start
+one, because a card is only ever about a home the person saved. Tuesdays the same
 run sends the weekly round-up instead: pending changes, the state of everything
 saved, and what opened / closes this week in the boroughs the person saves and
 browses in (`building_view` events). New accounts that saved something get a

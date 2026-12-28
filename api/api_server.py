@@ -1110,6 +1110,43 @@ def push_unregister():
     return jsonify(ok=True)
 
 
+# The iPhone app's push-to-start token for its Live Activity (iOS 17.2+,
+# Services/LiveActivities.swift). saved_alerts.py uses it to put a re-rental
+# at a building the person saved on their Lock Screen, and for nothing else.
+# Longer than a device token and of no fixed length, so its own pattern.
+LIVE_START_RE = re.compile(r"^[0-9a-f]{64,512}$")
+LIVE_LANGS = {"en", "es", "ko", "zh-Hans", "zh-Hant"}
+
+
+@app.route("/push/live-start", methods=["POST"])
+def push_live_start():
+    """File (or with "on": false, remove) this phone's push-to-start token
+    against the signed-in account. The account id comes from the verified
+    session, never from the body."""
+    if rate_limited("push_reg", 30, 3600):
+        return _too_many()
+    if not request.is_json:
+        return jsonify(error="json_required"), 415
+    u = _session_user()
+    if not u:
+        return jsonify(error="sign_in_required"), 401
+    body = request.get_json(silent=True) or {}
+    token = str(body.get("token") or "").strip().lower()
+    if not LIVE_START_RE.match(token):
+        return jsonify(error="bad_token"), 400
+    try:
+        if body.get("on") is False:
+            rpc("live_start_token_remove_own", {"p_token": token, "p_user_id": u["id"]})
+            return jsonify(ok=True, on=False)
+        env = "sandbox" if body.get("env") == "sandbox" else "production"
+        lang = body.get("lang") if body.get("lang") in LIVE_LANGS else ""
+        rpc("live_start_token_upsert", {"p_user_id": u["id"], "p_token": token, "p_env": env,
+                                        "p_lang": lang, "p_build": str(body.get("build") or "")[:20]})
+    except Exception:
+        return jsonify(error="temporarily_unavailable"), 503
+    return jsonify(ok=True, on=True)
+
+
 @app.route("/push/forget", methods=["POST"])
 def push_forget():
     """A signed-out phone drops its token from whichever account it was on.
@@ -1130,6 +1167,27 @@ def push_forget():
         return jsonify(error="bad_token"), 400
     try:
         rpc("device_token_remove", {"p_token": token})
+    except Exception:
+        return jsonify(error="temporarily_unavailable"), 503
+    return jsonify(ok=True)
+
+
+@app.route("/push/live-forget", methods=["POST"])
+def push_live_forget():
+    """A signed-out phone drops its Live Activity start token, the same way
+    and for the same reason as /push/forget: with no account on the phone, no
+    account's saved buildings belong on its Lock Screen. No session needed:
+    only that phone (and Apple) knows the token, and all it can do with it
+    here is stop cards to itself."""
+    if rate_limited("push_forget", 30, 3600):
+        return _too_many()
+    if not request.is_json:
+        return jsonify(error="json_required"), 415
+    token = str((request.get_json(silent=True) or {}).get("token") or "").strip().lower()
+    if not LIVE_START_RE.match(token):
+        return jsonify(error="bad_token"), 400
+    try:
+        rpc("live_start_token_remove", {"p_token": token})
     except Exception:
         return jsonify(error="temporarily_unavailable"), 503
     return jsonify(ok=True)

@@ -66,6 +66,10 @@ targets:
           - arm64
         ITSAppUsesNonExemptEncryption: false
         CFBundleIconName: AppIcon
+        # Live Activities (Services/LiveActivities.swift, 2026-12-28). In the
+        # APP's Info.plist, not the widget's: without it Activity.request
+        # throws and there is simply no card.
+        NSSupportsLiveActivities: true
         NSLocationWhenInUseUsageDescription: Find A Crib uses your location to show rent-stabilized buildings near you on the map.
         NSCameraUsageDescription: Find A Crib uses the camera to scan documents for your application packet, which stays on this phone.
         SUPABASE_HOST: $(SUPABASE_HOST)

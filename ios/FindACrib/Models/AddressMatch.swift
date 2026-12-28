@@ -75,6 +75,38 @@ enum AddressMatch {
         return nil
     }
 
+    /// Is a re-rental's address ("185 Sullivan Street, Apt 2") this building
+    /// on the list? For the Live Activity about a saved home (2026-12-28), so
+    /// it errs toward no: the house number must fit, the street must share a
+    /// naming word, and the listing must also say where it is, either the
+    /// same borough or a point within 400 metres. A listing that gives
+    /// neither is not matched; "100 Broadway" is in four boroughs.
+    static func matches(address: String, borough: String?, lat: Double? = nil, lng: Double? = nil, building b: Building) -> Bool {
+        guard let typed = split(label: address), let n = number(typed.house) else { return false }
+        // "SULLIVAN STREET APT 2": the unit's own number is not a street word.
+        var typedStreet = typed.street.uppercased()
+        for mark in [" APT", " UNIT", " #", " STE", " FL "] {
+            if let r = typedStreet.range(of: mark) { typedStreet = String(typedStreet[..<r.lowerBound]) }
+        }
+        let streetCore = core(typedStreet)
+        let parts = b.a.components(separatedBy: " ")
+        guard !streetCore.isEmpty, parts.count >= 2, let lo = number(parts[0]), prefix(parts[0]) == prefix(typed.house) else { return false }
+        var hi: Int? = nil
+        var street = parts.dropFirst().joined(separator: " ")
+        if parts.count >= 4, parts[1] == "TO" {
+            hi = number(parts[2])
+            street = parts.dropFirst(3).joined(separator: " ")
+        }
+        guard !core(street).isDisjoint(with: streetCore) else { return false }
+        if let hi { guard lo <= n, n <= hi, n % 2 == lo % 2 else { return false } } else if lo != n { return false }
+        if let lat, let lng, b.lat != 0 {
+            let dy = (lat - b.lat) * 111_000, dx = (lng - b.lng) * 111_000 * cos(b.lat * .pi / 180)
+            return (dx * dx + dy * dy).squareRoot() <= 400
+        }
+        guard let borough = borough?.trimmingCharacters(in: .whitespaces), !borough.isEmpty else { return false }
+        return borough.caseInsensitiveCompare(Borough.name(b.b)) == .orderedSame || borough.caseInsensitiveCompare(b.b) == .orderedSame
+    }
+
     /// "185 sullivan st" is an address; "10001", "2 bedroom" and "bronx" are
     /// not. Decides whether the location box asks GeoSearch at all.
     static func looksLikeAddress(_ s: String) -> Bool {

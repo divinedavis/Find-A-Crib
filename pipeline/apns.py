@@ -103,10 +103,14 @@ def config() -> dict | None:
     return c
 
 
-def _post(host: str, token: str, cfg: dict, payload: dict, collapse: str | None = None) -> tuple[int, str]:
+def _post(host: str, token: str, cfg: dict, payload: dict, collapse: str | None = None, *,
+          live: bool = False) -> tuple[int, str]:
+    # A Live Activity push has its own type and its own topic: the bundle id
+    # plus ".push-type.liveactivity". Sent as an alert it is refused.
+    topic = cfg["APNS_TOPIC"] + (".push-type.liveactivity" if live else "")
     cmd = ["curl", "-s", "--http2", "-o", "-", "-w", "\n%{http_code}", "-X", "POST",
            "-H", f"authorization: bearer {provider_token(cfg['APNS_KEY_PATH'], cfg['APNS_KEY_ID'], cfg['APNS_TEAM_ID'])}",
-           "-H", f"apns-topic: {cfg['APNS_TOPIC']}", "-H", "apns-push-type: alert",
+           "-H", f"apns-topic: {topic}", "-H", "apns-push-type: " + ("liveactivity" if live else "alert"),
            "-H", "apns-priority: 10", "-H", "apns-expiration: " + str(int(time.time()) + 6 * 3600),
            "-H", "content-type: application/json"]
     if collapse:
@@ -151,6 +155,54 @@ def send(token: str, env: str, title: str, body: str, url: str | None = None, *,
             "refile": refile, "remove": code == 410}
 
 
+LIVE_ATTRIBUTES_TYPE = "CribActivityAttributes"   # ios/Shared/CribLive.swift
+LIVE_LIFE = 8 * 3600                              # a Live Activity lives eight hours
+# Every stored property of CribActivityAttributes but `lang`: Swift's
+# decoder wants each one present, a default in the struct does not stand in
+# for a missing key, and a card whose attributes do not decode never appears.
+LIVE_FIELDS = ("kind", "style", "key", "title", "subtitle", "link", "startEpoch", "endEpoch", "lines", "temps")
+
+
+def live_start_payload(attributes: dict, title: str, body: str, *, state: dict | None = None,
+                       now: float | None = None) -> dict:
+    """The push that starts a Live Activity on a phone that is not running
+    the app (iOS 17.2+). `attributes` must carry every key in LIVE_FIELDS.
+    Apple requires an alert with a start, and shows it as the notification."""
+    missing = [k for k in LIVE_FIELDS if k not in attributes]
+    if missing:
+        raise ValueError("live activity attributes missing: " + ", ".join(missing))
+    now = now or time.time()
+    return {"aps": {"timestamp": int(now), "event": "start",
+                    "content-state": state or {"step": 1},
+                    "attributes-type": LIVE_ATTRIBUTES_TYPE,
+                    "attributes": attributes,
+                    "stale-date": int(attributes["endEpoch"]),
+                    "alert": {"title": title, "body": body}}}
+
+
+def send_live_start(token: str, env: str, attributes: dict, title: str, body: str, *,
+                    cfg: dict | None = None) -> dict:
+    """Start one Live Activity. Same answer shape as send(): `refile` names
+    the host that worked when the stored one did not, `remove` is True only
+    on 410."""
+    cfg = cfg or config()
+    if not cfg:
+        return {"ok": False, "status": 0, "reason": "apns_not_configured", "env": env, "refile": None, "remove": False}
+    payload = live_start_payload(attributes, title, body)
+    if len(json.dumps(payload).encode()) > 3900:
+        return {"ok": False, "status": 0, "reason": "payload_too_large", "env": env, "refile": None, "remove": False}
+    env = env if env in HOSTS else "production"
+    code, reason = _post(HOSTS[env], token, cfg, payload, live=True)
+    refile = None
+    if code == 400 and reason == "BadDeviceToken":
+        other = "sandbox" if env == "production" else "production"
+        code2, reason2 = _post(HOSTS[other], token, cfg, payload, live=True)
+        if code2 == 200:
+            code, reason, refile, env = code2, reason2, other, other
+    return {"ok": code == 200, "status": code, "reason": reason, "env": env,
+            "refile": refile, "remove": code == 410}
+
+
 def probe(cfg: dict) -> int:
     """Credentials check without a device: a fake but well-formed token must
     come back 400 BadDeviceToken from BOTH hosts. 403 means the key, key id,
@@ -162,6 +214,14 @@ def probe(cfg: dict) -> int:
         good = code == 400 and reason == "BadDeviceToken"
         ok &= good
         print(f"{env:11s} {code} {reason:22s} {'credentials OK' if good else 'PROBLEM'}")
+        # The Live Activity topic, with a well-formed start: the same answer
+        # means the key may use that topic too.
+        demo = {"kind": "rerental", "style": 0, "key": "0", "title": "probe", "subtitle": "", "link": "findacrib://search",
+                "startEpoch": time.time(), "endEpoch": time.time() + LIVE_LIFE, "lines": [], "temps": []}
+        code, reason = _post(host, fake * 2, cfg, live_start_payload(demo, "probe", "probe"), live=True)
+        good = code == 400 and reason == "BadDeviceToken"
+        ok &= good
+        print(f"{env:11s} {code} {reason:22s} {'live activity topic OK' if good else 'PROBLEM (live activity)'}")
     return 0 if ok else 1
 
 

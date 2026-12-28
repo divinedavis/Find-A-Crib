@@ -131,6 +131,7 @@ final class AuthService {
                 ReviewPrompt.shared.signedIn = false
                 session = nil; hasPlus = false; plusKnown = false; contactsCache = [:]; phoneCache = [:]
                 await PushService.shared.sessionEnded()
+                await LiveActivities.shared.syncStartToken()   // signed out: the server forgets this phone's start token
                 await CasaWatch.shared.load(token: nil)   // forget this account's alert
             default: break
             }
@@ -193,6 +194,7 @@ final class AuthService {
         guard let client else { return }
         // Before the session goes: stop this phone getting the account's alerts.
         await PushService.shared.unregister()
+        await LiveActivities.shared.signingOut()   // and its Lock Screen cards (the start token)
         try? await client.auth.signOut()
         session = nil; hasPlus = false; plusKnown = false
     }

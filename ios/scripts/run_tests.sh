@@ -3,6 +3,9 @@
 # sim fails XCUITest preflight with "Busy" (reference_ios_sim_busy_preflight).
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Xcode 27.1+ (App Store Connect needs it from April 2027): exports DEVELOPER_DIR.
+# shellcheck disable=SC1091
+source scripts/xcode27.sh
 # One build at a time on this Mac: a session's own test run waits its turn;
 # under ship.sh the lock is already held (scripts/build_lock.sh).
 source scripts/build_lock.sh

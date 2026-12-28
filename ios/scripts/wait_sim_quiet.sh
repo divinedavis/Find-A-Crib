@@ -13,6 +13,9 @@
 #
 #   SIM_UDID=<udid> ./scripts/wait_sim_quiet.sh [max_seconds]
 set -euo pipefail
+# Xcode 27.1+ (App Store Connect needs it from April 2027): exports DEVELOPER_DIR.
+# shellcheck disable=SC1091
+source "$(dirname "$0")/xcode27.sh"
 : "${SIM_UDID:?SIM_UDID is required}"
 MAX="${1:-900}"
 QUIET_PCT=25

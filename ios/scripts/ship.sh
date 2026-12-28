@@ -5,6 +5,9 @@
 # iPad (see "running every test" below).
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Xcode 27.1+ (App Store Connect needs it from April 2027): exports DEVELOPER_DIR.
+# shellcheck disable=SC1091
+source scripts/xcode27.sh
 # A ship started by hand had nothing keeping this Mac awake (it idle-sleeps on
 # battery after a minute); the nightly jobs already run under caffeinate.
 # Ends with this script; a closed lid still sleeps the Mac (2026-11-09).

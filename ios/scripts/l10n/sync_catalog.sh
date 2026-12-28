@@ -10,6 +10,9 @@
 #   https://developer.apple.com/documentation/xcode/localizing-and-varying-text-with-a-string-catalog
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+# Xcode 27.1+ (App Store Connect needs it from April 2027): exports DEVELOPER_DIR.
+# shellcheck disable=SC1091
+source scripts/xcode27.sh
 DD="${1:-build.nosync/smoke}"
 # Only this build's app + widget targets (not the test bundles, not packages).
 files=()

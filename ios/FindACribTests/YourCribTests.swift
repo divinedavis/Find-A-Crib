@@ -217,6 +217,62 @@ final class ChatCryptoTests: XCTestCase {
         XCTAssertNotEqual(s.ciphertext, t.ciphertext, "a fresh key per message")
     }
 
+    // --- version 2: Curve25519 plus ML-KEM-768 (2026-12-28, db/0087) ----------
+
+    private func newKEM() throws -> (seed: Data, publicKey: Data) {
+        let seed = Data((0..<64).map { _ in UInt8.random(in: 0...255) })
+        let b64 = try XCTUnwrap(ChatCrypto.kemPublicKeyBase64(seed: seed))
+        return (seed, try XCTUnwrap(Data(base64Encoded: b64)))
+    }
+
+    func testAMemberWithAnMLKEMKeyGetsAQuantumSafeWrapAndNeedsBothKeys() throws {
+        try XCTSkipUnless(ChatCrypto.hasKEM, "ML-KEM needs iOS 26")
+        let alice = Identity(), bob = Identity(), carol = Identity()
+        let bobKEM = try newKEM(), bbl = "3002840015", text = Data("heat is out on 4".utf8)
+        XCTAssertEqual(bobKEM.publicKey.count, ChatCrypto.KEMSize.publicKey)
+        // Bob published an ML-KEM key; Carol (an older build) did not.
+        let s = try ChatCrypto.seal(text, bbl: bbl, from: alice, to: ["b": bob.publicKey, "c": carol.publicKey], kem: ["b": bobKEM.publicKey])
+        let bobWrap = try XCTUnwrap(s.keys["b"]), carolWrap = try XCTUnwrap(s.keys["c"])
+        XCTAssertTrue(bobWrap.hasPrefix("2."), "version 2 for the member with an ML-KEM key")
+        XCTAssertEqual(Data(base64Encoded: String(bobWrap.dropFirst(2)))?.count, ChatCrypto.KEMSize.ciphertext + 60)
+        XCTAssertNotNil(Data(base64Encoded: carolWrap), "still the version 1 wrap an older build can open")
+        XCTAssertEqual(Data(base64Encoded: carolWrap)?.count, 60)
+        XCTAssertEqual(try ChatCrypto.open(s, bbl: bbl, myID: "b", mine: bob, senderKey: alice.publicKey, kemSeed: bobKEM.seed), text)
+        XCTAssertEqual(try ChatCrypto.open(s, bbl: bbl, myID: "c", mine: carol, senderKey: alice.publicKey), text)
+        // Bob's Curve25519 key alone is not enough, nor is another ML-KEM seed.
+        XCTAssertThrowsError(try ChatCrypto.open(s, bbl: bbl, myID: "b", mine: bob, senderKey: alice.publicKey))
+        XCTAssertThrowsError(try ChatCrypto.open(s, bbl: bbl, myID: "b", mine: bob, senderKey: alice.publicKey, kemSeed: try newKEM().seed))
+        // The ML-KEM seed without Bob's Curve25519 key is not enough either.
+        XCTAssertThrowsError(try ChatCrypto.open(s, bbl: bbl, myID: "b", mine: carol, senderKey: alice.publicKey, kemSeed: bobKEM.seed))
+        // A version 2 wrap is still bound to its building and its sender.
+        XCTAssertThrowsError(try ChatCrypto.open(s, bbl: "1000010001", myID: "b", mine: bob, senderKey: alice.publicKey, kemSeed: bobKEM.seed))
+        XCTAssertThrowsError(try ChatCrypto.open(s, bbl: bbl, myID: "b", mine: bob, senderKey: carol.publicKey, kemSeed: bobKEM.seed))
+    }
+
+    func testAVersion2WrapCannotBeTamperedWithOrPassedOffAsVersion1() throws {
+        try XCTSkipUnless(ChatCrypto.hasKEM, "ML-KEM needs iOS 26")
+        let alice = Identity(), bob = Identity(), kem = try newKEM(), bbl = "3002840015"
+        let s = try ChatCrypto.seal(Data("hello".utf8), bbl: bbl, from: alice, to: ["b": bob.publicKey], kem: ["b": kem.publicKey])
+        var both = try XCTUnwrap(Data(base64Encoded: String(try XCTUnwrap(s.keys["b"]).dropFirst(2))))
+        // The ML-KEM ciphertext stripped off, leaving a well-formed version 1 wrap: refused.
+        let stripped = ChatCrypto.Sealed(salt: s.salt, ciphertext: s.ciphertext, keys: ["b": both.dropFirst(ChatCrypto.KEMSize.ciphertext).base64EncodedString()])
+        XCTAssertThrowsError(try ChatCrypto.open(stripped, bbl: bbl, myID: "b", mine: bob, senderKey: alice.publicKey, kemSeed: kem.seed))
+        // One flipped bit in the ML-KEM ciphertext: refused.
+        both[100] ^= 1
+        let tampered = ChatCrypto.Sealed(salt: s.salt, ciphertext: s.ciphertext, keys: ["b": "2." + both.base64EncodedString()])
+        XCTAssertThrowsError(try ChatCrypto.open(tampered, bbl: bbl, myID: "b", mine: bob, senderKey: alice.publicKey, kemSeed: kem.seed))
+        // A malformed published key falls back to version 1 instead of failing the send.
+        let odd = try ChatCrypto.seal(Data("hello".utf8), bbl: bbl, from: alice, to: ["b": bob.publicKey], kem: ["b": Data([1, 2, 3])])
+        XCTAssertEqual(Data(base64Encoded: try XCTUnwrap(odd.keys["b"]))?.count, 60)
+    }
+
+    func testOnlyA1184BytePublishedKeyCountsAsAnMLKEMKey() {
+        XCTAssertNil(BuildingChat.kemKey(nil))
+        XCTAssertNil(BuildingChat.kemKey("not base64!"))
+        XCTAssertNil(BuildingChat.kemKey(Data(count: 32).base64EncodedString()))
+        XCTAssertEqual(BuildingChat.kemKey(Data(count: 1184).base64EncodedString())?.count, 1184)
+    }
+
     func testFilterRefusesSlursAndThreatsOnly() {
         XCTAssertTrue(ChatFilter.blocks("I'll kill you"))
         XCTAssertTrue(ChatFilter.blocks("you're a f-a-g? no: faggot"))

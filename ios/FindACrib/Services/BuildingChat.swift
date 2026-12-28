@@ -13,9 +13,60 @@ import Supabase
 /// through HKDF, salted per message and bound to the building. Only the
 /// members at send time can open it, so a newcomer sees only new messages,
 /// and a reinstall (new key) can't read what came before.
+///
+/// Version 2 (2026-12-28, db/0087) makes a wrap quantum-safe: a chat recorded
+/// today cannot be opened later by a quantum computer that breaks Curve25519.
+/// A phone on iOS 26 or later also has an ML-KEM-768 key (CryptoKit, FIPS
+/// 203) and publishes it. For a member with one, the sender encapsulates to
+/// it and the wrap key takes both secrets:
+///
+///   keys[id]  = "2." + base64( ML-KEM ciphertext(1088) | ChaChaPoly(wrap key)(message key) )
+///   wrap key  = HKDF-SHA256( ECDH secret | ML-KEM shared secret,
+///                            salt | ML-KEM ciphertext, "fac-chat-v2|<bbl>", 32 )
+///
+/// Opening it needs both this phone's Curve25519 key and its ML-KEM key. A
+/// member with no ML-KEM key (an older build, iOS 17 to 25) is still sent the
+/// version 1 wrap, and a version 1 wrap still opens. The website's
+/// chat-crypto.js does the same; tests/chat_crypto_interop.py runs both.
 enum ChatCrypto {
     private static let store = SecureStore(service: "com.divinedavis.findacrib.chat")
     private static let account = "identity-v1"
+    private static let kemAccount = "kem-seed-v1"
+    private static let v2 = "2."
+    enum KEMSize { static let publicKey = 1184, ciphertext = 1088, seed = 64 }
+
+    /// True where the system has ML-KEM (iOS 26 and later).
+    static var hasKEM: Bool { if #available(iOS 26.0, macOS 26.0, *) { true } else { false } }
+
+    /// This phone's ML-KEM seed, made on first use and kept in the Keychain
+    /// beside the identity. Nil below iOS 26.
+    static func kemSeed() -> Data? {
+        guard #available(iOS 26.0, macOS 26.0, *) else { return nil }
+        if let raw = store.data(kemAccount), raw.count == KEMSize.seed { return raw }
+        guard let key = try? MLKEM768.PrivateKey.generate() else { return nil }
+        let seed = key.seedRepresentation
+        store.set(seed, for: kemAccount)
+        // Publish only a key this phone has really kept: if the Keychain write
+        // failed, it would be sent wraps it could not open after a relaunch.
+        return store.data(kemAccount) == seed ? seed : nil
+    }
+
+    /// The ML-KEM public key a seed belongs to, base64, to publish.
+    static func kemPublicKeyBase64(seed: Data? = kemSeed()) -> String? {
+        guard #available(iOS 26.0, macOS 26.0, *), let seed,
+              let key = try? MLKEM768.PrivateKey(seedRepresentation: seed, publicKey: nil) else { return nil }
+        return key.publicKey.rawRepresentation.base64EncodedString()
+    }
+
+    /// The version 2 wrap key: both secrets in, bound to the message salt, the
+    /// ML-KEM ciphertext and the building.
+    private static func wrappingKeyV2(_ mine: Curve25519.KeyAgreement.PrivateKey, _ theirs: Curve25519.KeyAgreement.PublicKey,
+                                      kemSecret: SymmetricKey, kemCiphertext: Data, salt: Data, bbl: String) throws -> SymmetricKey {
+        let ecdh = try mine.sharedSecretFromKeyAgreement(with: theirs)
+        let ikm = ecdh.withUnsafeBytes { Data($0) } + kemSecret.withUnsafeBytes { Data($0) }
+        return HKDF<SHA256>.deriveKey(inputKeyMaterial: SymmetricKey(data: ikm), salt: salt + kemCiphertext,
+                                      info: Data("fac-chat-v2|\(bbl)".utf8), outputByteCount: 32)
+    }
 
     static func identity() -> Curve25519.KeyAgreement.PrivateKey {
         if let raw = store.data(account), let k = try? Curve25519.KeyAgreement.PrivateKey(rawRepresentation: raw) { return k }
@@ -37,14 +88,22 @@ enum ChatCrypto {
     struct Sealed: Equatable { let salt: String; let ciphertext: String; let keys: [String: String] }
 
     /// Seals `plaintext` for every member (id -> public key), sender included.
+    /// `kem` holds the ML-KEM public key (raw bytes) of each member who
+    /// published one; they get a version 2 wrap where this phone has ML-KEM.
     static func seal(_ plaintext: Data, bbl: String, from me: Curve25519.KeyAgreement.PrivateKey,
-                     to members: [String: Curve25519.KeyAgreement.PublicKey]) throws -> Sealed {
+                     to members: [String: Curve25519.KeyAgreement.PublicKey], kem: [String: Data] = [:]) throws -> Sealed {
         let messageKey = SymmetricKey(size: .bits256)
         let salt = Data((0..<16).map { _ in UInt8.random(in: 0...255) })
         let body = try ChaChaPoly.seal(plaintext, using: messageKey).combined
         let raw = messageKey.withUnsafeBytes { Data($0) }
         var keys: [String: String] = [:]
         for (id, pub) in members {
+            if #available(iOS 26.0, macOS 26.0, *), let kemRaw = kem[id], kemRaw.count == KEMSize.publicKey,
+               let kemPublic = try? MLKEM768.PublicKey(rawRepresentation: kemRaw), let enc = try? kemPublic.encapsulate() {
+                let w = try wrappingKeyV2(me, pub, kemSecret: enc.sharedSecret, kemCiphertext: enc.encapsulated, salt: salt, bbl: bbl)
+                keys[id] = v2 + (enc.encapsulated + (try ChaChaPoly.seal(raw, using: w).combined)).base64EncodedString()
+                continue
+            }
             let w = try wrappingKey(me, pub, salt: salt, bbl: bbl)
             keys[id] = try ChaChaPoly.seal(raw, using: w).combined.base64EncodedString()
         }
@@ -52,14 +111,28 @@ enum ChatCrypto {
     }
 
     /// Opens a message wrapped for `myID`, sent by the holder of `senderKey`.
+    /// A version 2 wrap needs `kemSeed`, this phone's ML-KEM seed.
     static func open(_ s: Sealed, bbl: String, myID: String, mine: Curve25519.KeyAgreement.PrivateKey,
-                     senderKey: Curve25519.KeyAgreement.PublicKey) throws -> Data {
-        guard let wrapped = s.keys[myID].flatMap({ Data(base64Encoded: $0) }),
-              let salt = Data(base64Encoded: s.salt), let body = Data(base64Encoded: s.ciphertext) else {
+                     senderKey: Curve25519.KeyAgreement.PublicKey, kemSeed: Data? = nil) throws -> Data {
+        guard let entry = s.keys[myID], let salt = Data(base64Encoded: s.salt), let body = Data(base64Encoded: s.ciphertext) else {
             throw CryptoKitError.authenticationFailure
         }
-        let w = try wrappingKey(mine, senderKey, salt: salt, bbl: bbl)
-        let raw = try ChaChaPoly.open(ChaChaPoly.SealedBox(combined: wrapped), using: w)
+        let raw: Data
+        if entry.hasPrefix(v2) {
+            guard #available(iOS 26.0, macOS 26.0, *), let kemSeed,
+                  let both = Data(base64Encoded: String(entry.dropFirst(v2.count))), both.count > KEMSize.ciphertext + 28,
+                  let kemPrivate = try? MLKEM768.PrivateKey(seedRepresentation: kemSeed, publicKey: nil) else {
+                throw CryptoKitError.authenticationFailure
+            }
+            let kemCiphertext = Data(both.prefix(KEMSize.ciphertext))
+            let kemSecret = try kemPrivate.decapsulate(kemCiphertext)
+            let w = try wrappingKeyV2(mine, senderKey, kemSecret: kemSecret, kemCiphertext: kemCiphertext, salt: salt, bbl: bbl)
+            raw = try ChaChaPoly.open(ChaChaPoly.SealedBox(combined: Data(both.dropFirst(KEMSize.ciphertext))), using: w)
+        } else {
+            guard let wrapped = Data(base64Encoded: entry) else { throw CryptoKitError.authenticationFailure }
+            let w = try wrappingKey(mine, senderKey, salt: salt, bbl: bbl)
+            raw = try ChaChaPoly.open(ChaChaPoly.SealedBox(combined: wrapped), using: w)
+        }
         return try ChaChaPoly.open(ChaChaPoly.SealedBox(combined: body), using: SymmetricKey(data: raw))
     }
 }
@@ -114,9 +187,9 @@ final class BuildingChat {
         var sender_device: String? = nil   // a browser's device id (db/0067); nil = the phone key
     }
     private struct NewRow: Encodable { let bbl: String; let salt: String; let ciphertext: String; let keys: [String: String] }
-    private struct KeyRow: Codable { let user_id: String; let public_key: String }
+    private struct KeyRow: Codable { let user_id: String; let public_key: String; let kem_key: String? }
     private struct MemberRow: Codable { let user_id: String }
-    private struct DeviceRow: Codable { let user_id: String; let device_id: String; let public_key: String }
+    private struct DeviceRow: Codable { let user_id: String; let device_id: String; let public_key: String; let kem_key: String? }
 
     let bbl: String
     private(set) var messages: [Message] = []
@@ -134,6 +207,8 @@ final class BuildingChat {
     /// Who can open a message: "<uid>" = that account's phone (chat_keys),
     /// "<uid>:<device>" = one of its browsers (chat_devices, db/0067).
     private var keys: [String: Curve25519.KeyAgreement.PublicKey] = [:]
+    /// ML-KEM public keys of the members who published one, by the same ids.
+    private var kemKeys: [String: Data] = [:]
     private var channel: RealtimeChannelV2?
     private var listen: Task<Void, Never>?
 
@@ -229,8 +304,11 @@ final class BuildingChat {
 
     private func publishKey() async throws {
         guard let db, let me else { return }
-        struct K: Encodable { let user_id: String; let public_key: String; let updated_at: Date }
-        try await db.from("chat_keys").upsert(K(user_id: me, public_key: ChatCrypto.publicKeyBase64(), updated_at: Date())).execute()
+        // The ML-KEM key goes up with the Curve25519 key it belongs to; below
+        // iOS 26 there is none and the field is left out (db/0087).
+        struct K: Encodable { let user_id: String; let public_key: String; let kem_key: String?; let updated_at: Date }
+        try await db.from("chat_keys").upsert(K(user_id: me, public_key: ChatCrypto.publicKeyBase64(),
+                                                kem_key: ChatCrypto.kemPublicKeyBase64(), updated_at: Date())).execute()
     }
 
     /// Members and their keys, then the last 100 messages wrapped for me.
@@ -241,14 +319,21 @@ final class BuildingChat {
             memberCount = members.count
             let ids = members.map(\.user_id)
             if !ids.isEmpty {
-                let rows: [KeyRow] = try await db.from("chat_keys").select("user_id,public_key").in("user_id", values: ids).execute().value
+                let rows: [KeyRow] = try await db.from("chat_keys").select("user_id,public_key,kem_key").in("user_id", values: ids).execute().value
                 var k = Dictionary(rows.compactMap { r in
                     Self.publicKey(r.public_key).map { (r.user_id.lowercased(), $0) }
                 }, uniquingKeysWith: { a, _ in a })
-                let devices: [DeviceRow] = (try? await db.from("chat_devices").select("user_id,device_id,public_key")
+                var kem: [String: Data] = [:]
+                for r in rows { if let raw = Self.kemKey(r.kem_key) { kem[r.user_id.lowercased()] = raw } }
+                let devices: [DeviceRow] = (try? await db.from("chat_devices").select("user_id,device_id,public_key,kem_key")
                     .in("user_id", values: ids).execute().value) ?? []
-                for d in devices { if let pub = Self.publicKey(d.public_key) { k["\(d.user_id.lowercased()):\(d.device_id)"] = pub } }
+                for d in devices {
+                    let id = "\(d.user_id.lowercased()):\(d.device_id)"
+                    if let pub = Self.publicKey(d.public_key) { k[id] = pub }
+                    if let raw = Self.kemKey(d.kem_key) { kem[id] = raw }
+                }
                 keys = k
+                kemKeys = kem
             }
             struct B: Codable { let blocked: String }
             let bl: [B] = (try? await db.from("chat_blocks").select("blocked").execute().value) ?? []
@@ -265,6 +350,11 @@ final class BuildingChat {
         Data(base64Encoded: b64).flatMap { try? Curve25519.KeyAgreement.PublicKey(rawRepresentation: $0) }
     }
 
+    /// A published ML-KEM public key, if it is one: 1184 bytes.
+    nonisolated static func kemKey(_ b64: String?) -> Data? {
+        b64.flatMap { Data(base64Encoded: $0) }.flatMap { $0.count == ChatCrypto.KEMSize.publicKey ? $0 : nil }
+    }
+
     /// The key that sealed a row: the sender's browser if it names one, else their phone.
     nonisolated static func senderKeyID(sender: String, device: String?) -> String {
         device.map { "\(sender.lowercased()):\($0)" } ?? sender.lowercased()
@@ -276,7 +366,7 @@ final class BuildingChat {
         var p: Payload?
         if let me, let pub = keys[Self.senderKeyID(sender: sender, device: r.sender_device)],
            let data = try? ChatCrypto.open(.init(salt: r.salt, ciphertext: r.ciphertext, keys: r.keys), bbl: bbl,
-                                           myID: me, mine: ChatCrypto.identity(), senderKey: pub) {
+                                           myID: me, mine: ChatCrypto.identity(), senderKey: pub, kemSeed: ChatCrypto.kemSeed()) {
             p = try? JSONDecoder().decode(Payload.self, from: data)
         }
         let name = p.map { $0.n.isEmpty ? String(localized: "Neighbor") : String($0.n.prefix(40)) } ?? String(localized: "Neighbor")
@@ -440,7 +530,7 @@ final class BuildingChat {
     private func seal(_ p: Payload) async throws {
         guard let db else { return }
         await refresh()   // every current member's key, so a newcomer can read it
-        let s = try ChatCrypto.seal(try JSONEncoder().encode(p), bbl: bbl, from: ChatCrypto.identity(), to: keys)
+        let s = try ChatCrypto.seal(try JSONEncoder().encode(p), bbl: bbl, from: ChatCrypto.identity(), to: keys, kem: kemKeys)
         try await db.from("chat_messages").insert(NewRow(bbl: bbl, salt: s.salt, ciphertext: s.ciphertext, keys: s.keys)).execute()
     }
 

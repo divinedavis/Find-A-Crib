@@ -132,6 +132,11 @@
           try { sb.realtime.setAuth(sess.access_token); } catch (e) {}
           return C.identity().then(function (id) {
             state.ident = id; state.myKey = state.me + ':' + id.deviceId;
+            /* This browser's ML-KEM seed, to open version 2 wraps (null on an identity without one). */
+            /* An older chat-crypto.js still in a browser's cache has no kemSeed. */
+            return C.kemSeed ? C.kemSeed(id) : null;
+          }).then(function (seed) {
+            state.kemSeed = seed;
             return sb.from('chat_members').select('user_id').eq('bbl', bbl).eq('user_id', state.me);
           }).then(function (r) {
             if (r.error) throw r.error;
@@ -183,8 +188,11 @@
     }
 
     function publishDevice() {
-      return sb.from('chat_devices').upsert({ user_id: state.me, device_id: state.ident.deviceId, public_key: state.ident.publicKey,
-                                              updated_at: new Date().toISOString() }, { onConflict: 'user_id,device_id' })
+      var row = { user_id: state.me, device_id: state.ident.deviceId, public_key: state.ident.publicKey,
+                  updated_at: new Date().toISOString() };
+      /* The ML-KEM key goes up with the X25519 key it belongs to (db/0087). */
+      if (state.ident.kemPublic && state.kemSeed) row.kem_key = state.ident.kemPublic;
+      return sb.from('chat_devices').upsert(row, { onConflict: 'user_id,device_id' })
         .then(function (r) { if (r.error) throw r.error; });
     }
 
@@ -196,14 +204,18 @@
         state.members = ids.length;
         if (!ids.length) return;
         return Promise.all([
-          sb.from('chat_keys').select('user_id,public_key').in('user_id', ids),
-          sb.from('chat_devices').select('user_id,device_id,public_key').in('user_id', ids),
+          sb.from('chat_keys').select('user_id,public_key,kem_key').in('user_id', ids),
+          sb.from('chat_devices').select('user_id,device_id,public_key,kem_key').in('user_id', ids),
           sb.from('chat_blocks').select('blocked')
         ]).then(function (rs) {
-          var k = {};
-          (rs[0].data || []).forEach(function (x) { k[x.user_id.toLowerCase()] = x.public_key; });
-          (rs[1].data || []).forEach(function (x) { k[x.user_id.toLowerCase() + ':' + x.device_id] = x.public_key; });
-          state.keys = k; state.blocked = {};
+          var k = {}, kem = {};
+          (rs[0].data || []).forEach(function (x) {
+            var id = x.user_id.toLowerCase(); k[id] = x.public_key; if (x.kem_key) kem[id] = x.kem_key;
+          });
+          (rs[1].data || []).forEach(function (x) {
+            var id = x.user_id.toLowerCase() + ':' + x.device_id; k[id] = x.public_key; if (x.kem_key) kem[id] = x.kem_key;
+          });
+          state.keys = k; state.kemKeys = kem; state.blocked = {};
           (rs[2].data || []).forEach(function (x) { state.blocked[x.blocked.toLowerCase()] = true; });
         });
       }).then(function () {
@@ -225,7 +237,7 @@
                 fromWeb: !!row.sender_device, reply: null, react: null };
       var pub = state.keys[senderKeyId(row)];
       if (!pub) return Promise.resolve(m);
-      return C.open({ salt: row.salt, ciphertext: row.ciphertext, keys: row.keys }, bbl, state.myKey, state.ident.privateKey, pub)
+      return C.open({ salt: row.salt, ciphertext: row.ciphertext, keys: row.keys }, bbl, state.myKey, state.ident.privateKey, pub, state.kemSeed)
         .then(function (bytes) {
           var p = JSON.parse(new TextDecoder().decode(bytes));
           if (typeof p.t === 'string') m.text = p.t;
@@ -554,7 +566,7 @@
     /* Seals a payload for every member right now and posts it. */
     function post(payload) {
       return refresh().then(function () {
-        return C.seal(new TextEncoder().encode(JSON.stringify(payload)), bbl, state.ident.privateKey, state.keys);
+        return C.seal(new TextEncoder().encode(JSON.stringify(payload)), bbl, state.ident.privateKey, state.keys, state.kemKeys);
       }).then(function (s) {
         return sb.from('chat_messages').insert({ bbl: bbl, salt: s.salt, ciphertext: s.ciphertext, keys: s.keys, sender_device: state.ident.deviceId });
       }).then(function (r) { if (r.error) throw r.error; });

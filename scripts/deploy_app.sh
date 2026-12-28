@@ -47,7 +47,7 @@ net_retry() {
     echo "== network drop, retrying ($((try + 1))/3): $*"; sleep 15
   done
 }
-SHIPPED=".well-known/apple-app-site-association index.html housing_law_firms.json casa/index.html la/index.html sf/index.html dc/index.html westchester/index.html static/supercluster/supercluster.min.js static/mapillary-preview.js static/apple-street-preview.js static/apple-street-frame.html static/chat/noble-chacha.js static/chat/chat-crypto.js static/chat/chat-ui.js static/chat/chat.css sw.js manifest.json icon-maskable-512.png static/platform/vitals.js static/platform/monitor.js privacy/index.html"
+SHIPPED=".well-known/apple-app-site-association index.html housing_law_firms.json casa/index.html la/index.html sf/index.html dc/index.html westchester/index.html static/supercluster/supercluster.min.js static/mapillary-preview.js static/apple-street-preview.js static/apple-street-frame.html static/chat/noble-chacha.js static/chat/noble-mlkem.js static/chat/chat-crypto.js static/chat/chat-ui.js static/chat/chat.css sw.js manifest.json icon-maskable-512.png static/platform/vitals.js static/platform/monitor.js privacy/index.html"
 
 if [ "$SKIP" != "--skip-tests" ]; then
   echo "== unit tests"
@@ -102,7 +102,7 @@ ssh "$HOST" "install -d -m 755 $DOC/casa"
 scp -q web/casa/index.html "$HOST:$DOC/casa/index.html"
 # Building chat on the web (2026-10-19): Your Crib's chat panel + its crypto.
 ssh "$HOST" "install -d -m 755 $DOC/static/chat"
-scp -q web/static/chat/noble-chacha.js web/static/chat/chat-crypto.js web/static/chat/chat-ui.js web/static/chat/chat.css "$HOST:$DOC/static/chat/"
+scp -q web/static/chat/noble-chacha.js web/static/chat/noble-mlkem.js web/static/chat/chat-crypto.js web/static/chat/chat-ui.js web/static/chat/chat.css "$HOST:$DOC/static/chat/"
 for c in la sf dc westchester; do scp -q "web/$c/index.html" "$HOST:$DOC/$c/index.html"; done
 # Installable and offline (2026-11-10): the service worker, the web manifest
 # and its maskable icon, and the real-visit speed reporter.

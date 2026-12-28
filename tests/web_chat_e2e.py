@@ -130,6 +130,15 @@ def main():
                 check(True, "A reads B's reply")
             except Exception:
                 check(False, "A reads B's reply")
+            # Quantum-safe wraps (2026-12-28, db/0087): both browsers published an
+            # ML-KEM key, so every wrap of both messages is version 2 ("2." + ML-KEM
+            # ciphertext + box). They were just read above, so version 2 opens too.
+            devs = http(f"{URL}/rest/v1/chat_devices?user_id=in.({ua},{ub})&select=kem_key", headers=admin)
+            check(len(devs) == 2 and all(d["kem_key"] and len(d["kem_key"]) == 1580 for d in devs), "both browsers published an ML-KEM key")
+            rows = http(f"{URL}/rest/v1/chat_messages?sender=in.({ua},{ub})&select=keys", headers=admin)
+            wraps = [v for r in rows for v in r["keys"].values()]
+            check(len(rows) >= 2 and wraps and all(v.startswith("2.") and len(v) > 1500 for v in wraps),
+                  f"every wrap is the quantum-safe kind ({len(wraps)} wraps in {len(rows)} messages)")
             # Instagram layout (2026-10-23): yours right, theirs left, no "You".
             mine = pa.locator("[data-testid=chat-message]", has_text="hey neighbor").bounding_box()
             theirs = pa.locator("[data-testid=chat-message]", has_text="hi Alex").bounding_box()

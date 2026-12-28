@@ -59,6 +59,19 @@ CASES = [
     ("read a message wrapped only for a browser", True, as_user(OWNER, JOIN,
         POST.replace(f'{{\"{OWNER}\"', f'{{\"{OWNER}:abcdef0123456789\"')
             .replace("(bbl, salt", "(sender_device, bbl, salt").replace(f"('{BBL}'", f"('abcdef0123456789', '{BBL}'"))),
+    # Quantum-safe wraps (db/0087): a browser publishes an ML-KEM key with its
+    # device key, and a key of the wrong size is refused by the column's check.
+    ("register a browser device with an ML-KEM key", True, as_user(OWNER,
+        f"insert into public.chat_devices(user_id, device_id, public_key, kem_key) values "
+        f"('{OWNER}', 'abcdef0123456789', 'QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUE=', repeat('A', 1580)) returning device_id;")),
+    ("an ML-KEM key of the wrong size", False, as_user(OWNER,
+        f"insert into public.chat_devices(user_id, device_id, public_key, kem_key) values "
+        f"('{OWNER}', 'abcdef0123456789', 'QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUE=', repeat('A', 100)) returning device_id;")),
+    # RLS hides other people's rows from an update instead of raising, so this
+    # counts the rows it changed: none.
+    ("can't put an ML-KEM key on someone else's phone key", True, as_user(OWNER,
+        "with changed as (update public.chat_keys set kem_key = repeat('A', 1580) where user_id <> auth.uid() returning 1) "
+        "select count(*) as n from changed;")),
     ("typing on your building's channel", True, as_user(OWNER, JOIN,
         f"select set_config('realtime.topic', 'chat-typing:{BBL}', true);",
         "insert into realtime.messages(topic, extension, event, payload, private) values "
@@ -80,7 +93,7 @@ def main():
     for name, want_ok, sql in CASES:
         ok, out = query(token, sql)
         good = ok == want_ok
-        if good and name.startswith("non-member"):
+        if good and " as n " in sql:          # a case that counts rows wants none
             good = out[-1].get("n") == 0
         failed += not good
         print(("PASS " if good else "FAIL ") + name + ("" if good else f": {str(out)[:200]}"))

@@ -55,9 +55,11 @@ private struct EdgeSwipeKeeper: UIViewControllerRepresentable {
             swipe.delegate = EdgeSwipeDelegate.shared
             swipe.isEnabled = true
             // iOS 26 has a second recognizer, for a swipe that starts in the
-            // content. On iPad it is the one that pops: the edge recognizer
-            // never asks to begin there (2026-11-21, iPad Pro 11, iOS 26.5),
-            // so without this the swipe stayed dead on iPad.
+            // content. On iPad it is the one that pops for all but a finger
+            // at the very edge: the edge recognizer asks to begin for a touch
+            // 3 pt in and not for one 8 pt in (2026-12-29; first seen
+            // 2026-11-21, iPad Pro 11, iOS 26.5), so without this the swipe
+            // stayed dead on iPad.
             if #available(iOS 26.0, *), let content = nav.interactiveContentPopGestureRecognizer {
                 if !(content.delegate is EdgeSwipeDelegate) { systemContentDelegate = content.delegate }
                 content.delegate = EdgeSwipeDelegate.shared
@@ -89,6 +91,18 @@ private final class EdgeSwipeDelegate: NSObject, UIGestureRecognizerDelegate {
     /// can both ask about one touch, and two pops at once hang the stack.
     private weak var granted: UIGestureRecognizer?
     private var grantedAt: TimeInterval = 0
+    /// Where the finger came down, in the recognizer's own view, for the
+    /// touch each recognizer is following. A recognizer reports its swipe
+    /// only after its run-up, about 30 pt further in; on iPad that lands on
+    /// a card's photos when the finger in fact came down in the bare margin
+    /// beside them, and the swipe back was refused as if it were a swipe on
+    /// the photos (2026-12-29).
+    private var cameDown: [ObjectIdentifier: CGPoint] = [:]
+
+    func gestureRecognizer(_ g: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        if let view = g.view { cameDown[ObjectIdentifier(g)] = touch.location(in: view) }
+        return true
+    }
 
     func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
         // Each tab has its own stack and its own recognizer; the stack is
@@ -110,8 +124,10 @@ private final class EdgeSwipeDelegate: NSObject, UIGestureRecognizerDelegate {
             let along = rtl ? -v.x : v.x
             guard fromEdge <= Self.strip, along > abs(v.y) else { return false }
             // A card's photos reach into the strip: a sideways scroller
-            // under the finger keeps the swipe.
-            var under: UIView? = view.hitTest(CGPoint(x: startX, y: pan.location(in: view).y), with: nil)
+            // under the finger keeps the swipe. Under the finger means where
+            // it came down, not where the swipe is first reported.
+            let down = cameDown[ObjectIdentifier(g)] ?? CGPoint(x: startX, y: pan.location(in: view).y)
+            var under: UIView? = view.hitTest(down, with: nil)
             while let u = under, u !== view {
                 if let scroller = u as? UIScrollView, scroller.isScrollEnabled, scroller.contentSize.width > scroller.bounds.width + 1 { return false }
                 under = u.superview

@@ -379,4 +379,44 @@ extension FindACribUITests {
         XCTAssertTrue(app.descendants(matching: .any)["rerental-photos"].firstMatch.exists, "the results list is gone")
         XCTAssertFalse(second.exists, "the swipe back did not show the first photo again")
     }
+
+    /// The other half of the rule above: a finger that comes down in the
+    /// bare margin beside a card's photos, not on them, is going back. The
+    /// swipe is judged by where the finger came down. It used to be judged
+    /// by where iOS first reports the swipe, about 30 pt further in, which
+    /// on iPad is on the photos: the swipe back was refused whenever a card
+    /// with several photos sat at that height, and testEdgeSwipePopsResults
+    /// failed whenever the day's feed put one there (2026-12-07, 2026-12-28).
+    func testEdgeSwipeBesideACardsPhotosStillGoesBack() throws {
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--route", "results", "--rerental-galleries"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["results-count"].waitForExistence(timeout: 60))
+        let several = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'rerental-photos' AND label BEGINSWITH 'Photo 1 of'"))
+        // The card in the leading column, whose photos start beside the edge.
+        func beside() -> XCUIElement? {
+            several.allElementsBoundByIndex.first { $0.isHittable && $0.frame.minX < 40 && $0.frame.minY > 150 && $0.frame.maxY < app.frame.height - 160 }
+        }
+        var photos = beside()
+        for _ in 0..<10 where photos == nil {
+            let mid = app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.7))
+            mid.press(forDuration: 0.05, thenDragTo: mid.withOffset(CGVector(dx: 0, dy: -300)), withVelocity: .slow, thenHoldForDuration: 0.3)
+            photos = beside()
+        }
+        let strip = try XCTUnwrap(photos, "no re-rental with several photos within the first screens of results")
+        XCTAssertGreaterThan(strip.frame.minX, 13, "the photos reach the edge: there is no margin to come down in")
+        Thread.sleep(forTimeInterval: 1.0)
+        // Down in the margin, level with the middle of the photos, then
+        // across them. 10 pt in, not at the very edge: within a few points
+        // of it iPadOS's edge swipe takes the finger and the photos are
+        // never asked (a swipe from 3 pt went back before this was fixed).
+        let y = strip.frame.midY
+        let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 10, dy: y))
+        let to = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: app.frame.width * 0.9, dy: y))
+        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .fast, thenHoldForDuration: 0.05)
+        if !app.buttons["search-button"].waitForExistence(timeout: 8) {
+            from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .fast, thenHoldForDuration: 0.05)
+        }
+        XCTAssertTrue(app.buttons["search-button"].waitForExistence(timeout: 8), "a swipe from the margin beside a card's photos did not go back")
+    }
 }

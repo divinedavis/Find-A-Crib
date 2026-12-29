@@ -21,6 +21,8 @@ struct ProfileView: View {
     @State private var turnOffFailed = false
     @State private var showPacket = false
     @State private var showLive = false
+    /// The referral preview's sheet (see ReferralPreview.swift).
+    @State private var showReferral = ReferralPreview.opensSheet
     @State private var showBrokerFee = false
     @State private var showLeaseReview = false
     @State private var homeTool: HomeTool?
@@ -49,6 +51,7 @@ struct ProfileView: View {
             VStack(alignment: .leading, spacing: 0) {
                 header.retapTopAnchor()
                 topCard.padding(.top, 14)
+                if ReferralPreview.on { referralButton.padding(.top, 12) }
                 if let e = auth.error, !auth.isSignedIn { Text(e).font(.se(14)).foregroundStyle(SE.badInk).padding(.horizontal, 20).padding(.top, 8) }
                 if kindFailed {
                     Text("Couldn't change your alerts just now. Try again in a minute.")
@@ -83,6 +86,7 @@ struct ProfileView: View {
         }
         .sheet(isPresented: $showPacket) { PacketView() }
         .sheet(isPresented: $showLive) { LiveSettingsView() }
+        .sheet(isPresented: $showReferral) { ReferralSheet() }
         .sheet(isPresented: $showBrokerFee) { BrokerFeeView() }
         .sheet(isPresented: $showLeaseReview) { LeaseReviewView() }
         .sheet(item: $homeTool) { t in
@@ -202,6 +206,50 @@ struct ProfileView: View {
         }
         .padding(.vertical, 6)
         .glassCard()
+        .padding(.horizontal, 14)
+    }
+
+    /// Preview only (`--referral-preview`, `--referral-preview-row`): the
+    /// invite button with the passes moving inside it.
+    private var referralButton: some View {
+        Button { showReferral = true } label: {
+            Group {
+                if ReferralPreview.row {
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(verbatim: "Invite a friend").font(.se(19, .bold)).foregroundStyle(SE.ink)
+                            Text(verbatim: "You each get \(ReferralPreview.months) months of Plus on us.")
+                                .font(.se(15)).foregroundStyle(SE.ink2).multilineTextAlignment(.leading)
+                        }
+                        Spacer(minLength: 0)
+                        ReferralAnimation(noteWidth: 84)
+                    }
+                    .padding(.leading, 18).padding(.trailing, 8).padding(.vertical, 8)
+                } else {
+                    VStack(spacing: 0) {
+                        ReferralAnimation(noteWidth: 164, caption: 22).padding(.top, 14)
+                        Text(verbatim: "You each get \(ReferralPreview.months) months of Plus on us.")
+                            .font(.se(15)).foregroundStyle(SE.ink2).multilineTextAlignment(.center)
+                            .padding(.horizontal, 24).padding(.top, 6)
+                        HStack(spacing: 8) {
+                            Image(systemName: "square.and.arrow.up").font(.system(size: 14, weight: .bold))
+                            Text(verbatim: "Invite a friend").font(.se(16, .bold))
+                        }
+                        .foregroundStyle(.white).padding(.horizontal, 20).frame(height: 42)
+                        .background(SE.royal, in: Capsule())
+                        .padding(.top, 14).padding(.bottom, 16)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .glassCard()
+            .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "Invite a friend. You each get \(ReferralPreview.months) months of Plus on us."))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("profile-referral")
         .padding(.horizontal, 14)
     }
 

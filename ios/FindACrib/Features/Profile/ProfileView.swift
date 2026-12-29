@@ -199,10 +199,33 @@ struct ProfileView: View {
                 } action: { emailSheet = .alerts }
                 .accessibilityIdentifier("profile-alerts-signin")
             }
+            cardDivider
+            rateRow
         }
         .padding(.vertical, 6)
         .glassCard()
         .padding(.horizontal, 14)
+    }
+
+    /// Rating, in the card at the top where people see it (owner,
+    /// 2026-12-29: "give them the ability to rate the app in the profile
+    /// section"). It used to be the first row under About, at the foot of
+    /// the page and behind a fold. Still a link to the App Store's own review
+    /// page: Apple's rule is that the rating SHEET may not hang off a button;
+    /// a store link is fine. Nothing is given for rating: Apple does not
+    /// allow "compensated or incentivized" ratings, and nothing tells an app
+    /// whether someone rated.
+    private var rateRow: some View {
+        // The trailing words are the row's neighbour's style ("Sign in to
+        // set up"), and they are needed: with five small stars there instead,
+        // the row was so nearly empty on iPad (692 pt wide) that the
+        // accessibility audit measured its background against itself and
+        // called it 1.2:1 (2026-12-29).
+        cardRow(icon: "star.fill", title: String(localized: "Rate Find A Crib"), bold: false) {
+            HStack(spacing: 4) { Text("On the App Store").font(.se(16, .semibold)); Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .bold)) }
+                .foregroundStyle(SE.royalInk)
+        } action: { ReviewPrompt.shared.openWriteReview() }
+        .accessibilityIdentifier("profile-rate")
     }
 
     /// Plus: an ON chip that manages the subscription, or the price, which
@@ -463,10 +486,6 @@ struct ProfileView: View {
 
     private var aboutSection: some View {
         fold("about", icon: "info", title: String(localized: "About"), value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) {
-            // A link to the App Store's own review page (Apple's rule: the
-            // rating SHEET may not hang off a button; a store link is fine).
-            item(symbol: "star", title: String(localized: "Rate Find A Crib"), sub: String(localized: "On the App Store"), link: true) { ReviewPrompt.shared.openWriteReview() }
-                .accessibilityIdentifier("profile-rate")
             linkRow("findacrib.com", "https://findacrib.com/")
             linkRow(String(localized: "What is rent stabilization?"), "https://findacrib.com/guide/what-is-rent-stabilization/")
             linkRow(String(localized: "Is my apartment rent stabilized?"), "https://findacrib.com/guide/is-my-apartment-rent-stabilized/")

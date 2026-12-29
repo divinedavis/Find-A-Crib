@@ -212,9 +212,11 @@ final class ReviewPromptUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--tab", "profile"]
         app.launch()
+        // In the card at the top, in view without opening a section or
+        // scrolling (owner, 2026-12-29). It was under About until then.
         let rate = app.descendants(matching: .any)["profile-rate"].firstMatch
-        app.openProfileSection("about", showing: rate)
-        for _ in 0..<6 where !rate.exists { app.swipeUp() }
         XCTAssertTrue(rate.waitForExistence(timeout: 10), "Profile has no Rate Find A Crib row")
+        XCTAssertTrue(rate.isHittable, "the Rate row is not on Profile's first screen")
+        XCTAssertLessThan(rate.frame.maxY, app.buttons["tab-Profile"].firstMatch.frame.minY, "the Rate row sits under the tab bar")
     }
 }

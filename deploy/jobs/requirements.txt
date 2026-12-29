@@ -7,8 +7,11 @@
 # a fresh venv needs to these same versions. Refresh after an upgrade:
 #   ssh root@<droplet> /opt/findacrib/venv/bin/python -m pip freeze
 # 2026-12-23: pypdf 6.21.4 -> 7.4.2 (crafted CMap entries could use excessive
-# memory; fixed in 7.2.0). The Pillow ImageMath alert of the same day has no
-# fixed release yet and nothing here calls ImageMath.
+# memory; fixed in 7.2.0). The Pillow ImageMath alert of the same day
+# (GHSA-rr9w-vmjp-9cg9, integer divide/modulo crash) has no fixed release yet.
+# Nothing here imports ImageMath and no other Pillow module does, so a decoded
+# photo cannot reach it; tests/test_dependency_guards.py keeps that true
+# (dismissed on GitHub as not used, 2026-12-29). Move the pin when a fix ships.
 annotated-types==0.8.0
 anthropic==1.11.0
 anyio==4.15.1

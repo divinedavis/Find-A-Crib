@@ -413,9 +413,15 @@ extension FindACribUITests {
         let y = strip.frame.midY
         let from = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 10, dy: y))
         let to = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: app.frame.width * 0.9, dy: y))
-        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .fast, thenHoldForDuration: 0.05)
+        // At the default speed, not .fast. From 10 pt in, iPhone hands the
+        // swipe to iOS 26's content swipe as well, and on the iPhone
+        // simulator that swipe snaps back when XCUITest drags .fast: 1 try
+        // in 12 went back here, and 1 in 6 on the building page, where the
+        // system's own delegate answers, so it is not this app's doing. At
+        // the default speed 6 in 6 went back (2026-12-29).
+        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .default, thenHoldForDuration: 0.05)
         if !app.buttons["search-button"].waitForExistence(timeout: 8) {
-            from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .fast, thenHoldForDuration: 0.05)
+            from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .default, thenHoldForDuration: 0.05)
         }
         XCTAssertTrue(app.buttons["search-button"].waitForExistence(timeout: 8), "a swipe from the margin beside a card's photos did not go back")
     }

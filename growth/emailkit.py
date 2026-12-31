@@ -1002,10 +1002,23 @@ def smtp_configured():
 _SUPPRESSED = {"at": 0.0, "set": frozenset()}
 
 
+def operator_addresses():
+    """Where this job sends its own reports and alarms (the owner). Never
+    suppressed: from 2026-12-20 to 12-31 the owner's address sat on the list
+    (three alert emails our provider's outbound filter refused were counted as
+    his bounces), so the outage email in error_report.py would have been
+    skipped in silence and seven subscription notices were. A list that exists
+    to stop mail to dead strangers must not be able to switch off the alarm."""
+    return frozenset(v.strip().lower() for v in (os.environ.get("ERROR_REPORT_EMAIL"), os.environ.get("GROWTH_REPORT_EMAIL")) if v and v.strip())
+
+
 def suppressed(addr):
     """True when `addr` is on the suppression list. Loaded once per 10 min per
-    process; with no Supabase env or no answer, nothing is suppressed."""
+    process; with no Supabase env or no answer, nothing is suppressed. The
+    job's own report address is never suppressed (operator_addresses)."""
     import json, time, urllib.request
+    if (addr or "").strip().lower() in operator_addresses():
+        return False
     now = time.time()
     if now - _SUPPRESSED["at"] > 600:
         url = os.environ.get("SUPABASE_URL")

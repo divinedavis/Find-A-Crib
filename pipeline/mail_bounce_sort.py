@@ -15,6 +15,11 @@ address and why go to email_suppressions (db/0068) via email_bounce_record;
 growth/emailkit.send() then skips suppressed addresses. A counted notice gets
 the IMAP keyword $FacCounted, so nothing is counted twice.
 
+Since 2026-12-31 a notice that left the INBOX before this ran (read on a phone
+and archived inside the ten minutes) is still counted, where it lies in
+"Archive"; and a refusal by OUR OWN mail provider's outbound spam filter is not
+held against the person it was addressed to (see OUTBOUND_FILTER).
+
   python3 pipeline/mail_bounce_sort.py            # count + move
   python3 pipeline/mail_bounce_sort.py --dry-run  # count only, write nothing
   python3 pipeline/mail_bounce_sort.py --backfill # also count what is already in Bounces
@@ -25,11 +30,24 @@ import imaplib
 import json
 import os
 import re
+import time
 import urllib.request
 
 FOLDER = "Bounces"
+# Counted where they lie, never moved: a notice here was filed by a person.
+ALSO_COUNT = ("Archive",)
+ALSO_COUNT_DAYS = 14
 # IMAP FROM matches the display name and the address, case-insensitively.
 SENDERS = ("Mail Delivery", "MAILER-DAEMON", "postmaster@")
+
+
+_MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+
+
+def imap_date(epoch):
+    """An IMAP SEARCH date ("07-Dec-2026"), English months whatever the locale."""
+    t = time.gmtime(epoch)
+    return "%02d-%s-%d" % (t.tm_mday, _MONTHS[t.tm_mon - 1], t.tm_year)
 
 
 def imap_host():
@@ -37,10 +55,12 @@ def imap_host():
     return re.sub(r"^smtp\.", "mail.", h)
 
 
-def bounce_uids(M):
+def bounce_uids(M, since=None):
+    """Bounce notices in the selected folder; only those from `since` on (an
+    IMAP date, "17-Dec-2026") when given."""
     uids = set()
     for s in SENDERS:
-        typ, d = M.uid("SEARCH", None, "FROM", '"%s"' % s)
+        typ, d = M.uid("SEARCH", None, *((("SINCE", since) if since else ()) + ("FROM", '"%s"' % s)))
         if typ == "OK" and d and d[0]:
             uids.update(d[0].split())
     return sorted(uids, key=int)
@@ -49,6 +69,15 @@ def bounce_uids(M):
 COUNTED = "$FacCounted"
 OURS = re.compile(r"@findacrib\.com$", re.I)
 # Gone for good: no such mailbox, no such domain, or full AND abandoned.
+# Our own provider's outbound filter refusing OUR message before it left
+# (Private Email's "Jellyfish": "550 Rejected due to high probability of spam.
+# Reason: JFE040000"). It says nothing about the person it was addressed to.
+# 2026-12-18 to 12-20 it refused pq-watch's daily alert to the owner three
+# days running; counted as three soft bounces, that put the owner's own
+# address on the list, and until 12-31 no job here could email him: seven
+# App Store subscription notices were skipped and an outage email would have
+# been too.
+OUTBOUND_FILTER = re.compile(r"\bJFE\d{3,}|jellyfish", re.I)
 HARD = re.compile(r"\b5\.1\.\d+|\b5\.4\.4\b|does not exist|no such user|user unknown|unknown user|"
                   r"recipient address rejected|address rejected|DNS error|domain not found|"
                   r"no mx|nxdomain|does not accept mail|null mx|out of storage space and inactive|account (?:is )?disabled", re.I)
@@ -60,6 +89,8 @@ def classify(subject, status, diag):
     # About US, not them: Apple's Hide My Email relay refused divine@findacrib
     # ("unauthorized sender", 9/10-10/3, fixed since). Those people are fine.
     if re.search(r"unauthori[sz]ed sender|sender (?:address )?(?:rejected|denied|not (?:allowed|authori[sz]ed))|SPF|DMARC|DKIM", text, re.I):
+        return None
+    if OUTBOUND_FILTER.search(text):
         return None
     if HARD.search(text):
         return "hard"
@@ -160,6 +191,10 @@ def main():
             raise SystemExit("MOVE failed: %r" % d)
     if uids:
         print("%s %d bounce notice(s) -> %s" % ("would move" if a.dry_run else "moved", len(uids), FOLDER))
+    for box in ALSO_COUNT:
+        if M.select(box, readonly=a.dry_run)[0] != "OK":
+            continue
+        count(M, bounce_uids(M, imap_date(time.time() - ALSO_COUNT_DAYS * 86400)), a.dry_run)
     M.logout()
 
 

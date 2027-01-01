@@ -17,6 +17,8 @@ IN_UNIT = [
     "premium amenities including in-unit laundry, a full-time doorman, fitness center",
     "W/D in every apartment",
     "washing machine and dryer in each home",
+    "Shared laundry room | Dishwasher in unit | Each unit boasts modern kitchens, dishwasher, washer/dryer, high ceilings and soundproof windows",
+    "All apartments come equipped with a washer and dryer.",
 ]
 BUILDING = [
     "Amenities: Parking Garage (subject to availability) and Laundry Facility.",
@@ -30,6 +32,9 @@ BUILDING = [
     "Amenities: Washer/Dryer, Dishwasher",                                           # not placed in the apartment
     "no in-unit washer and dryer, but a laundry room in the basement",
     "washer/dryer hookups in unit; laundry room on the first floor",
+    "Each unit has a dishwasher and access to a washer/dryer in the basement",
+    "Every apartment has a dishwasher. Washer/dryer on each floor.",
+    "Each unit features a dishwasher, and washers and dryers in the building's laundry room",
 ]
 UNKNOWN = [
     "",

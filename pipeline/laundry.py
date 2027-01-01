@@ -51,6 +51,15 @@ _BEFORE = re.compile(
 _TAIL = (r"\s+(?:(?:access|hook-?ups?|connections?|included|provided|available|is|are)\s+){0,2}"
          r"in[- ](?:(?:each|every|the|all|your|most|some|select|many)\s+){0,2}" + _HOME + r"\b")
 _AFTER = re.compile(r"(?:" + _WD + "|" + _WASHER + r")" + _TAIL + r"|(?<![a-z])laundry" + _TAIL + _NOT_NEXT, re.I)
+# "Each unit boasts modern kitchens, dishwasher, washer/dryer, high ceilings"
+# (299 East 161st Street, 2026-12-31: read as the building's shared room,
+# which the same page also lists). The washer must be in the same sentence
+# as "each unit has", and not placed somewhere else by the words after it.
+_EACH = re.compile(
+    r"\b(?:each|every|all)\s+(?:of\s+the\s+)?" + _HOME
+    + r"\s+(?:boasts?|features?|has|have|includes?|comes?\s+with|come\s+equipped\s+with|offers?|(?:is|are)\s+equipped\s+with)\b"
+    r"[^.;!?\n|]{0,140}?(?:" + _WD + "|" + _WASHER + r")", re.I)
+_ELSEWHERE = re.compile(r"[^.;!?\n|]{0,40}\b(?:basement|floor|lobby|building|shared|common|laundry\s+room|hook-?ups?|connections?)\b", re.I)
 _SOME = re.compile(r"\b(?:select|selected|some|most|majority|certain|many)\b", re.I)
 _HOOKUP = re.compile(r"hook-?ups?|connections?", re.I)
 # "in-unit washer/dryers in majority of family size units"
@@ -87,6 +96,9 @@ def classify(text):
             if _SOME.search(m.group(0)) or _SOME_NEXT.match(text, m.end()):
                 some = True
                 continue
+            return IN_UNIT
+    for m in _EACH.finditer(text):
+        if not _ELSEWHERE.match(text, m.end()) and not re.search(r"\baccess\s+to\b", m.group(0), re.I):
             return IN_UNIT
     if some:
         return SOME_UNITS

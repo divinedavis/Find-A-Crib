@@ -6619,8 +6619,16 @@ function favActive() {
   // answered with other buildings: no building has the typed number and the
   // list shows its neighbours on the street, or the typed text is a piece of
   // their addresses. The address typed is the one being asked about.
+  // Built, and switched off on the website. As it was going live on
+  // 2026-12-25 the owner said "I don't like it.", and on 2026-12-28 "remove
+  // address lookup from our task list"; he has not said what to change. It
+  // stayed on main undeployed, so the next deploy of anything else would
+  // have put it live (2026-12-31: the washer and dryer line nearly did).
+  // Off here until he says otherwise; the iPhone app has its own (build
+  // 193+). The journey turns it on for itself so the code stays tested.
+  const ADDRESS_LOOKUP = window.__facAddressLookup === true;
   function resolveTypedAddress(q) {
-    if (!IS_NYC || !addressish(q)) return;
+    if (!ADDRESS_LOOKUP || !IS_NYC || !addressish(q)) return;
     // A building on screen with exactly the typed address: the search worked.
     const cq = canonAddr(stripFiller(q).toUpperCase());
     if (cq && filtered.some(r => r.a && canonOf(r) === cq)) return;

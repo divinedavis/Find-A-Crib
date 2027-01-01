@@ -6213,10 +6213,22 @@ function favActive() {
   // then says whether it's in range. Re-rentals read the unit tables the
   // flyer reader pulls from each listing (featured_units.json); lotteries
   // carry their own income band and household sizes.
-  let QUAL = null, UNITS = {};
+  let QUAL = null, UNITS = {}, UNITS_READY = false;
+  // Washer and dryer, in the listing's own words or not at all (owner,
+  // 2026-12-31: "When found, we should put washer and dryer there or say
+  // unknown or no washer dryer"). pipeline/laundry.py reads each lottery's
+  // amenity list and each re-rental's page or flyer into one of four words;
+  // a listing that says nothing carries none and reads "unknown", never "no".
+  const LAUNDRY = { in_unit: 'Washer/dryer in unit', some_units: 'Washer/dryer in some units',
+                    building: 'Laundry in building', none: 'No washer/dryer' };
+  function laundryKey(v) { return Object.prototype.hasOwnProperty.call(LAUNDRY, v) ? v : 'unknown'; }
+  function laundryLine(v, cls) {
+    const k = laundryKey(v);
+    return `<div class="units-line laundry-line${cls || ''}" data-laundry="${k}">${k === 'unknown' ? 'Washer/dryer: unknown' : LAUNDRY[k]}</div>`;
+  }
   try { QUAL = JSON.parse(localStorage.getItem('fac.qualify') || 'null'); } catch (e) {}
   if (IS_NYC) fetch('/featured_units.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)
-    .then(d => { if (d && d.listings) { UNITS = d.listings; paintQualify(); } }).catch(() => {});
+    .then(d => { if (d && d.listings) { UNITS = d.listings; UNITS_READY = true; paintQualify(); } }).catch(() => {});
   // What the flyer reader found on each re-rental's own page: a deadline and
   // any scam-rule warning (2026-10-03). "First come, first served" left the
   // cards 2026-10-20 (owner).
@@ -6238,6 +6250,10 @@ function favActive() {
   function paintFlyerFacts() {
     document.querySelectorAll('.feat-card').forEach(card => {
       const t = UNITS[card.dataset.featHref];
+      // A card drawn before the unit tables arrived waits with an empty
+      // line, so it never says "unknown" and then changes its mind.
+      const wash = card.querySelector('.laundry-line[hidden]');
+      if (wash && UNITS_READY) wash.outerHTML = laundryLine(t && t.laundry);
       const slot = card.querySelector('.feat-income-slot');
       const range = unitsIncome(t);
       if (range && slot) slot.outerHTML = featIncomeHtml(range);
@@ -6603,8 +6619,16 @@ function favActive() {
   // answered with other buildings: no building has the typed number and the
   // list shows its neighbours on the street, or the typed text is a piece of
   // their addresses. The address typed is the one being asked about.
+  // Built, and switched off on the website. As it was going live on
+  // 2026-12-25 the owner said "I don't like it.", and on 2026-12-28 "remove
+  // address lookup from our task list"; he has not said what to change. It
+  // stayed on main undeployed, so the next deploy of anything else would
+  // have put it live (2026-12-31: the washer and dryer line nearly did).
+  // Off here until he says otherwise; the iPhone app has its own (build
+  // 193+). The journey turns it on for itself so the code stays tested.
+  const ADDRESS_LOOKUP = window.__facAddressLookup === true;
   function resolveTypedAddress(q) {
-    if (!IS_NYC || !addressish(q)) return;
+    if (!ADDRESS_LOOKUP || !IS_NYC || !addressish(q)) return;
     // A building on screen with exactly the typed address: the search worked.
     const cq = canonAddr(stripFiller(q).toUpperCase());
     if (cq && filtered.some(r => r.a && canonOf(r) === cq)) return;
@@ -7842,6 +7866,7 @@ function favActive() {
         ${featMoneyHtml(f)}
         ${dealHtml}
         ${bits.length ? `<div class="units-line">${bits.join(' · ')}</div>` : ''}
+        ${UNITS_READY ? laundryLine((UNITS[f.href] || {}).laundry) : '<div class="units-line laundry-line" hidden></div>'}
         ${dealHtml ? '' : `<div class="feat-agent">Listed by <b>${esc(f.agent)}</b></div>`}
         <div class="actions">
           <!-- A few agents (Clinton Management) publish a board with no page
@@ -8208,6 +8233,7 @@ function favActive() {
         ${where ? `<div class="nb">${esc(where)}</div>` : ''}
         <div class="price hc-line"${incomeFull ? ` title="${esc(incomeFull)}"` : ''}>${esc(rent)}${income ? `<span class="hc-income"> · ${esc(income)}</span>` : ''}</div>
         ${bits.length ? `<div class="units-line hc-line">${bits.map(b => b === left ? b : esc(b)).join(' · ')}</div>` : ''}
+        ${laundryLine(h.laundry, ' hc-line')}
         <div class="actions">
           <a class="btn-primary" data-action="hc" style="flex:1"
              target="_blank" rel="noopener nofollow"

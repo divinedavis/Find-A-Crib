@@ -928,16 +928,28 @@ class Runner:
         page.route(LIVE + '/api/records/' + off, lambda r: (ours.append(1), r.fulfill(status=200, content_type='application/json',
                    body=json.dumps({'bbl': off, 'records': {'pests': [], 'bedbugs': [], 'rodents': []}}))))
 
+        # The card is switched off on the website (web/index.html,
+        # ADDRESS_LOOKUP: the owner did not like it and has not said what to
+        # change). First, what people get today: the plain no-match card, no
+        # lookup, no records. Then the journey turns it on for itself.
+        self.boot(page)
+        geo['features'] = [{'properties': {'label': '1 ZZYZX AVENUE, Brooklyn, NY, USA', 'addendum': {'pad': {'bbl': off}}},
+                            'geometry': {'coordinates': [-73.97, 40.68]}}]
+        self.typeq(page, '1 Zzyzx Avenue')
+        time.sleep(2.5)
+        plain = page.evaluate("document.getElementById('search-helper').innerText")
+        self.ok('We couldn’t find' in plain and 'is not on the rent-stabilized list' not in plain and not ours,
+                f'switched off, a typed address gets the plain card and no lookup, got {plain[:140]!r}', j)
+        self.ok(not page.evaluate("!!document.querySelector('.sh-recs')"), 'switched off, no records chips', j)
+        geo['features'] = []
+        page.add_init_script("window.__facAddressLookup = true")
         self.boot(page)
         helper = "document.getElementById('search-helper').innerText"
         geo['features'] = [{'properties': {'label': '1 ZZYZX AVENUE, Brooklyn, NY, USA', 'addendum': {'pad': {'bbl': off}}},
                             'geometry': {'coordinates': [-73.97, 40.68]}}]
         self.typeq(page, '1 Zzyzx Avenue')
         # The lookup, then the counts: the card is painted twice.
-        try:
-            page.wait_for_function("(document.querySelector('.sh-recs') || {innerText: ''}).innerText.includes('open')", timeout=15000)
-        except Exception:
-            pass
+        self.wait_until(page, "(document.querySelector('.sh-recs') || {innerText: ''}).innerText.includes('open')", 15000)
         h = page.evaluate(helper)
         self.ok('1 Zzyzx Avenue, Brooklyn is not on the rent-stabilized list' in h, f'off-list address should say so, got {h[:140]!r}', j)
         self.ok('free' not in h.lower(), 'the card must not say "free"', j)
@@ -951,10 +963,7 @@ class Runner:
             time.sleep(0.6)
             self.ok(page.evaluate("document.body.classList.contains('list-open')"), 'tapping the note should open the list with the card', j)
         page.evaluate("document.querySelector('[data-sh=\"rec\"][data-kind=\"violations\"]').click()")
-        try:
-            page.wait_for_function("!document.getElementById('viol-sheet').innerText.includes('Loading')", timeout=15000)
-        except Exception:
-            pass
+        self.wait_until(page, "!document.getElementById('viol-sheet').innerText.includes('Loading')", 15000)
         time.sleep(1.5)
         sheet = page.evaluate("document.getElementById('viol-sheet').hidden ? '' : document.getElementById('viol-sheet').innerText")
         self.ok('3 open violations' in sheet and '9 on record' in sheet, f'violations sheet should open with the lot\'s counts, got {sheet[:120]!r}', j)
@@ -962,10 +971,7 @@ class Runner:
         self.ok('alert' not in sheet.lower(), 'a lot that is not on the map offers no building alert', j)
         page.evaluate("document.querySelector('[data-viol=\"close\"]').click()")
         page.evaluate("document.querySelector('[data-sh=\"rec\"][data-kind=\"pests\"]').click()")
-        try:
-            page.wait_for_function("!document.getElementById('viol-sheet').innerText.includes('Loading')", timeout=15000)
-        except Exception:
-            pass
+        self.wait_until(page, "!document.getElementById('viol-sheet').innerText.includes('Loading')", 15000)
         time.sleep(1.5)
         sheet = page.evaluate("document.getElementById('viol-sheet').hidden ? '' : document.getElementById('viol-sheet').innerText")
         self.ok('No pest violations on record' in sheet, f'pests sheet should open for the lot, got {sheet[:120]!r}', j)

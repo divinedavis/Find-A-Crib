@@ -39,4 +39,45 @@ enum Laundry: String, CaseIterable {
         let v = Laundry(raw)
         return CardStatus(icon: "washer", text: text(raw), tone: v == .inUnit || v == .someUnits ? .good : .plain)
     }
+
+    // MARK: - Filter (owner, 2027-01-01: "Allow users to filter on washer in
+    // unit, no washer, or in building")
+
+    /// The three choices in the Lotteries tab's Filter sheet.
+    enum Want: String, CaseIterable, Hashable {
+        case inUnit = "in_unit"
+        case building
+        case none
+
+        var label: String {
+            switch self {
+            case .inUnit: String(localized: "In unit")
+            case .building: String(localized: "In building")
+            case .none: String(localized: "No washer")
+            }
+        }
+
+        /// Does a listing whose feed value is `raw` belong under this choice?
+        /// "In unit" takes a washer in some of the apartments too. "No
+        /// washer" takes the listings that say nothing as well as the ones
+        /// that say no: on 2026-12-31 no listing said "no" outright, so a
+        /// strict reading would leave the choice empty for good, and the
+        /// card under it still reads "unknown", never "no".
+        func takes(_ raw: String?) -> Bool {
+            switch (self, Laundry(raw)) {
+            case (.inUnit, .inUnit?), (.inUnit, .someUnits?), (.building, .building?), (.none, Laundry.none?), (.none, nil): true
+            default: false
+            }
+        }
+    }
+
+    /// The saved choice: "in_unit,building". Empty = every listing.
+    static let wantKey = "lotteries.laundry"
+    static func wants(_ raw: String) -> Set<Want> { Set(raw.split(separator: ",").compactMap { Want(rawValue: String($0)) }) }
+    static func raw(_ wants: Set<Want>) -> String { Want.allCases.filter(wants.contains).map(\.rawValue).joined(separator: ",") }
+
+    /// True when nothing is picked, or the listing belongs under one of the picks.
+    static func matches(_ raw: String?, want: Set<Want>) -> Bool {
+        want.isEmpty || want.contains { $0.takes(raw) }
+    }
 }

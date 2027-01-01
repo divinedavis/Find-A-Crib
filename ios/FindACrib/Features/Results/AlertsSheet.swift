@@ -73,7 +73,7 @@ struct AlertsSheet: View {
                                 .font(.se(14)).foregroundStyle(SE.ink3).accessibilityIdentifier("alerts-editing-note")
                         }
 
-                        if showsBeds { LotteryBedsPicker() }
+                        if showsBeds { LotteryBedsPicker(); LotteryLaundryPicker() }
                         Text("Boroughs").font(.se(15, .bold)).foregroundStyle(SE.ink2).textCase(.uppercase)
                         VStack(spacing: 0) {
                             ForEach(Borough.all, id: \.code) { b in

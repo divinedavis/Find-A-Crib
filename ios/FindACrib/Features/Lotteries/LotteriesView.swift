@@ -45,6 +45,12 @@ struct LotteriesView: View {
     @AppStorage("lotteries.beds") private var bedsRaw = ""
     private var beds: Set<Int> { Set(bedsRaw.split(separator: ",").compactMap { Int($0) }) }
     private var bedLotteries: [LotteryFeed.Lottery] { feed.mine.filter { LotteryFeed.bedsMatch($0.beds, want: beds) } }
+    /// Washer and dryer wanted (owner, 2027-01-01), kept across launches like
+    /// Beds. It narrows the lottery and re-rental lists only: voucher listings
+    /// carry no laundry answer, and alerts are not filtered by it.
+    @AppStorage(Laundry.wantKey) private var laundryRaw = ""
+    private var laundryWant: Set<Laundry.Want> { Laundry.wants(laundryRaw) }
+    private var laundryLotteries: [LotteryFeed.Lottery] { bedLotteries.filter { Laundry.matches($0.laundry, want: laundryWant) } }
     private func lotteryOut(_ l: LotteryFeed.Lottery) -> Bool {
         guard let v = Qualify.shared.verdict(incomeMin: l.income_min, incomeMax: l.income_max,
                                              householdMin: l.household_min, householdMax: l.household_max) else { return false }
@@ -52,7 +58,7 @@ struct LotteriesView: View {
     }
     /// Outside the income range on file: left out, with no "show them" row
     /// since 2026-10-17 (owner); the count line still says "5 of 8 open".
-    private var lotteries: [LotteryFeed.Lottery] { bedLotteries.filter { !lotteryOut($0) } }
+    private var lotteries: [LotteryFeed.Lottery] { laundryLotteries.filter { !lotteryOut($0) } }
     private var feed: LotteryFeed { LotteryFeed.shared }
 
     var body: some View {
@@ -87,7 +93,7 @@ struct LotteriesView: View {
         }) { which in
             switch which {
             case .alerts: AlertsSheet(showsBeds: true).onAppear { lastSheet = .alerts }
-            case .beds: LotteryBedsSheet().presentationDetents([.height(470)]).onAppear { lastSheet = .beds }
+            case .beds: LotteryBedsSheet().presentationDetents([.height(610)]).onAppear { lastSheet = .beds }
             // Apple and Google first, no keyboard until they pick email (owner, 2026-09-19).
             case .signIn: EmailSignInView(offersSocialSignIn: true, forAlerts: true).onAppear { lastSheet = .signIn }
             }
@@ -166,8 +172,8 @@ struct LotteriesView: View {
     /// renamed): a subscriber gets the alerts sheet with Beds on top, everyone
     /// else just Beds, no sign-in needed to narrow the list.
     private var filterButton: some View {
-        // Counts what is set: bed sizes, and boroughs picked here by someone without alerts.
-        let set = beds.count + (feed.subscribed ? 0 : feed.pickedBoroughs.count)
+        // Counts what is set: bed sizes, washer/dryer choices, and boroughs picked here by someone without alerts.
+        let set = beds.count + laundryWant.count + (feed.subscribed ? 0 : feed.pickedBoroughs.count)
         return Button(set == 0 ? String(localized: "Filter") : String(localized: "Filter (\(set))")) {
             Analytics.shared.track("lotteries_filter", ["subscribed": feed.subscribed])
             sheet = feed.subscribed ? .alerts : .beds
@@ -295,10 +301,12 @@ struct LotteriesView: View {
         } else if feed.mine.isEmpty && !feed.loading {
             message(String(localized: "Nothing open right now"),
                     String(localized: "No Housing Connect lotteries are open in \(boroughNames) right now.") + (feed.subscribed ? String(localized: " We'll alert you when one opens.") : ""))
-        } else if lotteries.isEmpty && !bedLotteries.isEmpty && !feed.loading {
+        } else if laundryLotteries.isEmpty && !bedLotteries.isEmpty && !feed.loading {
+            laundryEmpty(bedLotteries.count)
+        } else if lotteries.isEmpty && !laundryLotteries.isEmpty && !feed.loading {
             message(String(localized: "None in your income range"),
-                    (beds.isEmpty ? String(localized: "\(bedLotteries.count) open, all outside the income range you entered. Change it under Filter.")
-                                  : String(localized: "\(bedLotteries.count) open with \(bedsWords), all outside the income range you entered. Change it under Filter.")))
+                    (beds.isEmpty ? String(localized: "\(laundryLotteries.count) open, all outside the income range you entered. Change it under Filter.")
+                                  : String(localized: "\(laundryLotteries.count) open with \(bedsWords), all outside the income range you entered. Change it under Filter.")))
         } else if lotteries.isEmpty && !feed.loading {
             message(String(localized: "None with \(bedsWords)"),
                     String(localized: "\(feed.mine.count) open in \(boroughNames), none with \(bedsWords). Change Beds above to see them."))
@@ -383,8 +391,20 @@ struct LotteriesView: View {
             return !have.isEmpty && !have.isDisjoint(with: beds)
         }
     }
+    /// The washer and dryer answer is on each listing's own unit table.
+    private var laundryRerentals: [FeaturedListing] {
+        guard !laundryWant.isEmpty else { return bedRerentals }
+        return bedRerentals.filter { Laundry.matches(Qualify.shared.units[$0.href]?.laundry, want: laundryWant) }
+    }
     private var rerentals: [FeaturedListing] {
-        bedRerentals.filter { !Qualify.shared.outOfRange($0) }
+        laundryRerentals.filter { !Qualify.shared.outOfRange($0) }
+    }
+
+    /// The Washer/dryer filter left nothing: say how many it hid and where to change it.
+    private func laundryEmpty(_ hidden: Int) -> some View {
+        message(String(localized: "None match Washer/dryer"),
+                String(localized: "\(hidden) here, none with the washer/dryer you picked. Change Washer/dryer under Filter."),
+                id: "laundry-filter-empty")
     }
 
     /// "a 1-bed", "a studio or 1-bed", "3+ beds" — for the empty message.
@@ -400,8 +420,10 @@ struct LotteriesView: View {
             filterButton.accessibilityIdentifier("rerentals-filter")
         }
         .padding(.horizontal, 16)
-        if rerentals.isEmpty && !bedRerentals.isEmpty {
-            message(String(localized: "None in your income range"), String(localized: "\(bedRerentals.count) re-rentals here, all outside the income range you entered. Change it under Filter."))
+        if laundryRerentals.isEmpty && !bedRerentals.isEmpty {
+            laundryEmpty(bedRerentals.count)
+        } else if rerentals.isEmpty && !laundryRerentals.isEmpty {
+            message(String(localized: "None in your income range"), String(localized: "\(laundryRerentals.count) re-rentals here, all outside the income range you entered. Change it under Filter."))
         } else if rerentals.isEmpty && !beds.isEmpty {
             message(String(localized: "None with \(bedsWords)"), String(localized: "No re-rental in \(boroughNames) lists \(bedsWords) today. Change Beds above to see them."))
         } else if rerentals.isEmpty {
@@ -581,13 +603,13 @@ struct LotteriesView: View {
                           tone: urgent(l) ? .warn : .plain)
     }
 
-    private func message(_ title: String, _ body: String) -> some View {
+    private func message(_ title: String, _ body: String, id: String = "lotteries-empty") -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title).font(.se(19, .bold)).foregroundStyle(SE.ink)
             Text(body).font(.se(16)).foregroundStyle(SE.ink2)
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading).background(SE.surface)
-        .accessibilityIdentifier("lotteries-empty")
+        .accessibilityIdentifier(id)
     }
 
     private func urgent(_ l: LotteryFeed.Lottery) -> Bool { (LotteryFeed.daysLeft(l.closes) ?? 99) <= 3 }
@@ -618,6 +640,26 @@ struct LotteryBedsPicker: View {
                 .fixedSize(horizontal: false, vertical: true)
             Text("Lotteries and re-rentals with any of these sizes, in the list and in your alerts. Leave all off for every size.")
                 .font(.se(14)).foregroundStyle(SE.ink3)
+        }
+    }
+}
+
+/// Washer and dryer wanted in the Lotteries tab (owner, 2027-01-01: "Allow
+/// users to filter on washer in unit, no washer, or in building"). Sits under
+/// Beds in both Filter sheets and is kept across launches.
+struct LotteryLaundryPicker: View {
+    @AppStorage(Laundry.wantKey) private var raw = ""
+    private var binding: Binding<Set<Laundry.Want>> {
+        Binding(get: { Laundry.wants(raw) }, set: { raw = Laundry.raw($0) })
+    }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Washer/dryer").font(.se(15, .bold)).foregroundStyle(SE.ink2).textCase(.uppercase)
+            SESegmentRow(options: Laundry.Want.allCases.map { ($0, $0.label) }, selection: binding)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("Narrows the lotteries and re-rentals lists. No washer includes listings that do not say. Leave all off for every listing.")
+                .font(.se(14)).foregroundStyle(SE.ink3)
+                .accessibilityIdentifier("laundry-filter-note")
         }
     }
 }
@@ -662,7 +704,7 @@ struct LotteryBedsSheet: View {
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: 22) { LotteryBedsPicker(); LotteryBoroughPicker() }
+            VStack(alignment: .leading, spacing: 22) { LotteryBedsPicker(); LotteryLaundryPicker(); LotteryBoroughPicker() }
                 .padding(16).frame(maxHeight: .infinity, alignment: .top)
                 .navigationTitle("Filter").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }

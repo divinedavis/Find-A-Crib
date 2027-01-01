@@ -588,6 +588,82 @@ extension FindACribUITests {
         XCTAssertTrue(panes.waitForExistence(timeout: 5), "scrolling up brings the pane tabs back")
     }
 
+    /// Washer/dryer in the Filter sheet (owner, 2027-01-01: "Allow users to
+    /// filter on washer in unit, no washer, or in building"): three choices
+    /// under Beds, the button counts them, and every card left on the list
+    /// carries a line that belongs under the choice. Listings are live, so a
+    /// choice with nothing under it must say so instead.
+    func testLotteriesFilterHoldsWasherDryer() throws {
+        let choices = ["In unit", "In building", "No washer"]
+        func closeSheet() {
+            for name in ["Done", "Close"] where app.buttons[name].exists { app.buttons[name].tap(); return }
+            XCTFail("the Filter sheet has a way out")
+        }
+        /// Opens Filter from the pane on screen, clears Beds and Washer/dryer, picks one or none.
+        func set(_ pick: String?, button: String) {
+            let open = app.buttons[button]
+            for _ in 0..<4 where !(open.exists && open.isHittable) { app.swipeDown() }
+            XCTAssertTrue(open.waitForExistence(timeout: 10)); open.tap()
+            XCTAssertTrue(app.buttons["segment-In unit"].waitForExistence(timeout: 5), "Washer/dryer sits in the Filter sheet")
+            for label in ["Studio", "1", "2", "3", "4+"] + choices {
+                let seg = app.buttons["segment-\(label)"]
+                XCTAssertTrue(seg.exists, "\(label) is in the sheet")
+                if seg.isSelected { seg.tap() }
+            }
+            if let pick {
+                app.buttons["segment-\(pick)"].tap()
+                XCTAssertTrue(app.buttons["segment-\(pick)"].isSelected, "\(pick) holds")
+            }
+            XCTAssertTrue(app.staticTexts["laundry-filter-note"].exists, "the sheet says what No washer covers")
+            let sheet = XCTAttachment(screenshot: app.screenshot()); sheet.name = "washer-sheet-\(pick ?? "none")"; sheet.lifetime = .keepAlways; add(sheet)
+            closeSheet()
+        }
+        /// Every card on screen belongs under the choice, or the pane says nothing does.
+        func check(_ allowed: Set<String>, _ pick: String, _ pane: String) {
+            let lines = app.staticTexts.matching(identifier: "card-laundry")
+            let empty = app.staticTexts.matching(identifier: "laundry-filter-empty").firstMatch
+            let first = lines.firstMatch
+            XCTAssertTrue(first.waitForExistence(timeout: 8) || empty.exists, "\(pane), \(pick): cards, or a line saying none match")
+            for i in 0..<lines.count {
+                let label = lines.element(boundBy: i).label
+                XCTAssertTrue(allowed.contains(label), "\(pane), \(pick): got a card reading \(label)")
+            }
+            let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "washer-\(pane)-\(pick)"; shot.lifetime = .keepAlways; add(shot)
+        }
+        let under: [String: Set<String>] = ["In unit": ["Washer/dryer in unit", "Washer/dryer in some units"],
+                                            "In building": ["Laundry in building"],
+                                            "No washer": ["No washer/dryer", "Washer/dryer unknown"]]
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--tab", "lotteries"]
+        app.launch()
+        XCTAssertTrue(app.buttons["lotteries-edit"].waitForExistence(timeout: 30), "the HC pane has Filter")
+        XCTAssertTrue(app.staticTexts.matching(identifier: "card-laundry").firstMatch.waitForExistence(timeout: 20), "lotteries loaded")
+        for pick in choices {
+            set(pick, button: "lotteries-edit")
+            XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Filter ('")).firstMatch.waitForExistence(timeout: 5),
+                          "the button counts the choice")
+            check(under[pick]!, pick, "HC")
+        }
+        // The same choice narrows Re-rentals.
+        let pane = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Re-rentals'")).firstMatch
+        for _ in 0..<4 where !(pane.exists && pane.isHittable) { app.swipeDown() }
+        XCTAssertTrue(pane.waitForExistence(timeout: 10)); pane.tap()
+        XCTAssertTrue(app.buttons["rerentals-filter"].waitForExistence(timeout: 10))
+        check(under["No washer"]!, "No washer", "Re-rentals")
+        set("In unit", button: "rerentals-filter")
+        check(under["In unit"]!, "In unit", "Re-rentals")
+        set(nil, button: "rerentals-filter")   // leave nothing picked for the next test
+        XCTAssertFalse(app.staticTexts.matching(identifier: "laundry-filter-empty").firstMatch.exists, "cleared: nothing is hidden by it")
+        // A subscriber's Filter is the alerts sheet: the choices are there too.
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--tab", "lotteries", "--lotteries-demo", "--plus-demo"]
+        app.launch()
+        XCTAssertTrue(app.buttons["lotteries-edit"].waitForExistence(timeout: 30))
+        app.buttons["lotteries-edit"].tap()
+        for label in choices { XCTAssertTrue(app.buttons["segment-\(label)"].waitForExistence(timeout: 5), "a subscriber's Filter has \(label)") }
+        closeSheet()
+    }
+
     func testLotteriesFilterHoldsBeds() throws {
         app.terminate()
         app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--tab", "lotteries", "--lotteries-demo", "--plus-demo"]

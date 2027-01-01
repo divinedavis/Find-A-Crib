@@ -43,4 +43,47 @@ final class LaundryTests: XCTestCase {
         XCTAssertEqual(Laundry.text(with.laundry), "Laundry in building")
         XCTAssertEqual(Laundry.text(without.laundry), "Washer/dryer unknown")
     }
+
+    // MARK: - Filter (owner, 2027-01-01)
+
+    func testEachFilterChoiceTakesItsOwnListings() {
+        typealias W = Laundry.Want
+        XCTAssertTrue(W.inUnit.takes("in_unit"))
+        XCTAssertTrue(W.inUnit.takes("some_units"), "a washer in some apartments sits under In unit")
+        for raw in ["building", "none", nil, "garbage"] as [String?] { XCTAssertFalse(W.inUnit.takes(raw), "\(raw ?? "nil")") }
+        XCTAssertTrue(W.building.takes("building"))
+        for raw in ["in_unit", "some_units", "none", nil] as [String?] { XCTAssertFalse(W.building.takes(raw), "\(raw ?? "nil")") }
+        XCTAssertTrue(W.none.takes("none"))
+        XCTAssertTrue(W.none.takes(nil), "a listing that says nothing sits under No washer")
+        XCTAssertTrue(W.none.takes("<b>x</b>"), "anything unreadable is unknown too")
+        for raw in ["in_unit", "some_units", "building"] { XCTAssertFalse(W.none.takes(raw), raw) }
+    }
+
+    func testEveryListingFallsUnderExactlyOneChoice() {
+        for raw in ["in_unit", "some_units", "building", "none", nil, ""] as [String?] {
+            XCTAssertEqual(Laundry.Want.allCases.filter { $0.takes(raw) }.count, 1, "\(raw ?? "nil")")
+        }
+    }
+
+    func testNothingPickedShowsEverythingAndPicksAdd() {
+        XCTAssertTrue(Laundry.matches(nil, want: []))
+        XCTAssertTrue(Laundry.matches("building", want: []))
+        XCTAssertTrue(Laundry.matches("building", want: [.inUnit, .building]))
+        XCTAssertTrue(Laundry.matches("some_units", want: [.inUnit, .building]))
+        XCTAssertFalse(Laundry.matches(nil, want: [.inUnit, .building]))
+        XCTAssertFalse(Laundry.matches("in_unit", want: [.none]))
+    }
+
+    func testTheSavedChoiceRoundTripsAndDropsWhatItDoesNotKnow() {
+        XCTAssertEqual(Laundry.wants(""), [])
+        XCTAssertEqual(Laundry.wants("in_unit,none"), [.inUnit, .none])
+        XCTAssertEqual(Laundry.wants("in_unit,,bogus, building"), [.inUnit], "unknown words and stray spaces are dropped")
+        XCTAssertEqual(Laundry.raw([.none, .inUnit]), "in_unit,none", "always in the sheet's order")
+        XCTAssertEqual(Laundry.raw([]), "")
+        XCTAssertEqual(Laundry.wants(Laundry.raw(Set(Laundry.Want.allCases))), Set(Laundry.Want.allCases))
+    }
+
+    func testTheChoicesReadAsTheOwnerNamedThem() {
+        XCTAssertEqual(Laundry.Want.allCases.map(\.label), ["In unit", "In building", "No washer"])
+    }
 }

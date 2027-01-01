@@ -2548,6 +2548,34 @@
         }
       }
     },
+    "%lld here, none with the washer/dryer you picked. Change Washer/dryer under Filter." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld aquí, ninguno con la lavadora y secadora que elegiste. Cambia Lavadora y secadora en Filtrar."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여기 %lld건, 선택한 세탁기·건조기 조건에 맞는 매물이 없습니다. 필터에서 세탁기·건조기를 바꾸세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这里有 %lld 个，均不符合你选择的洗衣机/烘干机条件。可在“筛选”中修改洗衣机/烘干机。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這裡有 %lld 個，均不符合你選擇的洗衣機/烘乾機條件。可在「篩選」中修改洗衣機/烘乾機。"
+          }
+        }
+      }
+    },
     "%lld income-restricted units" : {
       "localizations" : {
         "en" : {
@@ -18215,6 +18243,62 @@
         }
       }
     },
+    "In building" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el edificio"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "건물 내"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "楼内"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大樓內"
+          }
+        }
+      }
+    },
+    "In unit" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En la unidad"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "세대 내"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "室内"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "室內"
+          }
+        }
+      }
+    },
     "In-app notifications and emails at 8 AM daily" : {
       "localizations" : {
         "es" : {
@@ -22464,6 +22548,34 @@
         }
       }
     },
+    "Narrows the lotteries and re-rentals lists. No washer includes listings that do not say. Leave all off for every listing." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtra las listas de loterías y re-alquileres. «Sin lavadora» incluye los anuncios que no lo indican. Déjalos todos sin marcar para ver todos."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추첨과 재임대 목록에 적용됩니다. ‘세탁기 없음’에는 정보가 없는 매물도 포함됩니다. 모두 꺼 두면 전체가 표시됩니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用于筛选住房抽签和再出租房源列表。“无洗衣机”包含未说明的房源。全部不选则显示所有房源。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用於篩選住房抽籤和再出租房源列表。「無洗衣機」包含未說明的房源。全部不選則顯示所有房源。"
+          }
+        }
+      }
+    },
     "Nearby in %@" : {
       "localizations" : {
         "es" : {
@@ -24374,6 +24486,34 @@
         }
       }
     },
+    "No washer" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin lavadora"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "세탁기 없음"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无洗衣机"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無洗衣機"
+          }
+        }
+      }
+    },
     "No washer/dryer" : {
       "localizations" : {
         "es" : {
@@ -24538,6 +24678,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "不在你的收入範圍內"
+          }
+        }
+      }
+    },
+    "None match Washer/dryer" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguno coincide con Lavadora y secadora"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "세탁기·건조기 조건에 맞는 매물 없음"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有符合洗衣机/烘干机条件的房源"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有符合洗衣機/烘乾機條件的房源"
           }
         }
       }
@@ -37882,6 +38050,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "候選名單"
+          }
+        }
+      }
+    },
+    "Washer/dryer" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lavadora y secadora"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "세탁기·건조기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "洗衣机/烘干机"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "洗衣機/烘乾機"
           }
         }
       }

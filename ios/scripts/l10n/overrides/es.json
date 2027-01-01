@@ -830,5 +830,12 @@
  "Laundry in building": "Lavandería en el edificio",
  "No washer/dryer": "Sin lavadora ni secadora",
  "Washer/dryer unknown": "Lavadora y secadora: sin datos",
- "The examples use a made-up address. A card stays up to eight hours. Close any card with its ✕, or swipe it away.": "Los ejemplos usan una dirección inventada. Una tarjeta dura hasta ocho horas. Cierra cualquier tarjeta con su ✕ o deslízala para quitarla."
+ "The examples use a made-up address. A card stays up to eight hours. Close any card with its ✕, or swipe it away.": "Los ejemplos usan una dirección inventada. Una tarjeta dura hasta ocho horas. Cierra cualquier tarjeta con su ✕ o deslízala para quitarla.",
+ "In unit": "En la unidad",
+ "In building": "En el edificio",
+ "No washer": "Sin lavadora",
+ "Washer/dryer": "Lavadora y secadora",
+ "Narrows the lotteries and re-rentals lists. No washer includes listings that do not say. Leave all off for every listing.": "Filtra las listas de loterías y re-alquileres. «Sin lavadora» incluye los anuncios que no lo indican. Déjalos todos sin marcar para ver todos.",
+ "None match Washer/dryer": "Ninguno coincide con Lavadora y secadora",
+ "%lld here, none with the washer/dryer you picked. Change Washer/dryer under Filter.": "%lld aquí, ninguno con la lavadora y secadora que elegiste. Cambia Lavadora y secadora en Filtrar."
 }

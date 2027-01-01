@@ -31,6 +31,9 @@ struct ListingCard<Photo: View, Trailing: View>: View {
     let onOpen: () -> Void
     let tiles: [CardTile]
     var status: CardStatus? = nil
+    /// A second line of its own, under the boxes: the washer and dryer
+    /// (owner, 2026-12-31). Always one line, so cards in a row stay level.
+    var note: CardStatus? = nil
     let primaryTitle: String?
     var primaryID: String = ""
     /// nil when the title carries its own arrow ("StreetEasy ↗").
@@ -69,6 +72,18 @@ struct ListingCard<Photo: View, Trailing: View>: View {
                 .accessibilityHint(Text("Opens the details"))
                 HStack(spacing: 8) { ForEach(tiles) { tileView($0) } }
                     .padding(.top, 10)
+                if let note {
+                    // The picture is decoration: the words are the element,
+                    // as plain text (one merged element read as a control
+                    // to the audit, with a hit area too small to be one).
+                    HStack(spacing: 7) {
+                        Image(systemName: note.icon).accessibilityHidden(true)
+                        Text(note.text).lineLimit(1).minimumScaleFactor(0.8)
+                            .accessibilityIdentifier("card-laundry")
+                    }
+                    .font(.se(14, .semibold)).foregroundStyle(Self.ink(note.tone))
+                    .padding(.top, 10)
+                }
                 if let status {
                     Label(status.text, systemImage: status.icon)
                         .font(.se(14, .semibold)).foregroundStyle(Self.ink(status.tone))

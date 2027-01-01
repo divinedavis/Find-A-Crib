@@ -102,3 +102,48 @@ struct NextApplyStepIntent: LiveActivityIntent {
         return .result()
     }
 }
+
+/// The ✕ on every card and "Dismiss" in the open island (owner, 2026-12-31,
+/// of the heat card open in the island: "Give ability to dismiss these
+/// notifications"). iOS already lets a card be swiped off the Lock Screen;
+/// the island has no such gesture, only hiding, so the way out is on the
+/// card itself. It runs in the app's process, like the Next step button.
+struct DismissLiveIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Dismiss"
+    static let isDiscoverable = false
+
+    @Parameter(title: "Kind") var kind: String
+    @Parameter(title: "Card") var key: String
+
+    init() {}
+    init(kind: CribActivityAttributes.Kind, key: String) {
+        self.kind = kind.rawValue
+        self.key = key
+    }
+
+    func perform() async throws -> some IntentResult {
+        CribLiveDismissals.note(kind: kind, key: key)
+        for a in ActivityKit.Activity<CribActivityAttributes>.activities
+        where a.attributes.kind.rawValue == kind && a.attributes.key == key {
+            await a.end(nil, dismissalPolicy: .immediate)
+        }
+        return .result()
+    }
+}
+
+/// What a dismissed card leaves behind, in the app's own settings: the card
+/// counts as shown, so the next time the app opens it does not put the same
+/// one back (a card our server started was never marked by the app). Only
+/// the key the app already stores for every card it starts; nothing is
+/// counted or sent anywhere (the owner said no to button-tap tracking,
+/// 2026-12-08).
+enum CribLiveDismissals {
+    static let shownKey = "live.shown.v1"
+
+    static func note(kind: String, key: String, defaults: UserDefaults = .standard, now: Date = Date()) {
+        guard CribActivityAttributes.Kind(rawValue: kind) != nil, !key.isEmpty, key.count <= 200 else { return }
+        var shown = defaults.dictionary(forKey: shownKey) as? [String: Double] ?? [:]
+        shown[kind + "|" + key] = now.timeIntervalSince1970
+        defaults.set(shown, forKey: shownKey)
+    }
+}

@@ -37,6 +37,9 @@ final class Qualify {
         /// The agent's application form / checklist links (apply_links.py,
         /// 2026-12-01: "Download application doesn't work").
         var links: [Link]? = nil
+        /// What the listing's own page says about a washer and dryer
+        /// (Laundry; pipeline/laundry.py, 2026-12-31). nil: it says nothing.
+        var laundry: String? = nil
     }
     struct Link: Decodable, Hashable { let label: String; let url: String }
 

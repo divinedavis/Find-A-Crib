@@ -65,8 +65,16 @@ struct LiveSettingsView: View {
                         .padding(.top, 14)
                         .overlay(alignment: .top) { Rectangle().fill(SE.lineSoft).frame(height: 1) }
                     }
-                    Text("The examples use a made-up address. A card stays up to eight hours, and you can swipe any card away.")
+                    Text("The examples use a made-up address. A card stays up to eight hours. Close any card with its ✕, or swipe it away.")
                         .font(.se(13)).foregroundStyle(SE.ink3).fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("live-close-note")
+                    if CommandLine.arguments.contains("--live-status") {
+                        // UI tests only (LiveCardCapture): how many cards are up, and
+                        // whether the example heat card was closed with its own button.
+                        Text(verbatim: "running \(live.runningCount) heat-closed \(live.remembers(.heat, "example") ? "yes" : "no")")
+                            .font(.se(12)).foregroundStyle(SE.ink3)
+                            .accessibilityIdentifier("live-status")
+                    }
                 }
                 .padding(18)
             }

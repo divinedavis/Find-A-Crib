@@ -844,5 +844,11 @@
  "Save viewing time": "방문 시간 저장",
  "Remove viewing time": "방문 시간 삭제",
  "Set a viewing time": "방문 시간 정하기",
- "Change viewing time": "방문 시간 변경"
+ "Change viewing time": "방문 시간 변경",
+ "Washer/dryer in unit": "세대 내 세탁기·건조기",
+ "Washer/dryer in some units": "일부 세대에 세탁기·건조기",
+ "Laundry in building": "건물 내 세탁실",
+ "No washer/dryer": "세탁기·건조기 없음",
+ "Washer/dryer unknown": "세탁기·건조기 정보 없음",
+ "The examples use a made-up address. A card stays up to eight hours. Close any card with its ✕, or swipe it away.": "예시는 가상의 주소를 사용합니다. 카드는 최대 8시간 동안 표시됩니다. ✕를 눌러 닫거나 밀어서 없앨 수 있습니다."
 }

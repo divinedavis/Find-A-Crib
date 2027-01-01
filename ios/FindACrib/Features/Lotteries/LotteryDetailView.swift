@@ -224,6 +224,12 @@ struct LotteryDetailView: View {
             if let d = deadlineText { chip(d, icon: "calendar", tint: SE.warnInk, fill: SE.warnWash).accessibilityIdentifier("lottery-page-deadline") }
             if let b = bedsText { chip(b, icon: "bed.double", tint: SE.ink2, fill: Color(.tertiarySystemFill)) }
             if let h = householdText { chip(h, icon: "person.2", tint: SE.ink2, fill: Color(.tertiarySystemFill)) }
+            // Always there: the city's own amenity list, or "unknown" (owner, 2026-12-31).
+            chip(Laundry.text(lottery.laundry), icon: "washer", tint: SE.ink2, fill: Color(.tertiarySystemFill))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(Laundry.text(lottery.laundry)))
+                .accessibilityAddTraits(.isStaticText)
+                .accessibilityIdentifier("lottery-page-laundry")
         }
     }
 

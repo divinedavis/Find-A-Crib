@@ -824,5 +824,11 @@
  "Save viewing time": "Guardar hora de la visita",
  "Remove viewing time": "Quitar hora de la visita",
  "Set a viewing time": "Poner hora de visita",
- "Change viewing time": "Cambiar hora de visita"
+ "Change viewing time": "Cambiar hora de visita",
+ "Washer/dryer in unit": "Lavadora y secadora en la unidad",
+ "Washer/dryer in some units": "Lavadora y secadora en algunas unidades",
+ "Laundry in building": "Lavandería en el edificio",
+ "No washer/dryer": "Sin lavadora ni secadora",
+ "Washer/dryer unknown": "Lavadora y secadora: sin datos",
+ "The examples use a made-up address. A card stays up to eight hours. Close any card with its ✕, or swipe it away.": "Los ejemplos usan una dirección inventada. Una tarjeta dura hasta ocho horas. Cierra cualquier tarjeta con su ✕ o deslízala para quitarla."
 }

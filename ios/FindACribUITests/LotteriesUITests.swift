@@ -105,6 +105,9 @@ extension FindACribUITests {
     /// photo, three boxes (rent, size, income or voucher), the main button
     /// with round buttons beside it; the same width, inset and photo height.
     /// The heart saves straight from the list into My Activity.
+    static let laundryWords: Set<String> = ["Washer/dryer in unit", "Washer/dryer in some units", "Laundry in building",
+                                            "No washer/dryer", "Washer/dryer unknown"]
+
     func testThePanesShareOneCard() throws {
         app.terminate()
         app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--tab", "lotteries", "--lotteries-demo", "--vouchers-demo", "--reset-saved-listings"]
@@ -122,6 +125,16 @@ extension FindACribUITests {
             XCTAssertTrue(c.staticTexts.matching(NSPredicate(format: "label ==[c] 'Rent'")).firstMatch.exists, "\(pane): a Rent box")
             XCTAssertTrue(c.staticTexts.matching(NSPredicate(format: "label ==[c] 'Size'")).firstMatch.exists, "\(pane): a Size box")
             XCTAssertTrue(c.buttons.matching(NSPredicate(format: "label == 'Share'")).firstMatch.exists, "\(pane): Share as a round button")
+            // Washer and dryer on lottery and re-rental cards, in the
+            // listing's words or "unknown" (owner, 2026-12-31). Section 8
+            // listings have no such answer, so no line.
+            let wash = c.descendants(matching: .any).matching(identifier: "card-laundry").firstMatch
+            if pane == "Vouchers" {
+                XCTAssertFalse(wash.exists, "\(pane): no washer/dryer line")
+            } else {
+                XCTAssertTrue(wash.exists, "\(pane): a washer/dryer line")
+                XCTAssertTrue(Self.laundryWords.contains(wash.label), "\(pane): one of the five lines, got \(wash.label)")
+            }
             frames[pane] = c.frame
             let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "card-\(pane)"; shot.lifetime = .keepAlways; add(shot)
         }
@@ -544,6 +557,9 @@ extension FindACribUITests {
                       "the page is the lottery tapped: \(name)")
         XCTAssertTrue(app.descendants(matching: .any)["lottery-page-how"].firstMatch.exists, "the page explains how the lottery works")
         XCTAssertTrue(app.buttons["lottery-page-apply"].exists, "the page has Apply on Housing Connect")
+        let wash = app.descendants(matching: .any)["lottery-page-laundry"].firstMatch
+        XCTAssertTrue(wash.exists, "the page says what is known about a washer and dryer")
+        XCTAssertTrue(Self.laundryWords.contains { wash.label.contains($0) }, "one of the five lines, got \(wash.label)")
         XCTAssertFalse(app.descendants(matching: .any)["tab-Lotteries"].firstMatch.isHittable, "the tab bar hides on the page")
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "lottery-page"; shot.lifetime = .keepAlways; add(shot)
         app.navigationBars.buttons.firstMatch.tap()

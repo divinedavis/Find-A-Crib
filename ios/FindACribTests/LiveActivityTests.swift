@@ -219,4 +219,38 @@ final class LiveActivityTests: XCTestCase {
         live.enabled = false
         XCTAssertFalse(LiveActivities(defaults: d).enabled)
     }
+
+    // MARK: Dismiss (owner, 2026-12-31: "Give ability to dismiss these notifications")
+
+    func testADismissedCardCountsAsShown() {
+        let d = UserDefaults(suiteName: "live-dismiss-\(UUID().uuidString)")!
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        CribLiveDismissals.note(kind: "heat", key: "2026-12-31", defaults: d, now: now)
+        CribLiveDismissals.note(kind: "rerental", key: "3012340056", defaults: d, now: now)
+        let shown = d.dictionary(forKey: CribLiveDismissals.shownKey) as? [String: Double]
+        XCTAssertEqual(shown?["heat|2026-12-31"], 1_800_000_000)
+        XCTAssertEqual(shown?["rerental|3012340056"], 1_800_000_000, "a card the server started is not put back by the app")
+        // Nothing else is kept: no count of taps, nothing to send (owner, 2026-12-08).
+        XCTAssertEqual(Set(d.dictionaryRepresentation().keys.filter { $0.hasPrefix("live.") }), [CribLiveDismissals.shownKey])
+    }
+
+    @MainActor func testTheAppAndTheCardsButtonShareOneShownList() {
+        // The service reads the same key the button writes: a card closed
+        // with its ✕ is one the service already knows it showed.
+        XCTAssertEqual(LiveActivities.shownKey, CribLiveDismissals.shownKey)
+    }
+
+    func testDismissIgnoresAKindThatIsNotOursAndAnOversizedKey() {
+        let d = UserDefaults(suiteName: "live-dismiss-\(UUID().uuidString)")!
+        CribLiveDismissals.note(kind: "promo", key: "x", defaults: d)
+        CribLiveDismissals.note(kind: "heat", key: "", defaults: d)
+        CribLiveDismissals.note(kind: "heat", key: String(repeating: "k", count: 201), defaults: d)
+        XCTAssertNil(d.dictionary(forKey: CribLiveDismissals.shownKey))
+    }
+
+    func testTheDismissButtonNamesItsOwnCard() {
+        let i = DismissLiveIntent(kind: .heat, key: "2026-12-31")
+        XCTAssertEqual(i.kind, "heat"); XCTAssertEqual(i.key, "2026-12-31")
+        XCTAssertFalse(DismissLiveIntent.isDiscoverable, "not offered in Shortcuts or Siri")
+    }
 }

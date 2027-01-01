@@ -42,6 +42,9 @@ final class LotteryFeed {
         /// lottery's top is the largest household's limit (housing_connect.py
         /// bands, 2026-11-29); nil otherwise.
         var bands: [Band]? = nil
+        /// Washer and dryer, from the city's amenity list for the lottery
+        /// (Laundry; housing_connect.py, 2026-12-31). nil: it names neither.
+        var laundry: String? = nil
         struct Band: Decodable, Hashable {
             let household: Int
             let income_min: Int?

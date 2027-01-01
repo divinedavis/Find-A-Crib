@@ -540,6 +540,7 @@ struct LotteriesView: View {
                     CardTile(label: String(localized: "Size"), value: CardText.beds(sizes) ?? CardText.notListed()),
                     income],
             status: deadline(l),
+            note: Laundry.line(l.laundry),
             primaryTitle: l.href.flatMap(URL.init(string:)) == nil ? nil : String(localized: "Apply on Housing Connect"),
             onPrimary: {
                 guard let href = l.href, let url = URL(string: href) else { return }

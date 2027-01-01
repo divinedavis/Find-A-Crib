@@ -117,6 +117,7 @@ struct RerentalCard: View {
                     CardTile(label: String(localized: "Size"), value: CardText.beds(Qualify.shared.bedrooms(f)) ?? CardText.notListed()),
                     CardText.incomeTile(Qualify.shared.verdict(for: f), range: range)],
             status: status,
+            note: Laundry.line(table?.laundry),
             primaryTitle: f.outboundURL == nil ? nil : f.actionTitle.replacingOccurrences(of: " ↗", with: ""),
             primaryID: "rerental-apply",
             kindID: photoLabels ? "badge-rerental" : nil,

@@ -20,8 +20,8 @@ import Observation
 ///   viewing   a viewing time set on a saved building is within eight hours
 ///   applying  started by the Apply button itself, for a saved lottery
 ///
-/// A card the person swiped away is not started again: each is remembered by
-/// what it was about. Profile › Live Activities turns the lot, or any one
+/// A card the person swiped away, or closed with its ✕, is not started
+/// again: each is remembered by what it was about. Profile › Live Activities turns the lot, or any one
 /// kind, off. Nothing here asks for anything on the way in: iOS shows its
 /// own "Allow" on the first card.
 @MainActor @Observable
@@ -41,7 +41,7 @@ final class LiveActivities {
 
     // MARK: Settings (Profile › Live Activities). All on until switched off.
 
-    static let onKey = "live.on", styleKey = "live.lastDayStyle", shownKey = "live.shown.v1", viewingsKey = "live.viewings.v1"
+    static let onKey = "live.on", styleKey = "live.lastDayStyle", shownKey = CribLiveDismissals.shownKey, viewingsKey = "live.viewings.v1"
     static func kindKey(_ k: Attr.Kind) -> String { "live.kind." + k.rawValue }
     private func flag(_ key: String) -> Bool { defaults.object(forKey: key) as? Bool ?? true }
 
@@ -215,6 +215,11 @@ final class LiveActivities {
         }
     }
     func endAll() async { for a in Live.activities { await a.end(nil, dismissalPolicy: .immediate) } }
+
+    /// For the `--live-status` line UI tests read: the cards up right now,
+    /// and whether one is on the shown list (a card closed with its ✕ is).
+    var runningCount: Int { Live.activities.filter { $0.activityState == .active || $0.activityState == .stale }.count }
+    func remembers(_ kind: Attr.Kind, _ key: String) -> Bool { wasShown(kind, key) }
 
     /// Run when the app comes to the front. Ends what is over or no longer
     /// saved, then starts what is due.

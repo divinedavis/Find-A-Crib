@@ -54,6 +54,12 @@ final class LiveActivityUITests: XCTestCase {
             XCTAssertLessThanOrEqual(card.frame.height, 162, "\(kind): a Lock Screen card is clipped past 160 pt (got \(card.frame.height))")
             XCTAssertGreaterThan(card.frame.height, 60)
         }
+        // Every card can be closed from the card itself (owner, 2026-12-31),
+        // and the page says so. The example is one accessibility element, so
+        // the ✕ itself is checked on the real cards (LiveCardCapture).
+        let note = find("live-close-note")
+        XCTAssertTrue(note.exists && note.label.contains("✕"), "the page says a card can be closed: \(note.label)")
+        XCTAssertFalse(app.staticTexts["live-status"].exists, "the test read-out is not on the page people see")
         // One kind off, and it stays off after a relaunch.
         let heat = app.switches["live-heat"]
         for _ in 0..<6 where !heat.isHittable { app.swipeDown() }

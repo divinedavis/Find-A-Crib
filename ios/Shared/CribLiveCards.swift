@@ -102,6 +102,23 @@ struct CribLiveCard: View {
             .multilineTextAlignment(align == .center ? .center : (align == .leading ? .leading : .trailing))
             .frame(width: width, alignment: align)
     }
+    /// The ✕ at the top right of every card (DismissLiveIntent). The mark is
+    /// small and its tap area larger; the negative padding keeps the card's
+    /// first row, and so the card, the height it was: the Lock Screen clips
+    /// a card past 160 pt. An example in Profile shows it but does nothing.
+    private var close: some View {
+        Button(intent: DismissLiveIntent(kind: a.kind, key: a.key)) {
+            Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).foregroundStyle(.white.opacity(0.85))
+                .frame(width: 22, height: 22).background(C.faint, in: Circle())
+                .frame(width: 36, height: 32).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.vertical, -9).padding(.trailing, -9).padding(.leading, -2)
+        .allowsHitTesting(!inApp)
+        .accessibilityLabel(Text("Dismiss"))
+        .accessibilityIdentifier("live-dismiss")
+    }
+
     private func chip(_ t: Text, tint: Color) -> some View {
         t.font(.system(size: 14, weight: .semibold)).foregroundStyle(tint).lineLimit(1)
             .padding(.horizontal, 16).frame(height: 34).background(tint.opacity(0.2)).clipShape(Capsule())
@@ -115,6 +132,7 @@ struct CribLiveCard: View {
                 small(Text("Saved lottery closes tonight"), C.orange)
                 Spacer()
                 small(Text(a.end, style: .time), C.dim, bold: false)
+                close
             }
             ProgressView(timerInterval: a.span, countsDown: true, label: { EmptyView() }, currentValueLabel: { EmptyView() })
                 .progressViewStyle(.linear).tint(C.orange)
@@ -136,6 +154,7 @@ struct CribLiveCard: View {
                 head(a.title, size: 14)
                 Spacer(minLength: 8)
                 small(Text("Saved lottery"), C.dim, bold: false)
+                close
             }
             HStack(spacing: 12) {
                 Text("TODAY").font(.system(size: 21, weight: .medium)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
@@ -167,6 +186,7 @@ struct CribLiveCard: View {
                 small(Text("Re-rental at a saved home"), C.teal)
                 Spacer(minLength: 8)
                 small(Text("Open now"), C.dim, bold: false)
+                close
             }
             if !pills.isEmpty {
                 HStack(spacing: 6) {
@@ -206,6 +226,7 @@ struct CribLiveCard: View {
                 small(Text("Applying · \(a.title)"), C.purple)
                 Spacer(minLength: 8)
                 small(Text("Step \(step) of \(CribActivityAttributes.applySteps)"), C.dim, bold: false)
+                close
             }
             ZStack(alignment: .leading) {
                 Capsule().fill(C.purple.opacity(0.28)).frame(height: 6).padding(.horizontal, 15)
@@ -252,10 +273,11 @@ struct CribLiveCard: View {
         let low = Double(temps.min() ?? 0), high = Double(temps.max() ?? 1)
         let range = max(high - low, 1)
         return VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
+            HStack {
                 small(Text("Heat watch · Your Crib"), C.yellow)
                 Spacer(minLength: 8)
                 if let l = a.lowTemp { small(Text("Low of \(l)° tonight"), .white, bold: false) }
+                close
             }
             if !temps.isEmpty {
                 HStack(alignment: .bottom, spacing: 5) {
@@ -318,6 +340,9 @@ struct CribLiveCard: View {
             }
             Spacer(minLength: 0)
         }
+        // This card has no top row: the ✕ sits in its corner, 9 pt down so
+        // its ring is level with the first line.
+        .overlay(alignment: .topTrailing) { close.padding(.top, 9) }
     }
 
     /// "v|12 open violations": v = violations, p = pests, l = on the list.
@@ -375,6 +400,23 @@ struct CribIslandExpanded: View {
 
     var body: some View {
         let tint = CribLiveColor.tint(a)
+        HStack(spacing: 10) {
+            words(tint)
+            // The island cannot be swiped away, only hidden: the way to end
+            // a card from here is this button (owner, 2026-12-31).
+            Button(intent: DismissLiveIntent(kind: a.kind, key: a.key)) {
+                Text("Dismiss").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
+                    .padding(.horizontal, 14).frame(height: 32).background(Color.white.opacity(0.18), in: Capsule())
+                    .frame(minHeight: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .fixedSize()
+            .accessibilityIdentifier("live-island-dismiss")
+        }
+        .environment(\.locale, a.lang.map(Locale.init(identifier:)) ?? .current)
+    }
+
+    private func words(_ tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(verbatim: a.title).font(.system(size: 17, weight: .semibold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
             Group {
@@ -388,7 +430,6 @@ struct CribIslandExpanded: View {
             .font(.system(size: 13, weight: .medium)).foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.75)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .environment(\.locale, a.lang.map(Locale.init(identifier:)) ?? .current)
     }
 }
 

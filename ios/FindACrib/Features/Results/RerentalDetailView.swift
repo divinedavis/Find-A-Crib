@@ -246,6 +246,12 @@ struct RerentalDetailView: View {
             }
             if let b = bedsText { chip(b, icon: "bed.double", tint: SE.ink2, fill: Color(.tertiarySystemFill)) }
             if let n = unitsLeft, n > 0 { chip(String(localized: "\(n) left"), icon: nil, tint: SE.ink2, fill: Color(.tertiarySystemFill)) }
+            // Always there: the listing's own words, or "unknown" (owner, 2026-12-31).
+            chip(Laundry.text(table?.laundry), icon: "washer", tint: SE.ink2, fill: Color(.tertiarySystemFill))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(Laundry.text(table?.laundry)))
+                .accessibilityAddTraits(.isStaticText)
+                .accessibilityIdentifier("rerental-page-laundry")
             if let d = table?.deadline { chip(String(localized: "Apply by \(d)"), icon: "calendar", tint: SE.warnInk, fill: SE.warnWash) }
         }
     }

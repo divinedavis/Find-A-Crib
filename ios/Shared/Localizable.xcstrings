@@ -19745,6 +19745,34 @@
         }
       }
     },
+    "Laundry in building" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lavandería en el edificio"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "건물 내 세탁실"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "楼内有洗衣房"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大樓內有洗衣房"
+          }
+        }
+      }
+    },
     "Leak, water damage or plumbing" : {
       "localizations" : {
         "es" : {
@@ -24342,6 +24370,34 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "今天%@沒有住房券列表。向下拉動以再次檢視。"
+          }
+        }
+      }
+    },
+    "No washer/dryer" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin lavadora ni secadora"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "세탁기·건조기 없음"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无洗衣机/烘干机"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無洗衣機/烘乾機"
           }
         }
       }
@@ -34558,30 +34614,30 @@
         }
       }
     },
-    "The examples use a made-up address. A card stays up to eight hours, and you can swipe any card away." : {
+    "The examples use a made-up address. A card stays up to eight hours. Close any card with its ✕, or swipe it away." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los ejemplos usan una dirección inventada. Una tarjeta dura hasta ocho horas y puedes quitar cualquiera deslizándola."
+            "value" : "Los ejemplos usan una dirección inventada. Una tarjeta dura hasta ocho horas. Cierra cualquier tarjeta con su ✕ o deslízala para quitarla."
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "예시는 가상의 주소입니다. 카드는 최대 8시간 표시되며, 어떤 카드든 밀어서 없앨 수 있습니다."
+            "value" : "예시는 가상의 주소를 사용합니다. 카드는 최대 8시간 동안 표시됩니다. ✕를 눌러 닫거나 밀어서 없앨 수 있습니다."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "示例使用的是虚构地址。卡片最多显示八小时，你可以滑动移除任何卡片。"
+            "value" : "示例使用虚构的地址。卡片最多显示八小时。点按 ✕ 可关闭任意卡片，也可以滑动移除。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "範例使用的是虛構地址。卡片最多顯示八小時，你可以滑動移除任何卡片。"
+            "value" : "範例使用虛構的地址。卡片最多顯示八小時。點按 ✕ 可關閉任何卡片，也可以滑動移除。"
           }
         }
       }
@@ -37826,6 +37882,90 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "候選名單"
+          }
+        }
+      }
+    },
+    "Washer/dryer in some units" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lavadora y secadora en algunas unidades"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일부 세대에 세탁기·건조기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分单元有洗衣机/烘干机"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分單位有洗衣機/烘乾機"
+          }
+        }
+      }
+    },
+    "Washer/dryer in unit" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lavadora y secadora en la unidad"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "세대 내 세탁기·건조기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "室内洗衣机/烘干机"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "室內洗衣機/烘乾機"
+          }
+        }
+      }
+    },
+    "Washer/dryer unknown" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lavadora y secadora: sin datos"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "세탁기·건조기 정보 없음"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "洗衣机/烘干机：未知"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "洗衣機/烘乾機：未知"
           }
         }
       }

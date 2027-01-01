@@ -188,6 +188,10 @@ extension FindACribUITests {
         let page = app.descendants(matching: .any)["rerental-page"].firstMatch
         XCTAssertTrue(page.waitForExistence(timeout: 10), "tapping a re-rental's address did not open its page")
         XCTAssertTrue(app.descendants(matching: .any)["rerental-page-apply"].firstMatch.exists, "the page has no way to the agent")
+        // Washer and dryer: the listing's own words, or "unknown" (owner, 2026-12-31).
+        let wash = app.descendants(matching: .any)["rerental-page-laundry"].firstMatch
+        XCTAssertTrue(wash.exists, "the page says what is known about a washer and dryer")
+        XCTAssertTrue(Self.laundryWords.contains { wash.label.contains($0) }, "one of the five lines, got \(wash.label)")
         XCTAssertFalse(app.descendants(matching: .any)["tab-Search"].firstMatch.isHittable, "the tab bar should hide on the page")
         // Out by a thumb-drag from the left edge (owner, 2026-11-21: "I'm
         // not able to swipe back to the previous screen": the page hid the

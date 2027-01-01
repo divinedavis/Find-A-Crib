@@ -707,5 +707,11 @@
  "Save viewing time": "保存看房时间",
  "Remove viewing time": "移除看房时间",
  "Set a viewing time": "设置看房时间",
- "Change viewing time": "更改看房时间"
+ "Change viewing time": "更改看房时间",
+ "Washer/dryer in unit": "室内洗衣机/烘干机",
+ "Washer/dryer in some units": "部分单元有洗衣机/烘干机",
+ "Laundry in building": "楼内有洗衣房",
+ "No washer/dryer": "无洗衣机/烘干机",
+ "Washer/dryer unknown": "洗衣机/烘干机：未知",
+ "The examples use a made-up address. A card stays up to eight hours. Close any card with its ✕, or swipe it away.": "示例使用虚构的地址。卡片最多显示八小时。点按 ✕ 可关闭任意卡片，也可以滑动移除。"
 }

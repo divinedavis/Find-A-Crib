@@ -1,7 +1,7 @@
 {
-"updated": 1798567503,
-"updated_iso": "2026-12-29T18:05:03+00:00",
-"count": 51,
+"updated": 1798769103,
+"updated_iso": "2027-01-01T02:05:03+00:00",
+"count": 50,
 "listings": [
 {
 "id": "a0Ycs00002cKXTxEAO",
@@ -61,7 +61,8 @@
 "lat": 40.83646,
 "lng": -73.9248
 }
-]
+],
+"laundry": "building"
 },
 {
 "id": "a0Ycs00000iQZosEAG",
@@ -233,7 +234,8 @@
 "senior": true,
 "accessible": false,
 "approx": false,
-"buildings": []
+"buildings": [],
+"laundry": "building"
 },
 {
 "id": "a0Ycs00001nyK1KEAU",
@@ -559,7 +561,8 @@
 "lat": 40.86345,
 "lng": -73.9176
 }
-]
+],
+"laundry": "building"
 },
 {
 "id": "a0Ycs00001nyK10EAE",
@@ -671,7 +674,8 @@
 "lat": 40.857565,
 "lng": -73.928209
 }
-]
+],
+"laundry": "building"
 },
 {
 "id": "a0Ycs00001nyK12EAE",
@@ -693,7 +697,8 @@
 "senior": false,
 "accessible": false,
 "approx": false,
-"buildings": []
+"buildings": [],
+"laundry": "building"
 },
 {
 "id": "a0Ycs00001nyK13EAE",
@@ -752,36 +757,6 @@
 "bbl": null,
 "lat": 40.655783,
 "lng": -73.908542
-}
-]
-},
-{
-"id": "a0Ycs00000iE3RTEA0",
-"name": "Joseph House",
-"kind": "Waitlist",
-"status": "Open",
-"ptype": "Rental",
-"boro": "SI",
-"county": "Richmond (Staten Island)",
-"min_income": null,
-"max_income": 72900,
-"due": "Ongoing",
-"fee": null,
-"phone": "(844)907-0342",
-"url": "https://housingsearch.hcr.ny.gov/housing/s/waitlist/a0Ycs00000iE3RTEA0/detail",
-"info": null,
-"desc": null,
-"image": "https://housingsearch.hcr.ny.gov/housing/file-asset/069cs00000lOFCaAAO?oid=00D8y0000008f2F",
-"senior": false,
-"accessible": false,
-"approx": false,
-"buildings": [
-{
-"street": "101 Myrtle Avenue",
-"zip": "10310",
-"bbl": null,
-"lat": 40.630275,
-"lng": -74.115164
 }
 ]
 },
@@ -1135,7 +1110,8 @@
 "lat": 40.67504,
 "lng": -73.87589
 }
-]
+],
+"laundry": "building"
 },
 {
 "id": "a0Ycs00001nyK0mEAE",

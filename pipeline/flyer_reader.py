@@ -27,6 +27,7 @@ import ami_limits
 import argparse, base64, datetime, hashlib, json, os, re, sys, urllib.parse, urllib.request
 
 import claude_features as cf
+import laundry
 import listing_page
 from ai_gateway import CAP_MICROS, Gateway
 
@@ -86,6 +87,19 @@ def scam_flags(text):
     return [{"code": code, "why": why} for code, rx, why in SCAM_RULES if rx.search(text or "")]
 
 
+def note_laundry(entry, text):
+    """`laundry` on a listing's entry: what its own page or flyer says about
+    a washer and dryer (laundry.py; owner, 2026-12-31). No model: fixed
+    phrases over text this run already fetched. The key is left off when the
+    listing says nothing, and the card then reads "unknown"."""
+    found = laundry.classify(text)
+    if found:
+        entry["laundry"] = found
+    else:
+        entry.pop("laundry", None)
+    return found
+
+
 def source_text(listing):
     href = listing["href"]
     if href.lower().split("?")[0].endswith(".pdf") or listing.get("href_kind") == "flyer":
@@ -132,12 +146,19 @@ def on_board(listing):
     return listing.get("href_kind") == "agent_page" and "#:~:text=" in (listing.get("href") or "")
 
 
-def board_slice(listing, size=3500):
+def board_slice(listing, size=3500, pages=None):
     """This listing's block of its agent's board: from its address (or the
     link's text fragment) on. Taxace lists Unit 6D, 3C and 8A of 2187 Ryer
-    one after another, so the full address is tried before the fragment."""
+    one after another, so the full address is tried before the fragment.
+    `pages` ({url: text}) keeps a board read once when several of its
+    listings are sliced in one run."""
     url, frag = listing["href"].split("#:~:text=", 1)
-    text = listing_page.text_of(url, render=True) or ""
+    if pages is not None and url in pages:
+        text = pages[url]
+    else:
+        text = listing_page.text_of(url, render=True) or ""
+        if pages is not None:
+            pages[url] = text
     low = text.lower()
     for needle in (listing.get("address_src") or listing.get("address") or "", urllib.parse.unquote(frag).split(",")[0]):
         i = low.find(needle.lower().strip()) if needle.strip() else -1
@@ -451,19 +472,29 @@ def main():
         if k:
             addr_agents.setdefault(k, set()).add(l.get("agent"))
     flagged = 0
+    boards = {}
     for l in listings:
         href = l.get("href")
-        if not href or l.get("href_kind") == "agent_page" or a.dry_run:
+        if not href or a.dry_run:
             continue
-        flags = scam_flags(source_text(l))
+        if l.get("href_kind") == "agent_page":
+            # A listing on an agent's board: only what its own block says
+            # about a washer and dryer (no scam rules: the board is shared).
+            if on_board(l) and href in table:
+                note_laundry(table[href], board_slice(l, pages=boards))
+            continue
+        text = source_text(l)
+        flags = scam_flags(text)
         k = re.sub(r"[^a-z0-9]", "", (l.get("address") or "").lower())[:24]
         if k and len(addr_agents.get(k, ())) > 1:
             flags.append({"code": "multiple_agents", "why": "the same address is listed by more than one agent"})
         entry = table.setdefault(href, {"units": [], "verified": False, "first_come_first_served": False,
                                         "deadline": None, "how_to_apply": None})
         entry["flags"] = flags
+        note_laundry(entry, text)
         flagged += bool(flags)
     print(f"flyer_reader: {flagged} listings flagged by the scam rules")
+    print(f"flyer_reader: {sum(1 for e in table.values() if e.get('laundry'))} of {len(table)} listings say whether there is a washer and dryer")
     # The agent's own table where the agent publishes one as data (cached
     # readings too: the record is live, the reading up to 30 days old).
     if not a.dry_run:

@@ -26,6 +26,7 @@ is worse than no tile: it sends someone to an application they cannot file.
 """
 import ami_limits
 import argparse
+import laundry
 import json
 import os
 import subprocess
@@ -137,6 +138,17 @@ def photo_set(advert, lead=None):
     return out[:MAX_PHOTOS]
 
 
+def laundry_of(advert):
+    """What the lottery's advertisement says about a washer and dryer:
+    `amenities` is the city's own list, [{"name": "Shared laundry room"}, ...]
+    (17 of the 29 open lotteries named one on 2026-12-31). None when it names
+    neither, or when the call failed."""
+    rows = (advert or {}).get("amenities") if isinstance(advert, dict) else None
+    if not isinstance(rows, list):
+        return None
+    return laundry.from_amenities([r.get("name") for r in rows if isinstance(r, dict)])
+
+
 def fetch_photos(lottery_id):
     """The lottery's photo set from the advertisement the city's own details
     page shows (owner, 2026-11-18: "doesn't housing connect have multiple
@@ -172,13 +184,20 @@ def add_photos(out, fetcher=fetch_photos, pause=0.3, cache=None, now=None):
             continue
         key = str(o["id"])
         hit = cache.get(key) or {}
-        fresh = "at" in hit and now - hit["at"] < (PHOTO_TTL if hit.get("images") is not None else PHOTO_RETRY)
+        # An entry written before 2026-12-31 has no "laundry" key: read once more.
+        fresh = ("at" in hit and "laundry" in hit
+                 and now - hit["at"] < (PHOTO_TTL if hit.get("images") is not None else PHOTO_RETRY))
         if not fresh:
             advert = fetcher(o["id"])
-            hit = {"at": now, "images": photo_set(advert) if advert is not None else None}
+            hit = {"at": now, "images": photo_set(advert) if advert is not None else None,
+                   "laundry": laundry_of(advert)}
             cache[key] = hit
             if pause:
                 time.sleep(pause)
+        # Washer and dryer, from the same advertisement (owner, 2026-12-31).
+        # Left off when the city lists neither: the card then says "unknown".
+        if laundry.clean(hit.get("laundry")):
+            o["laundry"] = hit["laundry"]
         imgs = [u for u in ([o.get("image")] if o.get("image") else []) + (hit.get("images") or [])]
         imgs = list(dict.fromkeys(imgs))[:MAX_PHOTOS]
         if len(imgs) > 1:

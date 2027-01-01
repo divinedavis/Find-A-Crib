@@ -47,6 +47,7 @@ Usage:  python3 pipeline/scrape_hcr.py [--out hcr.json]
 import json, os, re, ssl, subprocess, sys, tempfile, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
+import laundry
 from addr_match import build_index, normalize_addr
 
 HERE = Path(__file__).resolve().parent
@@ -298,6 +299,19 @@ def money(s):
         return None
 
 
+def note_laundry(listings):
+    """`laundry` on every record: a stored one (--incremental reuses it, and
+    those from before 2026-12-31 have no such key) gets it from the text it
+    kept. A record that says nothing carries no key: the card says "unknown"."""
+    for l in listings:
+        found = laundry.clean(l.get("laundry")) or laundry.classify(f"{l.get('desc') or ''}\n{l.get('info') or ''}")
+        if found:
+            l["laundry"] = found
+        else:
+            l.pop("laundry", None)
+    return listings
+
+
 def main():
     out = Path(sys.argv[sys.argv.index("--out") + 1]) if "--out" in sys.argv else DATA / "hcr.json"
     ctx = aura_context()
@@ -382,11 +396,15 @@ def main():
             "url": f"{SITE}/housing/s/waitlist/{rid}/detail",
             "info": ex.get("MoreInformation") or None,
             "desc": re.sub(r"\s+", " ", str(ex.get("ListingDescription") or ""))[:400] or None,
+            # Washer and dryer, read from the whole description before it is
+            # cut to 400 characters (laundry.py; owner, 2026-12-31).
+            "laundry": laundry.classify(f"{ex.get('ListingDescription') or ''}\n{ex.get('MoreInformation') or ''}"),
             "image": r.get("Image") if r.get("HasImage") else None,
             "senior": bool(r.get("seniorLabel")), "accessible": bool(r.get("isAccessibleUnit")),
             "approx": approx, "buildings": geo_blds,
         })
         print(f"  {r.get('ProjectName')!s:40.40} {kind:22} {r.get('Status'):6} buildings={len(geo_blds)}{' (approx)' if approx else ''}")
+    note_laundry(listings)
     now = int(time.time())
     out.write_text(json.dumps({"updated": now, "updated_iso": time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime(now)),
                                "count": len(listings), "listings": listings}, indent=0, ensure_ascii=False))

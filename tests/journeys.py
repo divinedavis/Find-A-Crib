@@ -165,6 +165,7 @@ JOURNEY_EVENTS = {
     'city_chip':            [],
     'crash_trace_throttled': ['crash_trace'],
     'rerental_deal':        [],
+    'laundry_line':         [],
     'ad_tiles':             ['tile_served', 'tile_impression', 'featured_click', 'hc_click'],
     'outbound_links':       ['outbound'],
     'portal_button':        ['outbound'],
@@ -257,6 +258,7 @@ def ad_noise(m):
 # Ours: anything that names one of these is never ad noise.
 OURS = ("https://findacrib.com", "http://localhost", "http://127.0.0.1", "supabase.co",
         "cartocdn.com", "apple-mapkit.com", "nyc.gov", "cityofnewyork.us")
+_FULL_URL = re.compile(r"https?://([^/\s'\"<>)]+)[^\s'\"<>)]*", re.I)
 _URL = re.compile(r"https?://([^/\s'\"<>)]+)|(?<![\w.])((?:[a-z0-9-]+\.)+(?:com|net|org|io|xyz|co|me|google|tv|ai|app|gg|ly|us|info|biz))\b", re.I)
 
 
@@ -264,7 +266,13 @@ def third_party_only(text):
     """True when an error names at least one host and every host it names is
     someone else's — the ad stack's partners change daily (tracookiepixel.xyz,
     9/29), so a host list alone cannot keep up."""
-    hosts = [(a or b).lower() for a, b in _URL.findall(text or "")]
+    # A URL is judged by its host alone. An ad partner's pixel carries the
+    # page's site in its query ("…tpcserve.com/…/challenge.gif?…&di=findacrib.com",
+    # 2026-12-31: it failed ipad:laundry_line), and reading that as a second
+    # host of ours made a blocked third-party image look like our own error.
+    text = text or ""
+    hosts = [h.lower() for h in _FULL_URL.findall(text)]
+    hosts += [(a or b).lower() for a, b in _URL.findall(_FULL_URL.sub(" ", text))]
     if not hosts:
         return False
     return not any(any(o.split("//")[-1] in h or h in o for o in OURS) for h in hosts)
@@ -1970,6 +1978,76 @@ class Runner:
         finally:
             page.unroute(LIVE + '/featured.json*')
 
+    def j_laundry_line(self, page, j, device):
+        """Washer and dryer on every re-rental and lottery card (owner,
+        2026-12-31: "When found, we should put washer and dryer there or say
+        unknown or no washer dryer").
+
+        Both feeds are rewritten so each of the four answers, a listing that
+        says nothing and a value that is not ours all appear, whatever the
+        listings say today. Every card must carry exactly one line, with the
+        words for its own listing; silence and a bad value read "unknown".
+        """
+        words = ['in_unit', 'building', 'some_units', 'none', None, '<img src=x onerror=alert(1)>']
+        label = {'in_unit': 'Washer/dryer in unit', 'some_units': 'Washer/dryer in some units',
+                 'building': 'Laundry in building', 'none': 'No washer/dryer'}
+
+        def units(r):
+            d = r.fetch().json()
+            for i, href in enumerate(sorted(d.get('listings') or {})):
+                e = d['listings'][href]
+                e.pop('laundry', None)
+                if words[i % len(words)]:
+                    e['laundry'] = words[i % len(words)]
+            r.fulfill(status=200, content_type='application/json', body=json.dumps(d))
+
+        def lots(r):
+            d = r.fetch().json()
+            for i, h in enumerate(d.get('lotteries') or []):
+                h.pop('laundry', None)
+                if words[i % len(words)]:
+                    h['laundry'] = words[i % len(words)]
+            r.fulfill(status=200, content_type='application/json', body=json.dumps(d))
+        page.route(LIVE + '/featured_units.json*', units)
+        page.route(LIVE + '/housing_connect.json*', lots)
+        try:
+            self.boot(page)
+            if device == 'phone':
+                page.evaluate("document.getElementById('btn-toggle-view').click()"); time.sleep(1.5)
+            self.wait_until(page, "document.querySelectorAll('#grid .card.feat-card').length > 0", 20000)
+            self.wait_until(page, "document.querySelectorAll('#grid .card.feat-card .laundry-line:not([hidden])').length > 0", 20000)
+            time.sleep(1.0)
+            got = page.evaluate("""(async () => {
+                const U = (await (await fetch('/featured_units.json')).json()).listings || {};
+                const H = (await (await fetch('/housing_connect.json')).json()).lotteries || [];
+                const line = c => { const l = [...c.querySelectorAll('.laundry-line')];
+                  return {n: l.length, hidden: l.some(e => e.hidden), text: l[0] ? l[0].textContent.trim() : null,
+                          key: l[0] ? l[0].dataset.laundry : null, html: l[0] ? l[0].innerHTML : '',
+                          size: l[0] ? getComputedStyle(l[0]).fontSize : null, wide: l[0] ? l[0].scrollWidth > l[0].clientWidth + 1 : false}; };
+                const rr = [...document.querySelectorAll('#grid .card.feat-card')].map(c =>
+                  Object.assign(line(c), {want: (U[c.dataset.featHref] || {}).laundry || null}));
+                const hc = [...document.querySelectorAll('#grid .card.hc-card')].map(c =>
+                  Object.assign(line(c), {want: (H.find(x => x.href === c.dataset.hcHref) || {}).laundry || null}));
+                return {rr, hc, alerts: window.__laundryXss || 0,
+                        sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1}; })()""")
+            self.ok(got['rr'], 'no re-rental tile rendered', j)
+            for kind in ('rr', 'hc'):
+                for g in got[kind]:
+                    want = label.get(g['want'], 'Washer/dryer: unknown')
+                    self.ok(g['n'] == 1 and not g['hidden'], f'{kind} card should carry one washer/dryer line: {g}', j)
+                    self.ok(g['text'] == want, f'{kind} card should read "{want}": {g}', j)
+                    self.ok(g['key'] == (g['want'] if g['want'] in label else 'unknown'), f'{kind} card data-laundry: {g}', j)
+                    self.ok('<' not in g['html'], f'a feed value must never become markup: {g}', j)
+                    self.ok(not g['wide'], f'{kind} washer/dryer line is cut off: {g}', j)
+            sizes = {g['size'] for g in got['rr']}
+            self.ok(sizes == {'12px'}, f'the line matches the other lines under a re-rental photo (12px): {sizes}', j)
+            self.ok(not got['sideways'], 'the page scrolls sideways', j)
+            seen = {g['text'] for g in got['rr'] + got['hc']}
+            j.notes.append(f"{len(got['rr'])} re-rental and {len(got['hc'])} lottery tiles; {len(seen)} different lines")
+        finally:
+            page.unroute(LIVE + '/featured_units.json*')
+            page.unroute(LIVE + '/housing_connect.json*')
+
     def j_crash_trace_throttled(self, page, j, device):
         """A throttled tab is not a dead one (2026-10-27).
 
@@ -3253,7 +3331,7 @@ class Runner:
                 supabase_admin('DELETE', f'users/{uid}')
 
     JOURNEYS = ['land', 'search_address', 'search_area', 'alert_ask', 'search_zip_and_miss', 'search_address_off_list', 'search_intents', 'ads_later_on_phones', 'ads_off_on_safari_26_5', 'ads_off_after_a_death', 'pin_and_list',
-                'filters_and_save', 'deep_links_and_view', 'city_pages', 'city_records', 'no_signed_out_flash', 'no_chip_row_flash', 'memory', 'alerts_page', 'casa_page', 'signin_modal', 'app_chip', 'app_qr_menu', 'boot_is_usable', 'city_chip', 'crash_trace_throttled', 'rerental_deal',
+                'filters_and_save', 'deep_links_and_view', 'city_pages', 'city_records', 'no_signed_out_flash', 'no_chip_row_flash', 'memory', 'alerts_page', 'casa_page', 'signin_modal', 'app_chip', 'app_qr_menu', 'boot_is_usable', 'city_chip', 'crash_trace_throttled', 'rerental_deal', 'laundry_line',
                 'ad_tiles', 'list_follows_zoom', 'plus_no_ads', 'building_page_link', 'remove_ads_chip', 'overlays_clear_ad', 'portal_button', 'outbound_links', 'status_chips', 'referral_gate',
                 'retired_pages', 'platform', 'web_push', 'legal_pages', 'comments_gate', 'nearby_places', 'landlords_gate', 'consent_mode', 'account_delete', 'plus_billing', 'plus_gates', 'resume_search', 'ai_features', 'qualify', 'rerentals_chip', 'rerentals_pages', 'rerental_share_link', 'tools', 'renter_tools']
 

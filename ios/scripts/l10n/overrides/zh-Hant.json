@@ -720,5 +720,6 @@
  "Washer/dryer": "洗衣機/烘乾機",
  "Narrows the lotteries and re-rentals lists. No washer includes listings that do not say. Leave all off for every listing.": "用於篩選住房抽籤和再出租房源列表。「無洗衣機」包含未說明的房源。全部不選則顯示所有房源。",
  "None match Washer/dryer": "沒有符合洗衣機/烘乾機條件的房源",
- "%lld here, none with the washer/dryer you picked. Change Washer/dryer under Filter.": "這裡有 %lld 個，均不符合你選擇的洗衣機/烘乾機條件。可在「篩選」中修改洗衣機/烘乾機。"
+ "%lld here, none with the washer/dryer you picked. Change Washer/dryer under Filter.": "這裡有 %lld 個，均不符合你選擇的洗衣機/烘乾機條件。可在「篩選」中修改洗衣機/烘乾機。",
+ "Reply to “%@”": "回覆「%@」"
 }

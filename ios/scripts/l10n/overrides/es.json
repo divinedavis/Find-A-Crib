@@ -837,5 +837,6 @@
  "Washer/dryer": "Lavadora y secadora",
  "Narrows the lotteries and re-rentals lists. No washer includes listings that do not say. Leave all off for every listing.": "Filtra las listas de loterías y re-alquileres. «Sin lavadora» incluye los anuncios que no lo indican. Déjalos todos sin marcar para ver todos.",
  "None match Washer/dryer": "Ninguno coincide con Lavadora y secadora",
- "%lld here, none with the washer/dryer you picked. Change Washer/dryer under Filter.": "%lld aquí, ninguno con la lavadora y secadora que elegiste. Cambia Lavadora y secadora en Filtrar."
+ "%lld here, none with the washer/dryer you picked. Change Washer/dryer under Filter.": "%lld aquí, ninguno con la lavadora y secadora que elegiste. Cambia Lavadora y secadora en Filtrar.",
+ "Reply to “%@”": "Responder a «%@»"
 }

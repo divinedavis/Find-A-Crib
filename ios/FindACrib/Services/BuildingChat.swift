@@ -263,6 +263,9 @@ final class BuildingChat {
             Message(id: 4, sender: "me", name: "You", text: "Back on here this morning 👍", at: now.addingTimeInterval(-600), mine: true,
                     reply: Quote(id: 3, n: "Devon", t: "Same in 2A. I called 311.")),
             Message(id: 5, sender: "c", name: "Neighbor", text: nil, at: now.addingTimeInterval(-300), mine: false),
+            // Three questions in one message, for replying to one line of it.
+            Message(id: 7, sender: "a", name: "Maria, 4B", text: "Is the heat back for everyone?\nDid the super come by?\nShould we still call 311?",
+                    at: now.addingTimeInterval(-240), mine: false),
         ]
         reactionRows = [Reaction(id: 6, sender: "a", name: "Maria, 4B", emoji: "❤️", mine: false)]
         reactionTarget = [6: 4]
@@ -505,12 +508,15 @@ final class BuildingChat {
         messages.last(where: { $0.sender == sender && $0.text != nil })?.name ?? String(localized: "A neighbor")
     }
 
-    /// Sends to everyone in the chat right now, as a reply when `replyTo` is set.
-    func send(_ text: String, name: String, replyTo: Message? = nil) async -> Bool {
+    /// Sends to everyone in the chat right now, as a reply when `replyTo` is
+    /// set. `line` narrows the quote to one line of that message (owner,
+    /// 2027-01-01: "Reply to the question, not the whole message"); it must
+    /// be a line the message has, or the whole message is quoted.
+    func send(_ text: String, name: String, replyTo: Message? = nil, line: String? = nil) async -> Bool {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty, t.count <= 2000 else { return false }
         if ChatFilter.blocks(t) { error = String(localized: "That message breaks the chat rules and wasn't sent."); return false }
-        let quote = replyTo.flatMap { m in m.text.map { Quote(id: m.id, n: m.mine ? String(name.prefix(40)) : m.name, t: String($0.prefix(160))) } }
+        let quote = replyTo.flatMap { m in m.text.map { Quote(id: m.id, n: m.mine ? String(name.prefix(40)) : m.name, t: String(Self.quoted($0, line: line).prefix(160))) } }
         if Self.isDemo {
             messages.append(Message(id: (messages.map(\.id).max() ?? 0) + 100, sender: "me", name: name, text: t, at: Date(), mine: true, reply: quote))
             return true
@@ -525,6 +531,13 @@ final class BuildingChat {
             self.error = String(localized: "Couldn't send. Check your connection and try again.")
             return false
         }
+    }
+
+    /// What a reply quotes: the one line asked for when the message really has it, else all of it.
+    nonisolated static func quoted(_ text: String, line: String?) -> String {
+        guard let line, !line.isEmpty,
+              text.components(separatedBy: .newlines).contains(where: { $0.trimmingCharacters(in: .whitespaces) == line }) else { return text }
+        return line
     }
 
     private func seal(_ p: Payload) async throws {

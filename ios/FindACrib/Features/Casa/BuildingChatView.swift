@@ -21,6 +21,11 @@ struct BuildingChatView: View {
     @State private var detail: BuildingChat.Message?
     @State private var menu: MenuTarget?
     @State private var replyingTo: BuildingChat.Message?
+    @State private var replyLine: String?                 // the one line of it being answered, if a line was pulled
+    @State private var pick: ChatLayout.LinePick?         // a line being pulled out of its bubble
+    @State private var lineFrames: [ChatLayout.LineKey: CGRect] = [:]
+    @State private var flash: ChatLayout.LineKey?         // the line a tapped quote points at
+    @GestureState private var dragging = false
     @State private var reactionsOf: BuildingChat.Message?
     @State private var timeShift: CGFloat = 0
     @State private var replyPull: [Int: CGFloat] = [:]
@@ -169,6 +174,14 @@ struct BuildingChatView: View {
     // after a gap; swipe a bubble right to reply, swipe left to see every
     // message's time; hold one for reactions and Reply / Copy / Delete for
     // you / Unsend; double-tap for a heart; ↓ jumps back to the newest.
+    //
+    // Reply to one line (owner, 2027-01-01, from a screen recording: "Reply
+    // to the question, not the whole message"): in a neighbor's message of
+    // two or more lines, the swipe right pulls out the line under the finger
+    // instead of the whole bubble, moving up or down changes the line, and
+    // letting go starts a reply that quotes that line alone. The quote is
+    // the same `r.t` a reply always carried, so nothing changes on the wire
+    // and older builds and the website show it as they show any reply.
 
     private var visible: [BuildingChat.Message] {
         chat.messages.filter { !chat.blocked.contains($0.sender) && !chat.hidden.contains($0.id) }
@@ -200,6 +213,17 @@ struct BuildingChatView: View {
                     }
                     .padding(.horizontal, 12).padding(.bottom, 12)
                     .frame(maxWidth: 720).frame(maxWidth: .infinity)
+                    .coordinateSpace(name: ChatLayout.room)
+                    .onPreferenceChange(ChatLayout.LineFrames.self) { f in
+                        // Frames move with the row while it is swiped; the resting ones are what a drag is read against.
+                        if pick == nil, timeShift == 0, f != lineFrames { lineFrames = f }
+                    }
+                }
+                // The finger picks a line by moving up and down, so the room holds still meanwhile.
+                .scrollDisabled(pick != nil)
+                .onChange(of: dragging) { _, now in
+                    // A drag the system took away never reports its end: put the line back.
+                    if !now { DispatchQueue.main.async { if !dragging { settlePick() } } }
                 }
                 .refreshable { await chat.refresh() }
                 .scrollDismissesKeyboard(.interactively)
@@ -302,23 +326,64 @@ struct BuildingChatView: View {
         .simultaneousGesture(swipe(m))
     }
 
-    /// Right on a bubble = reply to it; left anywhere = everyone's times.
+    /// Right on a bubble = reply to it (or to the line under the finger, in
+    /// a message of several lines); left anywhere = everyone's times.
     private func swipe(_ m: BuildingChat.Message) -> some Gesture {
-        DragGesture(minimumDistance: 14)
+        DragGesture(minimumDistance: 14, coordinateSpace: .named(ChatLayout.room))
+            .updating($dragging) { _, on, _ in on = true }
             .onChanged { v in
                 let dx = v.translation.width, dy = v.translation.height
+                if let p = pick {
+                    guard p.message == m.id else { return }
+                    let line = ChatLayout.nearestLine(to: v.location.y, in: lineFrames, message: m.id) ?? p.line
+                    let pull = ChatLayout.linePull(dx)
+                    if line != p.line { UISelectionFeedbackGenerator().selectionChanged() }
+                    if (pull >= ChatLayout.replyAt) != (p.pull >= ChatLayout.replyAt) { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+                    pick = .init(message: m.id, line: line, pull: pull)
+                    return
+                }
                 guard abs(dx) > abs(dy) * 1.4 else { return }
-                if dx > 0, m.text != nil { replyPull[m.id] = min(dx * 0.75, 72) }
+                if dx > 0, m.text != nil {
+                    if replyPull[m.id] == nil, let line = ChatLayout.line(at: v.startLocation, in: lineFrames, message: m.id) {
+                        UISelectionFeedbackGenerator().selectionChanged()
+                        pick = .init(message: m.id, line: line, pull: ChatLayout.linePull(dx))
+                    } else {
+                        replyPull[m.id] = min(dx * 0.75, 72)
+                    }
+                }
                 else if dx < 0 { timeShift = max(dx * 0.8, -64) }
             }
             .onEnded { _ in
-                if (replyPull[m.id] ?? 0) >= 56 {
+                if let p = pick, p.message == m.id {
+                    let lines = ChatLayout.answerable(m.text)
+                    if p.pull >= ChatLayout.replyAt, lines.indices.contains(p.line), !lines[p.line].isEmpty {
+                        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                        startReply(m, line: lines[p.line])
+                    }
+                    settlePick()
+                } else if (replyPull[m.id] ?? 0) >= 56 {
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                    replyingTo = m; typing = true
+                    startReply(m)
                 }
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { replyPull[m.id] = nil; timeShift = 0 }
             }
     }
+
+    /// Lets the pulled line spring back into its bubble.
+    private func settlePick() {
+        guard pick != nil else { return }
+        withAnimation(.spring(response: 0.32, dampingFraction: 0.78)) { pick?.pull = 0 } completion: {
+            if pick?.pull == 0 { pick = nil }
+        }
+    }
+
+    /// Starts a reply to a whole message, or to one line of it.
+    private func startReply(_ m: BuildingChat.Message, line: String? = nil) {
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { replyingTo = m; replyLine = line }
+        typing = true
+    }
+
+    private func endReply() { replyingTo = nil; replyLine = nil }
 
     private func bubble(_ m: BuildingChat.Message, first: Bool, last: Bool) -> some View {
         // Joined corners on the sender's side, as a run stacks.
@@ -327,10 +392,19 @@ struct BuildingChatView: View {
             topLeadingRadius: m.mine || first ? big : small, bottomLeadingRadius: m.mine || last ? big : small,
             bottomTrailingRadius: !m.mine || last ? big : small, topTrailingRadius: !m.mine || first ? big : small)
         let readable = m.text != nil
-        return Text(m.text ?? String(localized: "Sent before this phone joined, so it can't be read here"))
-            .font(.se(17)).italic(!readable)
-            .foregroundStyle(!readable ? SE.ink3 : (m.mine ? .white : SE.ink))
-            .multilineTextAlignment(.leading)
+        let lines = m.mine ? [] : ChatLayout.answerable(m.text)
+        return Group {
+            if lines.isEmpty {
+                Text(m.text ?? String(localized: "Sent before this phone joined, so it can't be read here"))
+                    .font(.se(17)).italic(!readable)
+                    .foregroundStyle(!readable ? SE.ink3 : (m.mine ? .white : SE.ink))
+                    .multilineTextAlignment(.leading)
+            } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(lines.enumerated()), id: \.offset) { i, line in lineView(line, .init(message: m.id, line: i)) }
+                }
+            }
+        }
             .padding(.horizontal, 14).padding(.vertical, 9)
             .background(m.mine && readable ? SE.royal : SE.surface, in: shape)
             .overlay { GeometryReader { g in
@@ -342,9 +416,54 @@ struct BuildingChatView: View {
             .accessibilityLabel(a11yLabel(m))
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { openMenu(m, frame: .zero) }
-            .accessibilityAction(named: String(localized: "Reply")) { replyingTo = m; typing = true }
+            .accessibilityAction(named: String(localized: "Reply")) { startReply(m) }
             .accessibilityAction(named: String(localized: "React with a heart")) { heart(m) }
+            // VoiceOver's way to answer one line: an action per line.
+            .accessibilityActions {
+                ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                    if !line.isEmpty { Button(String(localized: "Reply to “\(line)”")) { startReply(m, line: line) } }
+                }
+            }
             .accessibilityIdentifier("chat-message")
+            // Above the rows under it, so a pulled line is never covered.
+            .zIndex(pick?.message == m.id ? 1 : 0)
+    }
+
+    /// One line of a message that can be answered by itself. Pulled, it
+    /// leaves the bubble as a teal pill on a stretching neck, with the reply
+    /// arrow where it started.
+    private func lineView(_ line: String, _ key: ChatLayout.LineKey) -> some View {
+        let pull = pick.flatMap { $0.message == key.message && $0.line == key.line ? $0.pull : nil }
+        let ready = (pull ?? 0) >= ChatLayout.replyAt
+        return Text(line.isEmpty ? " " : line)
+            .font(.se(17)).multilineTextAlignment(.leading)
+            .foregroundStyle(pull != nil ? Color.white : SE.ink)
+            .offset(x: pull ?? 0)
+            // The pill and the arrow are always there, clear until the line
+            // is pulled: put in only then, the pill came a frame after the
+            // text had turned white, and the line blinked out.
+            .background {
+                LineBlob(pull: pull ?? 0).fill(pull != nil ? SE.royal : Color.clear)
+                    .padding(.horizontal, -10).padding(.vertical, -1)
+                    .shadow(color: .black.opacity((pull ?? 0) > 0 ? 0.12 : 0), radius: 4, y: 2)
+            }
+            .background {
+                if flash == key { RoundedRectangle(cornerRadius: 9).fill(SE.royal.opacity(0.2)).padding(.horizontal, -8).padding(.vertical, -1) }
+            }
+            .overlay(alignment: .leading) {
+                Image(systemName: ready ? "arrowshape.turn.up.left.fill" : "arrowshape.turn.up.left")
+                    .font(.system(size: 15, weight: .semibold)).foregroundStyle(SE.royalInk)
+                    .opacity(Double(min(max((pull ?? 0) - 24, 0) / 24, 1))).scaleEffect(ready ? 1.1 : 0.8)
+                    .offset(x: -6)
+                    .animation(.spring(response: 0.25, dampingFraction: 0.7), value: ready)
+                    .accessibilityHidden(true)
+            }
+            .background {
+                if !line.isEmpty {
+                    GeometryReader { g in Color.clear.preference(key: ChatLayout.LineFrames.self, value: [key: g.frame(in: .named(ChatLayout.room))]) }
+                }
+            }
+            .zIndex(pull != nil ? 1 : 0)
     }
 
     private func a11yLabel(_ m: BuildingChat.Message) -> String {
@@ -369,7 +488,14 @@ struct BuildingChatView: View {
             Label(caption, systemImage: "arrowshape.turn.up.left.fill")
                 .font(.se(12)).foregroundStyle(SE.ink3).labelStyle(.titleAndIcon).imageScale(.small)
             Button {
-                if original != nil { withAnimation { proxy.scrollTo(q.id, anchor: .center) } }
+                guard let original else { return }
+                withAnimation { proxy.scrollTo(q.id, anchor: .center) }
+                // A reply to one line lights that line up for a moment.
+                if let i = ChatLayout.answerable(original.text).firstIndex(where: { !$0.isEmpty && String($0.prefix(160)) == q.t }) {
+                    let key = ChatLayout.LineKey(message: original.id, line: i)
+                    withAnimation(.easeOut(duration: 0.2)) { flash = key }
+                    Task { try? await Task.sleep(for: .seconds(1.6)); if flash == key { withAnimation(.easeOut(duration: 0.4)) { flash = nil } } }
+                }
             } label: {
                 Text(q.t).font(.se(15)).foregroundStyle(SE.ink2).lineLimit(2).multilineTextAlignment(.leading)
                     .padding(.horizontal, 12).padding(.vertical, 7)
@@ -430,7 +556,7 @@ struct BuildingChatView: View {
     private func menuActions(_ m: BuildingChat.Message) -> [MessageMenu.Action] {
         var a: [MessageMenu.Action] = []
         if m.text != nil {
-            a.append(.init(title: String(localized: "Reply"), icon: "arrowshape.turn.up.left", id: "chat-menu-reply") { replyingTo = m; typing = true })
+            a.append(.init(title: String(localized: "Reply"), icon: "arrowshape.turn.up.left", id: "chat-menu-reply") { startReply(m) })
             a.append(.init(title: String(localized: "Copy"), icon: "doc.on.doc", id: "chat-menu-copy") { UIPasteboard.general.string = m.text })
         }
         a.append(.init(title: String(localized: "Details"), icon: "info.circle", id: "chat-menu-details") { detail = m })
@@ -455,10 +581,19 @@ struct BuildingChatView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(r.mine ? String(localized: "Replying to yourself") : String(localized: "Replying to \(r.name)"))
                     .font(.se(13, .semibold)).foregroundStyle(SE.ink)
-                Text(r.text ?? "").font(.se(13)).foregroundStyle(SE.ink3).lineLimit(1)
+                if let line = replyLine {
+                    // One line of the message, shown as the piece that was pulled out.
+                    Text(line).font(.se(14)).foregroundStyle(SE.ink).lineLimit(2)
+                        .padding(.horizontal, 11).padding(.vertical, 5)
+                        .background(SE.line.opacity(0.4), in: RoundedRectangle(cornerRadius: 14))
+                        .padding(.top, 2)
+                        .accessibilityIdentifier("chat-reply-line")
+                } else {
+                    Text(r.text ?? "").font(.se(13)).foregroundStyle(SE.ink3).lineLimit(1)
+                }
             }
             Spacer(minLength: 8)
-            Button { withAnimation { replyingTo = nil } } label: {
+            Button { withAnimation { endReply() } } label: {
                 Image(systemName: "xmark").font(.system(size: 14, weight: .semibold)).foregroundStyle(SE.ink2).padding(6)
             }
             .buttonStyle(.plain)
@@ -468,6 +603,7 @@ struct BuildingChatView: View {
         .padding(.horizontal, 16).padding(.vertical, 8)
         .background(SE.surface)
         .overlay(alignment: .top) { Rectangle().fill(SE.line.opacity(0.5)).frame(height: 0.5) }
+        .transition(.move(edge: .bottom).combined(with: .opacity))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("chat-replying")
     }
@@ -482,10 +618,10 @@ struct BuildingChatView: View {
                 .accessibilityIdentifier("chat-input")
             if !empty {
                 Button {
-                    let text = draft, reply = replyingTo
+                    let text = draft, reply = replyingTo, line = replyLine
                     sending = true
                     Task {
-                        if await chat.send(text, name: name, replyTo: reply) { draft = ""; replyingTo = nil }
+                        if await chat.send(text, name: name, replyTo: reply, line: line) { draft = ""; endReply() }
                         sending = false
                     }
                 } label: {
@@ -717,6 +853,46 @@ enum ChatLayout {
         return String(localized: "\(day) at \(time)")
     }
 
+    // MARK: Reply to one line
+
+    static let room = "chat-room"
+    /// How far a line must be pulled for letting go to start a reply, and how far it can go.
+    static let replyAt: CGFloat = 56, pullMax: CGFloat = 150
+
+    struct LineKey: Hashable { let message: Int; let line: Int }
+    struct LinePick: Equatable { let message: Int; var line: Int; var pull: CGFloat }
+    /// Where each answerable line sits in the room, for reading a drag against.
+    struct LineFrames: PreferenceKey {
+        static let defaultValue: [LineKey: CGRect] = [:]
+        static func reduce(value: inout [LineKey: CGRect], nextValue: () -> [LineKey: CGRect]) { value.merge(nextValue()) { $1 } }
+    }
+
+    /// A message's lines when it has two or more with words in them, which
+    /// is when one can be answered by itself; otherwise none. Blank lines
+    /// are kept (as "") so the bubble reads as it was typed.
+    static func answerable(_ text: String?) -> [String] {
+        guard let text else { return [] }
+        let lines = text.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }
+        return lines.filter { !$0.isEmpty }.count >= 2 ? lines : []
+    }
+
+    /// The line a drag starting at `point` is on: inside the bubble's width,
+    /// level with that line. Nil off the text, so the whole bubble is pulled.
+    static func line(at point: CGPoint, in frames: [LineKey: CGRect], message: Int) -> Int? {
+        let mine = frames.filter { $0.key.message == message }
+        guard let minX = mine.values.map(\.minX).min(), let maxX = mine.values.map(\.maxX).max(),
+              point.x >= minX - 14, point.x <= maxX + 14 else { return nil }
+        return mine.first { point.y >= $0.value.minY - 1 && point.y <= $0.value.maxY + 1 }?.key.line
+    }
+
+    /// The line nearest a height, as the finger moves up and down mid-pull.
+    static func nearestLine(to y: CGFloat, in frames: [LineKey: CGRect], message: Int) -> Int? {
+        frames.filter { $0.key.message == message }
+            .min { abs($0.value.midY - y) < abs($1.value.midY - y) }?.key.line
+    }
+
+    static func linePull(_ dx: CGFloat) -> CGFloat { min(max(dx, 0) * 0.85, pullMax) }
+
     static func initials(_ name: String) -> String {
         let words = name.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).prefix(2)
         let s = words.compactMap(\.first).map(String.init).joined().uppercased()
@@ -730,6 +906,36 @@ enum ChatLayout {
         case 2: return String(localized: "\(names[0]) and \(names[1]) are typing…")
         default: return String(localized: "\(names.count) neighbors are typing…")
         }
+    }
+}
+
+/// The pill a pulled line rides in: the pill itself `pull` points to the
+/// right, a small dot left behind where the line was, and a neck between
+/// them that thins as it stretches.
+struct LineBlob: Shape {
+    var pull: CGFloat
+    var animatableData: CGFloat { get { pull } set { pull = newValue } }
+
+    func path(in r: CGRect) -> Path {
+        let h = r.height
+        let pill = Path(roundedRect: r.offsetBy(dx: pull, dy: 0), cornerRadius: h / 2)
+        guard pull > 1 else { return pill }
+        let dot = max(h * 0.3, h / 2 - pull * 0.05)                 // the dot shrinks a little as the line leaves
+        let cx = r.minX + dot + pull * 0.38, cy = r.midY
+        let neck = max(2.2, dot - pull * 0.09)                      // half the neck's thickness at its middle
+        // The neck meets the pill inside its round end and narrower than
+        // it, so the pill keeps its shoulders instead of tapering away.
+        let join = h * 0.36
+        let x0 = cx, x1 = r.minX + pull + h * 0.3, mid = (x0 + x1) / 2
+        var tail = Path()
+        tail.move(to: CGPoint(x: x0, y: cy - dot))
+        tail.addQuadCurve(to: CGPoint(x: mid, y: cy - neck), control: CGPoint(x: (x0 + mid) / 2, y: cy - neck))
+        tail.addQuadCurve(to: CGPoint(x: x1, y: cy - join), control: CGPoint(x: (mid + x1) / 2, y: cy - neck))
+        tail.addLine(to: CGPoint(x: x1, y: cy + join))
+        tail.addQuadCurve(to: CGPoint(x: mid, y: cy + neck), control: CGPoint(x: (mid + x1) / 2, y: cy + neck))
+        tail.addQuadCurve(to: CGPoint(x: x0, y: cy + dot), control: CGPoint(x: (x0 + mid) / 2, y: cy + neck))
+        tail.closeSubpath()
+        return pill.union(Path(ellipseIn: CGRect(x: cx - dot, y: cy - dot, width: dot * 2, height: dot * 2))).union(tail)
     }
 }
 

@@ -339,6 +339,54 @@ final class ChatLayoutTests: XCTestCase {
         UserDefaults.standard.removeObject(forKey: BuildingChat.hiddenKey(bbl))
     }
 
+    /// Reply to one line (owner, 2027-01-01): only a message of two or more
+    /// lines with words in them offers its lines, a drag is read against
+    /// where those lines sit, and the quote is that line alone.
+    func testAMessageOfSeveralLinesOffersEachLine() {
+        XCTAssertEqual(ChatLayout.answerable("Is 8 still good?\nCan I bring Jo?\nNeed a ride?"), ["Is 8 still good?", "Can I bring Jo?", "Need a ride?"])
+        XCTAssertEqual(ChatLayout.answerable("One\n\n  Two  "), ["One", "", "Two"], "a blank line stays, so the bubble reads as typed")
+        for one in ["Just one line", "One line\n", "\n\nOne line\n  ", ""] { XCTAssertEqual(ChatLayout.answerable(one), [], one) }
+        XCTAssertEqual(ChatLayout.answerable(nil), [], "a message this phone can't read has no lines")
+    }
+
+    func testADragIsReadAgainstWhereTheLinesSit() {
+        let frames: [ChatLayout.LineKey: CGRect] = [
+            .init(message: 7, line: 0): CGRect(x: 50, y: 100, width: 200, height: 22),
+            .init(message: 7, line: 1): CGRect(x: 50, y: 122, width: 160, height: 44),      // a wrapped line is taller
+            .init(message: 7, line: 2): CGRect(x: 50, y: 166, width: 120, height: 22),
+            .init(message: 9, line: 0): CGRect(x: 50, y: 300, width: 90, height: 22),
+        ]
+        XCTAssertEqual(ChatLayout.line(at: CGPoint(x: 60, y: 110), in: frames, message: 7), 0)
+        XCTAssertEqual(ChatLayout.line(at: CGPoint(x: 240, y: 150), in: frames, message: 7), 1, "anywhere across the bubble, level with the line")
+        XCTAssertEqual(ChatLayout.line(at: CGPoint(x: 60, y: 180), in: frames, message: 7), 2)
+        XCTAssertNil(ChatLayout.line(at: CGPoint(x: 20, y: 110), in: frames, message: 7), "the avatar beside the bubble pulls the whole message")
+        XCTAssertNil(ChatLayout.line(at: CGPoint(x: 300, y: 110), in: frames, message: 7), "so does the empty room to its right")
+        XCTAssertNil(ChatLayout.line(at: CGPoint(x: 60, y: 110), in: frames, message: 3), "a message of one line has no lines to pull")
+        XCTAssertEqual(ChatLayout.nearestLine(to: 40, in: frames, message: 7), 0, "above the bubble still means its first line")
+        XCTAssertEqual(ChatLayout.nearestLine(to: 140, in: frames, message: 7), 1)
+        XCTAssertEqual(ChatLayout.nearestLine(to: 900, in: frames, message: 7), 2, "and below it the last, never another message's")
+        XCTAssertEqual(ChatLayout.linePull(-30), 0)
+        XCTAssertEqual(ChatLayout.linePull(1000), ChatLayout.pullMax)
+        XCTAssertGreaterThan(ChatLayout.linePull(80), ChatLayout.replyAt, "a short pull is enough to reply")
+    }
+
+    func testAReplyToOneLineQuotesThatLineAlone() {
+        let text = "Is the heat back for everyone?\n  Did the super come by?\nShould we still call 311?"
+        XCTAssertEqual(BuildingChat.quoted(text, line: "Did the super come by?"), "Did the super come by?")
+        XCTAssertEqual(BuildingChat.quoted(text, line: nil), text, "no line picked quotes the whole message")
+        XCTAssertEqual(BuildingChat.quoted(text, line: "Something nobody wrote"), text, "a line the message does not have is never quoted")
+        XCTAssertEqual(BuildingChat.quoted(text, line: ""), text)
+    }
+
+    func testThePulledLineStretchesFromWhereItStarted() {
+        let r = CGRect(x: 0, y: 0, width: 120, height: 24)
+        XCTAssertEqual(LineBlob(pull: 0).path(in: r).boundingRect, r, "at rest it is just the line's pill")
+        let out = LineBlob(pull: 100).path(in: r).boundingRect
+        XCTAssertEqual(out.maxX, 220, accuracy: 0.5, "the pill rides out with the finger")
+        XCTAssertLessThan(out.minX, 60, "and stays joined to a dot near where it was")
+        XCTAssertEqual(out.height, 24, accuracy: 0.5, "without growing taller than the line")
+    }
+
     func testInitialsAndTypingLine() {
         XCTAssertEqual(ChatLayout.initials("Maria, 4B"), "M4")
         XCTAssertEqual(ChatLayout.initials("devon"), "D")

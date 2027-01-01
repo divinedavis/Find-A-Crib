@@ -241,4 +241,68 @@ extension FindACribUITests {
         XCTAssertTrue(app.descendants(matching: .any)["chat-detail"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["chat-detail-report"].exists, "with Report")
     }
+
+    /// Reply to one line (owner, 2027-01-01, from a screen recording: "Reply
+    /// to the question, not the whole message"): in a neighbor's message of
+    /// several lines, pulling a line right quotes that line alone; the ✕
+    /// takes it back; a message of one line is still answered whole.
+    func testBuildingChatRepliesToOneLine() throws {
+        app.terminate()
+        app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--casa-demo", "--chat-demo", "--tab", "casa"]
+        app.launch()
+        let chat = app.buttons["casa-chat"]
+        XCTAssertTrue(chat.waitForExistence(timeout: 20))
+        chat.tap()
+        func message(_ text: String) -> XCUIElement {
+            app.descendants(matching: .any).matching(identifier: "chat-message").matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+        }
+        let three = message("Did the super come by?")
+        XCTAssertTrue(three.waitForExistence(timeout: 5), "the demo room has a message of three lines")
+        let replying = app.descendants(matching: .any)["chat-replying"]
+        let lineChip = app.staticTexts["chat-reply-line"]
+        // The bubble is three lines tall: pull the one at this height to the right.
+        func pull(line: Int, hold: TimeInterval = 0) {
+            let start = three.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: (Double(line) + 0.5) / 3))
+            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 150, dy: 0)), withVelocity: .slow, thenHoldForDuration: hold)
+        }
+
+        pull(line: 2, hold: 1.2)
+        XCTAssertTrue(replying.waitForExistence(timeout: 3), "pulling a line right starts a reply")
+        XCTAssertTrue(lineChip.exists, "with the line as its own chip")
+        XCTAssertEqual(lineChip.label, "Should we still call 311?", "the last line, and only it")
+        let chipShot = XCTAttachment(screenshot: app.screenshot()); chipShot.name = "line-reply-chip-last"; chipShot.lifetime = .keepAlways; add(chipShot)
+
+        // The ✕ takes it back; another line can be picked instead.
+        app.buttons["chat-reply-cancel"].tap()
+        XCTAssertTrue(replying.waitForNonExistence(timeout: 3))
+        pull(line: 1, hold: 1.2)
+        XCTAssertTrue(lineChip.waitForExistence(timeout: 3))
+        XCTAssertEqual(lineChip.label, "Did the super come by?")
+        let chip = XCTAttachment(screenshot: app.screenshot()); chip.name = "line-reply-chip"; chip.lifetime = .keepAlways; add(chip)
+
+        // Sent, the reply quotes that one line and nothing else of the message.
+        let input = app.textFields["chat-input"].exists ? app.textFields["chat-input"] : app.textViews["chat-input"]
+        input.tap(); input.typeText("Yes, at 9")
+        app.buttons["chat-send"].tap()
+        XCTAssertTrue(message("Yes, at 9").waitForExistence(timeout: 3))
+        XCTAssertFalse(replying.exists, "the reply bar clears once sent")
+        // The quote reads as its caption then the line, or as the line's own button; the message it
+        // came from holds all three lines, so anything naming another of them is not the quote.
+        let quote = app.descendants(matching: .any).matching(NSPredicate(
+            format: "label ENDSWITH %@ AND NOT (label CONTAINS %@) AND NOT (label CONTAINS %@)",
+            "Did the super come by?", "Is the heat back", "call 311")).firstMatch
+        XCTAssertTrue(quote.waitForExistence(timeout: 3), "the quote is the line that was pulled, and only it")
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "chat-quote").count, 2, "the demo's reply and this one")
+        let sent = XCTAttachment(screenshot: app.screenshot()); sent.name = "line-reply-sent"; sent.lifetime = .keepAlways; add(sent)
+
+        // A message of one line has no lines to pull: the whole of it is quoted.
+        if app.keyboards.firstMatch.exists { app.swipeDown(velocity: .fast) }
+        let one = message("Radiators are cold")
+        if one.exists && one.isHittable {
+            let start = one.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 160, dy: 0)))
+            XCTAssertTrue(replying.waitForExistence(timeout: 3))
+            XCTAssertFalse(lineChip.exists, "a one-line message is answered whole")
+        }
+    }
 }

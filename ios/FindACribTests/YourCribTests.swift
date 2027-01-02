@@ -408,6 +408,24 @@ final class ChatLayoutTests: XCTestCase {
         XCTAssertEqual(TextSize.points(11, at: .extraSmall, upTo: 1.6), 9, "a cap never stops text getting smaller")
     }
 
+    // The chat's own colours (owner picked "ink", 2027-01-02).
+    func testTheChatsColoursAreReadableInLightAndDark() {
+        let t = ChatTheme.current
+        XCTAssertEqual(t.id, "ink")
+        for dark in [false, true] {
+            func hex(_ tone: ChatTheme.Tone) -> UInt32 { dark ? tone.dark : tone.light }
+            let pairs: [(String, ChatTheme.Tone, ChatTheme.Tone)] = [
+                ("your text, top of the bubble", t.mineText, t.mineTop), ("your text, bottom of the bubble", t.mineText, t.mineBottom),
+                ("a neighbor's text", t.theirsText, t.theirs), ("Send's arrow", t.onAccent, t.accent),
+                ("the accent on the room", t.accentInk, t.room), ("the accent on a bubble", t.accentInk, t.theirs),
+                ("names and times on the room", t.soft, t.room), ("the unreadable-message note on a bubble", t.soft, t.theirs)]
+            for (what, a, b) in pairs {
+                XCTAssertGreaterThanOrEqual(ChatTheme.contrast(hex(a), hex(b)), 4.5, "\(dark ? "dark" : "light"): \(what)")
+            }
+        }
+        XCTAssertEqual(ChatTheme.contrast(0x000000, 0xFFFFFF), 21, accuracy: 0.01)
+    }
+
     func testInitialsAndTypingLine() {
         XCTAssertEqual(ChatLayout.initials("Maria, 4B"), "M4")
         XCTAssertEqual(ChatLayout.initials("devon"), "D")

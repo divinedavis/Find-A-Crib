@@ -408,6 +408,24 @@ final class ChatLayoutTests: XCTestCase {
         XCTAssertEqual(TextSize.points(11, at: .extraSmall, upTo: 1.6), 9, "a cap never stops text getting smaller")
     }
 
+    // PREVIEW: the five chat looks shown to the owner, 2027-01-01.
+    func testEveryChatLookIsReadableInLightAndDark() {
+        XCTAssertEqual(ChatTheme.previews.map(\.id), ["harbor", "sunset", "grape", "forest", "ink"])
+        for t in ChatTheme.previews + [.standard] {
+            for dark in [false, true] {
+                func hex(_ tone: ChatTheme.Tone) -> UInt32 { dark ? tone.dark : tone.light }
+                let pairs: [(String, ChatTheme.Tone, ChatTheme.Tone)] = [
+                    ("your text, top of the bubble", t.mineText, t.mineTop), ("your text, bottom of the bubble", t.mineText, t.mineBottom),
+                    ("a neighbor's text", t.theirsText, t.theirs), ("Send's arrow", t.onAccent, t.accent),
+                    ("the accent on the wallpaper", t.accentInk, t.room), ("the accent on a bubble", t.accentInk, t.theirs),
+                    ("names and times", t.soft, t.room)]
+                for (what, a, b) in pairs {
+                    XCTAssertGreaterThanOrEqual(ChatTheme.contrast(hex(a), hex(b)), 4.5, "\(t.name) \(dark ? "dark" : "light"): \(what)")
+                }
+            }
+        }
+    }
+
     func testInitialsAndTypingLine() {
         XCTAssertEqual(ChatLayout.initials("Maria, 4B"), "M4")
         XCTAssertEqual(ChatLayout.initials("devon"), "D")

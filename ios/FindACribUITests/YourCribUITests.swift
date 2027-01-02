@@ -242,6 +242,37 @@ extension FindACribUITests {
         XCTAssertTrue(app.buttons["chat-detail-report"].exists, "with Report")
     }
 
+    /// PREVIEW capture, not a check of shipped behaviour: the building chat
+    /// in each of the five looks, light and dark, and one with a line pulled
+    /// out (owner, 2027-01-01: "show me different variations of a modern
+    /// chat theme with varying colors. Show 5 examples").
+    func testChatThemePreviews() throws {
+        func shot(_ name: String) { let a = XCTAttachment(screenshot: app.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a) }
+        for theme in ["standard", "harbor", "sunset", "grape", "forest", "ink"] {
+            for scheme in ["light", "dark"] {
+                app.terminate()
+                app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--casa-demo", "--chat-demo", "--tab", "casa",
+                                       "--chat-theme", theme, "--chat-draft", "On my way down", "--\(scheme)"]
+                app.launch()
+                let chat = app.buttons["casa-chat"]
+                XCTAssertTrue(chat.waitForExistence(timeout: 20))
+                chat.tap()
+                let three = app.descendants(matching: .any).matching(identifier: "chat-message")
+                    .matching(NSPredicate(format: "label CONTAINS %@", "Did the super come by?")).firstMatch
+                XCTAssertTrue(three.waitForExistence(timeout: 8), "\(theme) \(scheme) opens")
+                // A draft is in the box, so Send shows in the look's colour.
+                XCTAssertTrue(app.buttons["chat-send"].waitForExistence(timeout: 3))
+                shot("theme-\(theme)-\(scheme)")
+                guard scheme == "light", theme != "standard" else { continue }
+                // The middle line pulled out and let go: the reply chip in the look's accent.
+                let from = three.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.5))
+                from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 150, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0.3)
+                XCTAssertTrue(app.staticTexts["chat-reply-line"].waitForExistence(timeout: 3), "\(theme): a line can be pulled")
+                shot("theme-\(theme)-reply")
+            }
+        }
+    }
+
     /// The chat's type follows the phone's text size (owner, 2027-01-01:
     /// "Font size needs to match accessibility settings on the phone"). The
     /// same room at the default, the smallest and a large accessibility

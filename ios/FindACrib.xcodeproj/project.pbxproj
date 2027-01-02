@@ -378,7 +378,7 @@
 		FAA77791FAD208C445611DEA /* Packet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Packet.swift; sourceTree = "<group>"; };
 		FB51C70DACD7328FC6AD6688 /* LiveCardCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveCardCapture.swift; sourceTree = "<group>"; };
 		FDE69BC9B256A2A19BA049C9 /* LiveSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveSettingsView.swift; sourceTree = "<group>"; };
-		"TEMP_4C7EF54C-EAF2-4DCE-B47A-3EE323D19F56" /* Secrets.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Secrets.xcconfig; sourceTree = "<group>"; };
+		"TEMP_61A9260D-27CB-4443-A9E0-E214832BCC70" /* Secrets.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Secrets.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -757,10 +757,10 @@
 			path = Models;
 			sourceTree = "<group>";
 		};
-		"TEMP_8CA4DC24-3CED-429A-B174-981A67CFEAB1" /* ios */ = {
+		"TEMP_2047330D-7E9F-497B-92CC-5944093B3390" /* ios */ = {
 			isa = PBXGroup;
 			children = (
-				"TEMP_4C7EF54C-EAF2-4DCE-B47A-3EE323D19F56" /* Secrets.xcconfig */,
+				"TEMP_61A9260D-27CB-4443-A9E0-E214832BCC70" /* Secrets.xcconfig */,
 			);
 			path = ios;
 			sourceTree = "<group>";
@@ -1194,7 +1194,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 198;
+				CURRENT_PROJECT_VERSION = 199;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -1228,7 +1228,7 @@
 		};
 		4A043B04EA1D2F1BD0250C61 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_4C7EF54C-EAF2-4DCE-B47A-3EE323D19F56" /* Secrets.xcconfig */;
+			baseConfigurationReference = "TEMP_61A9260D-27CB-4443-A9E0-E214832BCC70" /* Secrets.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -1270,7 +1270,7 @@
 		};
 		7B4EAA1664EF270AD8C579E8 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = "TEMP_4C7EF54C-EAF2-4DCE-B47A-3EE323D19F56" /* Secrets.xcconfig */;
+			baseConfigurationReference = "TEMP_61A9260D-27CB-4443-A9E0-E214832BCC70" /* Secrets.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -1344,7 +1344,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 198;
+				CURRENT_PROJECT_VERSION = 199;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;

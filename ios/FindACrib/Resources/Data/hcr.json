@@ -1,6 +1,6 @@
 {
-"updated": 1798769103,
-"updated_iso": "2027-01-01T02:05:03+00:00",
+"updated": 1798841103,
+"updated_iso": "2027-01-01T22:05:03+00:00",
 "count": 50,
 "listings": [
 {
@@ -49,6 +49,7 @@
 "url": "https://housingsearch.hcr.ny.gov/housing/s/waitlist/a0Ycs00001kWz8bEAC/detail",
 "info": "https://housingsearch.hcr.ny.gov/housing/s/\r\n\r\n* Rents effective as of July 2026, assumes 1-year lease, includes heat and hot water.\r\nIncome guidelines & permitted household size are subject to change.\r\n**Minimum income listed may not apply to applicants with Section 8 or other qualifying rental subsidies. Asset limits may apply.",
 "desc": "Affordable Rental Housing in New Construction building in Highbridge section of the Bronx. Quiet street walking distance to transit and Yankee Stadium. Passive house building design means quiet, healthy interior with high energy efficiency. Central air, elevator, on-site superintendent, laundry facilities. 2 community rooms, 1 for Seniors age 62+. One current vacancy, 36 of the 44 units in the bui",
+"laundry": "building",
 "image": "https://housingsearch.hcr.ny.gov/housing/file-asset/069cs00001u5XU4AAM?oid=00D8y0000008f2F",
 "senior": false,
 "accessible": false,
@@ -61,8 +62,7 @@
 "lat": 40.83646,
 "lng": -73.9248
 }
-],
-"laundry": "building"
+]
 },
 {
 "id": "a0Ycs00000iQZosEAG",
@@ -230,12 +230,12 @@
 "url": "https://housingsearch.hcr.ny.gov/housing/s/waitlist/a0Ycs00001nyK1CEAU/detail",
 "info": null,
 "desc": "At Brookdale Village, seniors enjoy a safe, and connected community. Our elevator buildings include 24-hour security, onsite service coordinators, laundry facilities, and community rooms for gatherings and activities. Enjoy an onsite senior center, fun planned social events, and the convenience of limited onsite parking. Perfectly located near public transportation, Brookdale Village is just a sho",
+"laundry": "building",
 "image": "https://nyshcr.my.site.com/housing/file-asset/069cs00001zQby2AAC?oid=00D8y0000008f2FEAQ",
 "senior": true,
 "accessible": false,
 "approx": false,
-"buildings": [],
-"laundry": "building"
+"buildings": []
 },
 {
 "id": "a0Ycs00001nyK1KEAU",
@@ -542,6 +542,7 @@
 "url": "https://housingsearch.hcr.ny.gov/housing/s/waitlist/a0Ycs00000lkASmEAM/detail",
 "info": "Amenities: *parking garage, game room, art room, karaoke lounge, *music practice room, \nco-working space, fitness center, lounge, *two party rooms, outdoor courtyard, two interior courtyards, rooftop terrace, *building storage, *on-site laundry room, outdoor terrace  (*Additional fees apply). The building is pet-friendly, limit of 2 pets (limited to cats/and or dogs), 40-pound max per pet, breed restrictions apply. Tenants are responsible for electricity including stove and heating. Rent includes hot water.",
 "desc": "69 UNITS AT 405-407 West 206th Steet Inwood, New York City, New York County. There is no maximum income limit. Rents are based on 2025 120% AMI. Rents are subject to change. Please contact leasing team via RentMiramar.com for full application requirements.",
+"laundry": "building",
 "image": "https://housingsearch.hcr.ny.gov/housing/file-asset/069cs00000lONOcAAO?oid=00D8y0000008f2F",
 "senior": false,
 "accessible": false,
@@ -561,8 +562,7 @@
 "lat": 40.86345,
 "lng": -73.9176
 }
-],
-"laundry": "building"
+]
 },
 {
 "id": "a0Ycs00001nyK10EAE",
@@ -580,6 +580,7 @@
 "url": "https://housingsearch.hcr.ny.gov/housing/s/waitlist/a0Ycs00001nyK10EAE/detail",
 "info": null,
 "desc": "A 23-story cooperative with sweeping views of the Hudson, Harlem Rivers and Fort Tryon Park. Many apartments feature large private terraces allowing residents to enjoy the beauty of surrounding environment. The apartments are equipped with spacious and ample closets and large bedroom layout. Conveniently located near local schools P.S 152, P.S 189 and George Washington High School. As well as majo",
+"laundry": "building",
 "image": "https://nyshcr.my.site.com/housing/file-asset/069cs00001zQB7eAAG?oid=00D8y0000008f2FEAQ",
 "senior": false,
 "accessible": false,
@@ -662,6 +663,7 @@
 "url": "https://housingsearch.hcr.ny.gov/housing/s/waitlist/a0Ycs00001nyK11EAE/detail",
 "info": null,
 "desc": "Inwood Tower is a Mitchell-Lama cooperative in Upper Manhattan offering affordable housing in a professionally managed high-rise. Amenities include 11-hour security, on-site management and superintendent, laundry facilities, elevators, and on-site parking (subject to availability). Heat, hot water, gas, and electricity are included in the monthly maintenance, with convenient access to public trans",
+"laundry": "building",
 "image": "https://nyshcr.my.site.com/housing/file-asset/069cs00001zR0oNAAS?oid=00D8y0000008f2FEAQ",
 "senior": false,
 "accessible": false,
@@ -674,8 +676,7 @@
 "lat": 40.857565,
 "lng": -73.928209
 }
-],
-"laundry": "building"
+]
 },
 {
 "id": "a0Ycs00001nyK12EAE",
@@ -693,12 +694,12 @@
 "url": "https://housingsearch.hcr.ny.gov/housing/s/waitlist/a0Ycs00001nyK12EAE/detail",
 "info": null,
 "desc": "James Lenox House, located in the Upper East Side Historic District, consists of 12 floors with 99 apartments (88 studio and 11 One-bedroom). Amenities include gas and electricity (included in rent), ground flooor living room, well-stocked library, Arts and Crafts Room with three PCs for residents' use. The basement includes an activities room, laundry room and backyard patio.",
+"laundry": "building",
 "image": "https://nyshcr.my.site.com/housing/file-asset/069cs00002gnl9XAAQ?oid=00D8y0000008f2FEAQ",
 "senior": false,
 "accessible": false,
 "approx": false,
-"buildings": [],
-"laundry": "building"
+"buildings": []
 },
 {
 "id": "a0Ycs00001nyK13EAE",
@@ -1098,6 +1099,7 @@
 "url": "https://housingsearch.hcr.ny.gov/housing/s/waitlist/a0Ycs00002WASPOEA5/detail",
 "info": "No pets are allowed (this does not apply to Service or Support Animals).\r\nIncome guidelines and permitted household size are subject to change.\r\nMinimum incomes listed may not apply to applicants with Section 8 or other qualifying rental subsidies.",
 "desc": "Pitkin Avenue Residences will deliver high-quality, service-enriched housing designed to promote long-term stability and health, a rooftop garden with a solar canopy, and convenient access to healthcare across the street. Currently accepting applications for 17 studio units available at 50% and 60% AMI. The building includes spacious backyard, rooftop terrace, laundry room, community room with sha",
+"laundry": "building",
 "image": "https://nyshcr.my.site.com/housing/file-asset/069cs000022F22ZAAS?oid=00D8y0000008f2FEAQ",
 "senior": false,
 "accessible": true,
@@ -1110,8 +1112,7 @@
 "lat": 40.67504,
 "lng": -73.87589
 }
-],
-"laundry": "building"
+]
 },
 {
 "id": "a0Ycs00001nyK0mEAE",
@@ -1450,6 +1451,7 @@
 "url": "https://housingsearch.hcr.ny.gov/housing/s/waitlist/a0Ycs00001nyK0oEAE/detail",
 "info": "https://awh-inc.com/",
 "desc": "Amalgamated Warbasse Houses, Inc. is a New York State Mitchell-Lama Cooperative located in Brooklyn, New York. Warbasse consists of five 24 story buildings with 2,585 units, (1,415 are 1 bedroom units), professional offices on lobby levels, a shopping center with a bank, pharmacy, and supermarket as well its own power plant. Amenities include: Air conditioning, gas and electricity (included in mon",
+"laundry": "building",
 "image": "https://nyshcr.my.site.com/housing/file-asset/069cs00001zQyZkAAK?oid=00D8y0000008f2FEAQ",
 "senior": false,
 "accessible": false,

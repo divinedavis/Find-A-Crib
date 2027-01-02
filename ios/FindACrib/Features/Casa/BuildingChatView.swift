@@ -708,10 +708,24 @@ struct MessageMenu: View {
     let actions: [Action]
     let close: () -> Void
     @AppStorage(BuildingChat.nameKey) private var name = ""
-    @State private var more = false
+    @State var more = false
 
     var body: some View {
         GeometryReader { g in
+            // PREVIEW: `--chat-menu <style>` draws one of five other menus (ChatMenuPreviews).
+            switch Self.previewStyle {
+            case "sheet": sheetStyle(g)
+            case "pill": pillStyle(g)
+            case "tiles": tilesStyle(g)
+            case "glass": glassStyle(g)
+            case "bar": barStyle(g)
+            default: classic(g)
+            }
+        }
+        .ignoresSafeArea(.keyboard)
+    }
+
+    private func classic(_ g: GeometryProxy) -> some View {
             let m = target.message
             let mine = chat.reactions(on: m.id).first(where: \.mine)?.emoji
             let origin = g.frame(in: .global).origin
@@ -722,7 +736,7 @@ struct MessageMenu: View {
             let need = 60 + bubbleH + 10 + menuHeight + (more ? 110 : 0)
             let wantTop = target.frame == .zero ? (g.size.height - need) / 2 : target.frame.minY - origin.y - 60
             let top = min(max(wantTop, g.safeAreaInsets.top + 8), max(g.safeAreaInsets.top + 8, g.size.height - need - 12))
-            ZStack(alignment: .top) {
+            return ZStack(alignment: .top) {
                 Rectangle().fill(.ultraThinMaterial).overlay(Color.black.opacity(0.15))
                     .ignoresSafeArea()
                     .onTapGesture(perform: close)
@@ -760,11 +774,9 @@ struct MessageMenu: View {
                 .padding(.top, top)
             }
             .transition(.opacity)
-        }
-        .ignoresSafeArea(.keyboard)
     }
 
-    private func emojiBar(_ m: BuildingChat.Message, current: String?) -> some View {
+    func emojiBar(_ m: BuildingChat.Message, current: String?) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 4) {
                 ForEach(BuildingChat.quickReactions, id: \.self) { e in emojiButton(e, m: m, current: current) }
@@ -787,7 +799,7 @@ struct MessageMenu: View {
         .opacity(m.text == nil ? 0 : 1)
     }
 
-    private func emojiButton(_ e: String, m: BuildingChat.Message, current: String?) -> some View {
+    func emojiButton(_ e: String, m: BuildingChat.Message, current: String?) -> some View {
         Button {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             close()

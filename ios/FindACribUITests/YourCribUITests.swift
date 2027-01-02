@@ -242,6 +242,36 @@ extension FindACribUITests {
         XCTAssertTrue(app.buttons["chat-detail-report"].exists, "with Report")
     }
 
+    /// PREVIEW capture, not a check of shipped behaviour: the hold menu as it
+    /// is, and five other shapes for it (owner, 2027-01-02: "can you give me
+    /// 5 modern alternatives to this feature").
+    func testChatMenuPreviews() throws {
+        func shot(_ name: String) { let a = XCTAttachment(screenshot: app.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a) }
+        for style in ["today", "sheet", "pill", "tiles", "glass", "bar"] {
+            for scheme in ["light", "dark"] {
+                app.terminate()
+                app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--casa-demo", "--chat-demo", "--tab", "casa",
+                                       "--chat-menu", style, "--\(scheme)"]
+                app.launch()
+                let chat = app.buttons["casa-chat"]
+                XCTAssertTrue(chat.waitForExistence(timeout: 20))
+                chat.tap()
+                let theirs = app.descendants(matching: .any).matching(identifier: "chat-message")
+                    .matching(NSPredicate(format: "label CONTAINS %@", "Same in 2A")).firstMatch
+                XCTAssertTrue(theirs.waitForExistence(timeout: 8), "\(style) \(scheme) opens")
+                theirs.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.5)).press(forDuration: 0.8)
+                XCTAssertTrue(app.buttons["chat-menu-reply"].waitForExistence(timeout: 3), "\(style): the menu opens with Reply")
+                sleep(1)
+                shot("menu-\(style)-\(scheme)")
+                if style == "pill" {
+                    app.buttons["chat-menu-more"].tap()
+                    XCTAssertTrue(app.buttons["chat-menu-block"].waitForExistence(timeout: 3), "the rest is one tap away")
+                    shot("menu-pill-more-\(scheme)")
+                }
+            }
+        }
+    }
+
     /// The chat's type follows the phone's text size (owner, 2027-01-01:
     /// "Font size needs to match accessibility settings on the phone"). The
     /// same room at the default, the smallest and a large accessibility

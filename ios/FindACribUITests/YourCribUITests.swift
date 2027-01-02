@@ -180,7 +180,7 @@ extension FindACribUITests {
     /// Building chat room in Instagram's layout (owner, 2026-10-23, from a
     /// screen recording): yours on the right, neighbors' on the left; centred
     /// time lines; a reply quote and a reaction; hold for reactions + menu;
-    /// swipe right to reply; Unsend; typing bubble; details in a sheet.
+    /// swipe right to reply; Unsend; typing bubble.
     func testBuildingChatRoomLayoutAndTyping() throws {
         app.terminate()
         app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--casa-demo", "--chat-demo", "--tab", "casa"]
@@ -206,11 +206,17 @@ extension FindACribUITests {
         XCTAssertFalse(app.staticTexts["You"].exists, "your messages carry no \"You\" label")
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "building-chat-room"; shot.lifetime = .keepAlways; add(shot)
 
-        // Hold a neighbor's message: reactions above, actions below.
+        // Hold a neighbor's message: reactions above, the actions below as
+        // tiles, three to a row (owner, 2027-01-02: "Let's do 3 (tiles)").
         theirs.press(forDuration: 0.6)
         XCTAssertTrue(app.descendants(matching: .any)["chat-hold-menu"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.buttons["chat-menu-reply"].exists && app.buttons["chat-menu-report"].exists)
+        let tiles = ["reply", "copy", "delete", "report", "block"].map { app.buttons["chat-menu-\($0)"] }
+        XCTAssertTrue(tiles.allSatisfy(\.exists), "a neighbor's message: Reply, Copy, Delete for you, Report, Block")
+        XCTAssertEqual(tiles[0].frame.midY, tiles[2].frame.midY, accuracy: 2, "the first three share a row")
+        XCTAssertLessThan(tiles[0].frame.maxX, tiles[1].frame.minX + 1, "side by side")
+        XCTAssertGreaterThan(tiles[3].frame.minY, tiles[0].frame.maxY - 1, "and the fourth starts the next row")
         XCTAssertFalse(app.buttons["chat-menu-unsend"].exists, "only your own messages can be unsent")
+        XCTAssertFalse(app.buttons["chat-menu-details"].exists, "Details is gone: Unsend took its place")
         let held = XCTAttachment(screenshot: app.screenshot()); held.name = "building-chat-hold"; held.lifetime = .keepAlways; add(held)
         app.buttons["chat-react-😂"].tap()
         XCTAssertTrue(app.buttons["chat-reactions"].waitForExistence(timeout: 3))
@@ -228,18 +234,19 @@ extension FindACribUITests {
         XCTAssertFalse(app.descendants(matching: .any)["chat-replying"].exists, "the reply bar clears once sent")
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "chat-quote").count, 2)
 
-        // Unsend it.
-        sent.press(forDuration: 0.6)
-        XCTAssertTrue(app.buttons["chat-menu-unsend"].waitForExistence(timeout: 3))
-        app.buttons["chat-menu-unsend"].tap()
+        // Hold your own: Unsend sits third, where Details was, and there is
+        // nobody to report or block. Unsend takes the message out of the room.
+        // (Pressed inside the bubble: a short bubble's row is wider than it.)
+        sent.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).press(forDuration: 0.6)
+        let unsend = app.buttons["chat-menu-unsend"]
+        XCTAssertTrue(unsend.waitForExistence(timeout: 3), "your own message can be unsent")
+        XCTAssertEqual(unsend.frame.midY, app.buttons["chat-menu-reply"].frame.midY, accuracy: 2, "on the first row")
+        XCTAssertGreaterThan(unsend.frame.minX, app.buttons["chat-menu-copy"].frame.maxX - 1, "after Copy")
+        XCTAssertTrue(app.buttons["chat-menu-delete"].exists)
+        XCTAssertFalse(app.buttons["chat-menu-report"].exists || app.buttons["chat-menu-block"].exists)
+        let own = XCTAttachment(screenshot: app.screenshot()); own.name = "building-chat-hold-own"; own.lifetime = .keepAlways; add(own)
+        unsend.tap()
         XCTAssertTrue(sent.waitForNonExistence(timeout: 3), "unsent messages leave the room")
-
-        // Details stay one sheet away.
-        theirs.press(forDuration: 0.6)
-        XCTAssertTrue(app.buttons["chat-menu-details"].waitForExistence(timeout: 3))
-        app.buttons["chat-menu-details"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["chat-detail"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["chat-detail-report"].exists, "with Report")
     }
 
     /// The chat's type follows the phone's text size (owner, 2027-01-01:

@@ -18,7 +18,6 @@ struct BuildingChatView: View {
     @State private var reporting: BuildingChat.Message?
     @State private var reported = false
     @State private var confirmLeave = false
-    @State private var detail: BuildingChat.Message?
     @State private var menu: MenuTarget?
     @State private var replyingTo: BuildingChat.Message?
     @State private var replyLine: String?                 // the one line of it being answered, if a line was pulled
@@ -92,11 +91,6 @@ struct BuildingChatView: View {
         .alert(String(localized: "Thanks — we'll review it within 24 hours."), isPresented: $reported) { Button("OK", role: .cancel) {} }
         .confirmationDialog(String(localized: "Leave the chat for \(address)?"), isPresented: $confirmLeave, titleVisibility: .visible) {
             Button(String(localized: "Leave"), role: .destructive) { Task { await chat.leave() } }
-        }
-        .sheet(item: $detail) { m in
-            MessageDetail(message: m, onReport: { reporting = m; detail = nil },
-                          onBlock: { Task { await chat.block(m.sender) }; detail = nil })
-                .presentationDetents([.medium])
         }
         .sheet(item: $reactionsOf) { m in
             ReactionList(reactions: chat.reactions(on: m.id)) { r in
@@ -178,8 +172,8 @@ struct BuildingChatView: View {
     // in ink, neighbors' on the left in grey with their initials beside the last
     // bubble of a run and their name over the first; a centred time line
     // after a gap; swipe a bubble right to reply, swipe left to see every
-    // message's time; hold one for reactions and Reply / Copy / Delete for
-    // you / Unsend; double-tap for a heart; ↓ jumps back to the newest.
+    // message's time; hold one for reactions and Reply / Copy / Unsend /
+    // Delete for you; double-tap for a heart; ↓ jumps back to the newest.
     //
     // Reply to one line (owner, 2027-01-01, from a screen recording: "Reply
     // to the question, not the whole message"): in a neighbor's message of
@@ -570,19 +564,25 @@ struct BuildingChatView: View {
 
     private func closeMenu() { withAnimation(.easeOut(duration: 0.18)) { menu = nil } }
 
+    /// The hold menu's tiles, in reading order: what you do most first,
+    /// then what is yours alone (Unsend), then Report and Block for a
+    /// neighbor's. Unsend took the place of Details (owner, 2027-01-02:
+    /// "replace details with unsend"); the time Details showed is the line
+    /// over the tiles.
     private func menuActions(_ m: BuildingChat.Message) -> [MessageMenu.Action] {
         var a: [MessageMenu.Action] = []
         if m.text != nil {
             a.append(.init(title: String(localized: "Reply"), icon: "arrowshape.turn.up.left", id: "chat-menu-reply") { startReply(m) })
             a.append(.init(title: String(localized: "Copy"), icon: "doc.on.doc", id: "chat-menu-copy") { UIPasteboard.general.string = m.text })
         }
-        a.append(.init(title: String(localized: "Details"), icon: "info.circle", id: "chat-menu-details") { detail = m })
-        a.append(.init(title: String(localized: "Delete for you"), icon: "trash", id: "chat-menu-delete") { chat.hideForMe(m) })
         if m.mine {
+            // Takes the message back for everyone, on every phone and the website.
             a.append(.init(title: String(localized: "Unsend"), icon: "arrow.uturn.backward.circle", role: .destructive, id: "chat-menu-unsend") {
                 Task { await chat.unsend(m) }
             })
-        } else {
+        }
+        a.append(.init(title: String(localized: "Delete for you"), icon: "trash", id: "chat-menu-delete") { chat.hideForMe(m) })
+        if !m.mine {
             a.append(.init(title: String(localized: "Report"), icon: "flag", role: .destructive, id: "chat-menu-report") { reporting = m })
             a.append(.init(title: String(localized: "Block \(m.name)"), icon: "hand.raised", role: .destructive, id: "chat-menu-block") {
                 Task { await chat.block(m.sender) }
@@ -693,8 +693,9 @@ struct Avatar: View {
     }
 }
 
-/// Instagram's hold menu: the room blurs, the bubble lifts with a row of
-/// reactions above it and the actions below.
+/// The hold menu: the room blurs, the bubble lifts with a row of reactions
+/// above it and the actions below as a grid of tiles (owner, 2027-01-02,
+/// picked from five shapes: "Let's do 3 (tiles)"). It was Instagram's list.
 struct MessageMenu: View {
     struct Action: Identifiable {
         let title: String
@@ -715,9 +716,10 @@ struct MessageMenu: View {
             let m = target.message
             let mine = chat.reactions(on: m.id).first(where: \.mine)?.emoji
             let origin = g.frame(in: .global).origin
-            // Rows and the card grow with the phone's text size, to a point that still fits a phone.
-            let rowH = TextSize.shared.length(44, upTo: 1.5)
-            let menuHeight = CGFloat(actions.count) * (rowH + 2) + TextSize.shared.length(16, upTo: 1.5)
+            // Tiles and the card grow with the phone's text size, to a point that still fits a phone.
+            let tileH = TextSize.shared.length(74, upTo: 1.4)
+            let rows = CGFloat((actions.count + 2) / 3)
+            let menuHeight = rows * tileH + (rows - 1) * 8 + 32 + TextSize.shared.length(18, upTo: 1.4)
             let bubbleH = min(max(target.frame.height, 40), 220)
             let need = 60 + bubbleH + 10 + menuHeight + (more ? 110 : 0)
             let wantTop = target.frame == .zero ? (g.size.height - need) / 2 : target.frame.minY - origin.y - 60
@@ -737,23 +739,32 @@ struct MessageMenu: View {
                         .padding(.horizontal, 14).padding(.vertical, 9)
                         .background(m.mine && m.text != nil ? AnyShapeStyle(ChatTheme.current.mine) : AnyShapeStyle(ChatTheme.current.theirs.color), in: RoundedRectangle(cornerRadius: 20))
                         .frame(maxWidth: 300, alignment: m.mine ? .trailing : .leading)
-                    VStack(alignment: .leading, spacing: 0) {
+                    VStack(alignment: .leading, spacing: 8) {
                         Text(m.at.formatted(.dateTime.weekday(.abbreviated).hour().minute()).uppercased())
-                            .font(.sized(12, .semibold, upTo: 1.5)).foregroundStyle(SE.ink3).padding(.horizontal, 16).padding(.vertical, 8)
-                        ForEach(actions) { a in
-                            Button(role: a.role) { close(); a.run() } label: {
-                                Label(a.title, systemImage: a.icon).font(.sized(16, upTo: 1.5)).lineLimit(1).minimumScaleFactor(0.7)
+                            .font(.sized(12, .semibold, upTo: 1.4)).foregroundStyle(SE.ink3).padding(.leading, 4)
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+                            ForEach(actions) { a in
+                                Button(role: a.role) { close(); a.run() } label: {
+                                    VStack(spacing: 7) {
+                                        Image(systemName: a.icon).font(.sizedSymbol(20, .medium, upTo: 1.4))
+                                        Text(a.title).font(.sized(12.5, .semibold, upTo: 1.3)).lineLimit(2).minimumScaleFactor(0.8)
+                                            .multilineTextAlignment(.center)
+                                    }
                                     .foregroundStyle(a.role == .destructive ? SE.badInk : SE.ink)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(.horizontal, 16).frame(height: rowH).contentShape(Rectangle())
+                                    .padding(.horizontal, 4)
+                                    .frame(maxWidth: .infinity).frame(height: tileH)
+                                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                        .fill(a.role == .destructive ? SE.badInk.opacity(0.09) : SE.canvas))
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityIdentifier(a.id)
                             }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier(a.id)
                         }
                     }
-                    .padding(.bottom, 6)
-                    .frame(width: min(TextSize.shared.length(240, upTo: 1.5), g.size.width - 32))
-                    .background(RoundedRectangle(cornerRadius: 16).fill(SE.surface).shadow(color: .black.opacity(0.15), radius: 14, y: 4))
+                    .padding(12)
+                    .frame(width: min(TextSize.shared.length(300, upTo: 1.2), g.size.width - 32))
+                    .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(SE.surface).shadow(color: .black.opacity(0.15), radius: 14, y: 4))
                 }
                 .padding(.horizontal, 16)
                 .frame(maxWidth: .infinity, alignment: m.mine ? .trailing : .leading)
@@ -978,59 +989,5 @@ struct TypingDots: View {
         }
         .frame(height: 12)
         .accessibilityLabel(String(localized: "Typing"))
-    }
-}
-
-/// REVEAL: everything about one message, in a sheet or the side panel.
-struct MessageDetail: View {
-    let message: BuildingChat.Message
-    let onReport: () -> Void
-    let onBlock: () -> Void
-
-    var body: some View {
-        // Scrolls, because at the larger text sizes it is taller than its sheet.
-        ScrollView {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(message.mine ? String(localized: "You") : message.name).font(.sized(20, .bold)).foregroundStyle(SE.ink)
-            if let t = message.text {
-                Text(t).font(.sized(17)).foregroundStyle(SE.ink).textSelection(.enabled)
-            } else {
-                Text("This phone joined after the message was sent, or it was sent to an older key. Only devices in the chat at the time can read it.")
-                    .font(.sized(15)).foregroundStyle(SE.ink2)
-            }
-            VStack(alignment: .leading, spacing: 8) {
-                row(String(localized: "Sent"), message.at.formatted(date: .complete, time: .shortened))
-                row(String(localized: "From"), message.fromWeb ? String(localized: "findacrib.com") : String(localized: "iPhone app"))
-                row(String(localized: "Privacy"), String(localized: "End-to-end encrypted"))
-            }
-            if let t = message.text {
-                Button { UIPasteboard.general.string = t } label: { Label(String(localized: "Copy"), systemImage: "doc.on.doc") }
-                    .font(.sized(16, .semibold)).foregroundStyle(ChatTheme.current.accentInk.color)
-            }
-            if !message.mine {
-                HStack(spacing: 18) {
-                    Button(action: onReport) { Label(String(localized: "Report"), systemImage: "flag") }
-                        .accessibilityIdentifier("chat-detail-report")
-                    Button(role: .destructive, action: onBlock) { Label(String(localized: "Block \(message.name)"), systemImage: "hand.raised") }
-                }
-                .font(.sized(16, .semibold))
-            }
-        }
-        .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .scrollBounceBehavior(.basedOnSize)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("chat-detail")
-    }
-
-    private func row(_ label: String, _ value: String) -> some View {
-        // Label beside its value; above it once the text is too big for a 70 pt column.
-        let layout = TextSize.shared.isAccessibility ? AnyLayout(VStackLayout(alignment: .leading, spacing: 1)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
-        return layout {
-            Text(label).font(.sized(14, .semibold)).foregroundStyle(SE.ink3)
-                .frame(width: TextSize.shared.isAccessibility ? nil : TextSize.shared.length(70, upTo: 1.3), alignment: .leading)
-            Text(value).font(.sized(15)).foregroundStyle(SE.ink2)
-        }
     }
 }

@@ -242,6 +242,54 @@ extension FindACribUITests {
         XCTAssertTrue(app.buttons["chat-detail-report"].exists, "with Report")
     }
 
+    /// The chat's type follows the phone's text size (owner, 2027-01-01:
+    /// "Font size needs to match accessibility settings on the phone"). The
+    /// same room at the default, the smallest and a large accessibility
+    /// setting: the text changes size, and the room still works when it is big.
+    func testBuildingChatFollowsThePhonesTextSize() throws {
+        func open(_ size: String?) -> CGFloat {
+            app.terminate()
+            app.launchArguments = ["--no-launch-prompt", "--no-launch-splash", "--casa-demo", "--chat-demo", "--tab", "casa"]
+                + (size.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? [])
+            app.launch()
+            let chat = app.buttons["casa-chat"]
+            XCTAssertTrue(chat.waitForExistence(timeout: 20))
+            chat.tap()
+            let m = app.descendants(matching: .any).matching(identifier: "chat-message")
+                .matching(NSPredicate(format: "label CONTAINS %@", "Did the super come by?")).firstMatch   // near the bottom: the list is lazy
+            XCTAssertTrue(m.waitForExistence(timeout: 8), "the room opens at \(size ?? "the default")")
+            return m.frame.height
+        }
+        func shot(_ name: String) { let a = XCTAttachment(screenshot: app.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a) }
+        let normal = open(nil); shot("text-size-default")
+        let small = open("UICTContentSizeCategoryXS"); shot("text-size-smallest")
+        XCTAssertLessThan(small, normal, "smaller text makes a shorter bubble")
+        let big = open("UICTContentSizeCategoryAccessibilityXL"); shot("text-size-accessibility")
+        XCTAssertGreaterThan(big, normal * 1.6, "an accessibility size makes the text much bigger")
+
+        // Big, the room still does its job: type, send, and the message is there.
+        let input = app.descendants(matching: .any)["chat-input"]
+        XCTAssertTrue(input.isHittable, "the message box is on screen")
+        input.tap(); input.typeText("Big text")
+        let send = app.buttons["chat-send"]
+        XCTAssertTrue(send.waitForExistence(timeout: 3) && send.isHittable, "and so is Send")
+        send.tap()
+        let sent = app.descendants(matching: .any).matching(identifier: "chat-message")
+            .matching(NSPredicate(format: "label CONTAINS %@", "Big text")).firstMatch
+        XCTAssertTrue(sent.waitForExistence(timeout: 5))
+        XCTAssertLessThanOrEqual(sent.frame.maxX, app.windows.firstMatch.frame.maxX, "a bubble never runs off the screen")
+        shot("text-size-accessibility-sent")
+        // Hold a neighbor's message, the longest menu: its rows fit the screen too.
+        let theirs = app.descendants(matching: .any).matching(identifier: "chat-message")
+            .matching(NSPredicate(format: "label CONTAINS %@", "Did the super come by?")).firstMatch
+        theirs.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).press(forDuration: 0.8)
+        let reply = app.buttons["chat-menu-reply"]
+        XCTAssertTrue(reply.waitForExistence(timeout: 3), "the hold menu opens")
+        let last = app.buttons["chat-menu-block"]
+        XCTAssertTrue(last.exists && last.frame.maxY <= app.windows.firstMatch.frame.maxY, "and its last row is on screen")
+        shot("text-size-accessibility-menu")
+    }
+
     /// Reply to one line (owner, 2027-01-01, from a screen recording: "Reply
     /// to the question, not the whole message"): in a neighbor's message of
     /// several lines, pulling a line right quotes that line alone; the ✕

@@ -69,10 +69,14 @@ struct BuildingChatView: View {
         // Signed out, the whole sheet is the dark sign-in page, its bar too
         // (2026-11-28); otherwise it follows the app.
         .environment(\.colorScheme, showsSignIn ? .dark : scheme)
+        // The chat's type follows the phone's text size all the way up
+        // (owner, 2027-01-01); the rest of the app stops at xLarge, so the
+        // sheets opened from here are put back under that cap.
+        .dynamicTypeSize(TextSize.shared.dynamic)
         .task(id: auth.isSignedIn) { if auth.isSignedIn || BuildingChat.isDemo { await chat.start(auth: auth) } }
         .onDisappear { Task { await chat.stop() } }
-        .sheet(isPresented: $signIn) { EmailSignInView(offersSocialSignIn: true, purpose: .chat) }
-        .sheet(isPresented: $showPlus) { PaywallView(source: "phone") }
+        .sheet(isPresented: $signIn) { EmailSignInView(offersSocialSignIn: true, purpose: .chat).dynamicTypeSize(...DynamicTypeSize.xLarge) }
+        .sheet(isPresented: $showPlus) { PaywallView(source: "phone").dynamicTypeSize(...DynamicTypeSize.xLarge) }
         .confirmationDialog(String(localized: "Report this message?"), isPresented: Binding(get: { reporting != nil }, set: { if !$0 { reporting = nil } }), titleVisibility: .visible) {
             ForEach([String(localized: "Harassment or hate"), String(localized: "Threat or violence"), String(localized: "Spam or scam"), String(localized: "Something else")], id: \.self) { reason in
                 Button(reason) {
@@ -114,7 +118,7 @@ struct BuildingChatView: View {
             VStack(alignment: .leading, spacing: 12) {
                 PlusWordmark(size: 21, tagged: false).frame(maxWidth: .infinity).padding(.top, 8)
                 lockLine
-                Text("Talk with the people in \(address)").font(.se(24, .bold)).foregroundStyle(.white)
+                Text("Talk with the people in \(address)").font(.sized(24, .bold)).foregroundStyle(.white)
                 PurposePromiseBox(purpose: .chat) { showPlus = true }
                 if auth.configured { SocialSignInButtons(onDark: true) }
                 SignInPill(title: String(localized: "Sign in with email"), icon: "envelope.fill") { signIn = true }
@@ -131,21 +135,21 @@ struct BuildingChatView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 lockLine
-                Text("Talk with the people in \(address)").font(.se(22, .bold)).foregroundStyle(SE.ink)
+                Text("Talk with the people in \(address)").font(.sized(22, .bold)).foregroundStyle(SE.ink)
                 Text("Messages are end-to-end encrypted: only the people in this chat can read them — not Find A Crib, not your landlord. You'll see messages sent after you join.")
-                    .font(.se(16)).foregroundStyle(SE.ink2)
+                    .font(.sized(16)).foregroundStyle(SE.ink2)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Your name in the chat").font(.se(14, .semibold)).foregroundStyle(SE.ink2)
+                    Text("Your name in the chat").font(.sized(14, .semibold)).foregroundStyle(SE.ink2)
                     SEFieldBox {
                         TextField(String(localized: "e.g. Maria, 4B"), text: $name)
-                            .font(.se(18)).padding(.horizontal, 12).textInputAutocapitalization(.words)
+                            .font(.sized(18)).padding(.horizontal, 12).textInputAutocapitalization(.words)
                             .accessibilityIdentifier("chat-name")
                     }
                 }
                 // Apple 1.2: terms before posting, zero tolerance stated.
                 Toggle(isOn: $agreed) {
                     Text("I'll be respectful. No harassment, hate, threats, spam or sharing people's private details. Find A Crib removes anyone who breaks these rules.")
-                        .font(.se(15)).foregroundStyle(SE.ink2)
+                        .font(.sized(15)).foregroundStyle(SE.ink2)
                 }
                 .tint(SE.royalInk).accessibilityIdentifier("chat-terms")
                 SEPrimaryButton(title: String(localized: "Join the chat"), icon: "bubble.left.and.bubble.right.fill") {
@@ -154,7 +158,7 @@ struct BuildingChatView: View {
                 .disabled(!agreed || name.trimmingCharacters(in: .whitespaces).isEmpty)
                 .opacity(agreed && !name.trimmingCharacters(in: .whitespaces).isEmpty ? 1 : 0.5)
                 .accessibilityIdentifier("chat-join")
-                if let e = chat.error { Text(e).font(.se(14)).foregroundStyle(SE.badInk) }
+                if let e = chat.error { Text(e).font(.sized(14)).foregroundStyle(SE.badInk) }
             }
             .padding(16)
         }
@@ -162,7 +166,7 @@ struct BuildingChatView: View {
 
     private var lockLine: some View {
         Label(String(localized: "End-to-end encrypted"), systemImage: "lock.fill")
-            .font(.se(14, .semibold)).foregroundStyle(SE.goodInk)
+            .font(.sized(14, .semibold)).foregroundStyle(SE.goodInk)
     }
 
     // MARK: - The room
@@ -189,11 +193,15 @@ struct BuildingChatView: View {
 
     private var room: some View {
         VStack(spacing: 0) {
-            HStack {
-                lockLine
-                Spacer()
-                Text(chat.memberCount == 1 ? String(localized: "Just you so far") : String(localized: "\(chat.memberCount) neighbors"))
-                    .font(.se(14)).foregroundStyle(SE.ink3)
+            Group {
+                let count = Text(chat.memberCount == 1 ? String(localized: "Just you so far") : String(localized: "\(chat.memberCount) neighbors"))
+                    .font(.sized(14)).foregroundStyle(SE.ink3)
+                // Side by side; one over the other once the text is too big for that.
+                if TextSize.shared.isAccessibility {
+                    VStack(alignment: .leading, spacing: 2) { lockLine; count }.frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    HStack { lockLine; Spacer(); count }
+                }
             }
             .padding(.horizontal, 16).padding(.vertical, 8).background(SE.surface)
             ScrollViewReader { proxy in
@@ -201,7 +209,7 @@ struct BuildingChatView: View {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         if visible.isEmpty {
                             Text("No messages yet. Say hello to your neighbors.")
-                                .font(.se(16)).foregroundStyle(SE.ink3).padding(.top, 40).frame(maxWidth: .infinity)
+                                .font(.sized(16)).foregroundStyle(SE.ink3).padding(.top, 40).frame(maxWidth: .infinity)
                                 .accessibilityIdentifier("chat-empty")
                         }
                         ForEach(ChatLayout.runs(visible)) { run in
@@ -241,7 +249,7 @@ struct BuildingChatView: View {
                 .overlay(alignment: .bottomTrailing) {
                     if !atBottom {
                         Button { withAnimation { proxy.scrollTo("bottom", anchor: .bottom) } } label: {
-                            Image(systemName: "arrow.down").font(.system(size: 17, weight: .bold)).foregroundStyle(SE.ink)
+                            Image(systemName: "arrow.down").font(.sizedSymbol(17, .bold)).foregroundStyle(SE.ink)
                                 .frame(width: 40, height: 40)
                                 .background(Circle().fill(SE.surface).shadow(color: .black.opacity(0.18), radius: 6, y: 2))
                         }
@@ -252,7 +260,7 @@ struct BuildingChatView: View {
                     }
                 }
             }
-            if let e = chat.error { Text(e).font(.se(14)).foregroundStyle(SE.badInk).padding(.horizontal, 16).padding(.top, 6) }
+            if let e = chat.error { Text(e).font(.sized(14)).foregroundStyle(SE.badInk).padding(.horizontal, 16).padding(.top, 6) }
             if let r = replyingTo { replyBar(r) }
             composer
         }
@@ -261,7 +269,8 @@ struct BuildingChatView: View {
     /// A centred time after a gap or a new day, Instagram's "YESTERDAY 10:20 AM".
     private func stampLine(_ text: String) -> some View {
         Text(text.uppercased())
-            .font(.se(12, .semibold)).kerning(0.3).foregroundStyle(SE.ink3)
+            .font(.sized(12, .semibold)).kerning(0.3).foregroundStyle(SE.ink3)
+            .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity).padding(.top, 18).padding(.bottom, 6)
             .accessibilityLabel(text)
             .accessibilityIdentifier("chat-stamp")
@@ -271,8 +280,8 @@ struct BuildingChatView: View {
         let first = run.messages[0]
         return VStack(alignment: first.mine ? .trailing : .leading, spacing: 2) {
             if !first.mine && first.reply == nil {
-                Text(first.name).font(.se(12.5)).foregroundStyle(SE.ink3).lineLimit(1)
-                    .padding(.leading, 48).padding(.bottom, 1)
+                Text(first.name).font(.sized(12.5)).foregroundStyle(SE.ink3).lineLimit(1)
+                    .padding(.leading, avatarSide + 20).padding(.bottom, 1)
             }
             ForEach(Array(run.messages.enumerated()), id: \.element.id) { i, m in
                 row(m, first: i == 0, last: i == run.messages.count - 1, proxy: proxy).id(m.id)
@@ -291,23 +300,23 @@ struct BuildingChatView: View {
                 Group {
                     if last { Avatar(name: m.name) } else { Color.clear }
                 }
-                .frame(width: 28, height: 28)
+                .frame(width: avatarSide, height: avatarSide)
             }
             VStack(alignment: m.mine ? .trailing : .leading, spacing: 2) {
                 if let q = m.reply { quote(q, in: m, proxy: proxy) }
                 bubble(m, first: first && m.reply == nil, last: last)
                     .overlay(alignment: m.mine ? .bottomTrailing : .bottomLeading) {
-                        if !reactions.isEmpty { reactionPill(reactions, on: m).offset(x: m.mine ? -8 : 8, y: 16) }
+                        if !reactions.isEmpty { reactionPill(reactions, on: m).offset(x: m.mine ? -8 : 8, y: pillDrop) }
                     }
-                    .padding(.bottom, reactions.isEmpty ? 0 : 16)
+                    .padding(.bottom, reactions.isEmpty ? 0 : pillDrop)
             }
             .frame(maxWidth: .infinity, alignment: m.mine ? .trailing : .leading)
-            .padding(m.mine ? .leading : .trailing, 56)
+            .padding(m.mine ? .leading : .trailing, TextSize.shared.isAccessibility ? 16 : 56)
         }
         .overlay(alignment: .leading) {
             // The reply arrow that appears as the bubble is pulled right.
             Image(systemName: "arrowshape.turn.up.left.fill")
-                .font(.system(size: 15)).foregroundStyle(SE.ink3)
+                .font(.sizedSymbol(15)).foregroundStyle(SE.ink3)
                 .padding(8).background(Circle().fill(SE.line.opacity(0.35)))
                 .opacity(Double(min(pull / 56, 1))).scaleEffect(0.6 + 0.4 * min(pull / 56, 1))
                 .offset(x: -40 + min(pull, 56) * 0.7)
@@ -316,15 +325,21 @@ struct BuildingChatView: View {
         .offset(x: pull + timeShift)
         .overlay(alignment: .trailing) {
             Text(m.at.formatted(date: .omitted, time: .shortened))
-                .font(.se(11.5)).monospacedDigit().foregroundStyle(SE.ink3).fixedSize()
-                .offset(x: 66 + timeShift)
-                .opacity(Double(-timeShift / 60))
+                .font(.sized(11.5, upTo: 1.5)).monospacedDigit().foregroundStyle(SE.ink3).fixedSize()
+                .offset(x: timeWidth + 2 + timeShift)
+                .opacity(Double(-timeShift / (timeWidth - 4)))
                 .accessibilityIdentifier("chat-time")
         }
         .padding(.top, first ? 0 : 0)
         .contentShape(Rectangle())
         .simultaneousGesture(swipe(m))
     }
+
+    // Sizes that grow with the phone's text size, so nothing is clipped.
+    private var avatarSide: CGFloat { Avatar.side }
+    private var pillDrop: CGFloat { TextSize.shared.length(16, upTo: 1.6) }
+    /// How far the room slides left to show the times.
+    private var timeWidth: CGFloat { TextSize.shared.length(64, upTo: 1.5) }
 
     /// Right on a bubble = reply to it (or to the line under the finger, in
     /// a message of several lines); left anywhere = everyone's times.
@@ -351,7 +366,7 @@ struct BuildingChatView: View {
                         replyPull[m.id] = min(dx * 0.75, 72)
                     }
                 }
-                else if dx < 0 { timeShift = max(dx * 0.8, -64) }
+                else if dx < 0 { timeShift = max(dx * 0.8, -timeWidth) }
             }
             .onEnded { _ in
                 if let p = pick, p.message == m.id {
@@ -396,7 +411,7 @@ struct BuildingChatView: View {
         return Group {
             if lines.isEmpty {
                 Text(m.text ?? String(localized: "Sent before this phone joined, so it can't be read here"))
-                    .font(.se(17)).italic(!readable)
+                    .font(.sized(17)).italic(!readable)
                     .foregroundStyle(!readable ? SE.ink3 : (m.mine ? .white : SE.ink))
                     .multilineTextAlignment(.leading)
             } else {
@@ -436,7 +451,7 @@ struct BuildingChatView: View {
         let pull = pick.flatMap { $0.message == key.message && $0.line == key.line ? $0.pull : nil }
         let ready = (pull ?? 0) >= ChatLayout.replyAt
         return Text(line.isEmpty ? " " : line)
-            .font(.se(17)).multilineTextAlignment(.leading)
+            .font(.sized(17)).multilineTextAlignment(.leading)
             .foregroundStyle(pull != nil ? Color.white : SE.ink)
             .offset(x: pull ?? 0)
             // The pill and the arrow are always there, clear until the line
@@ -452,7 +467,7 @@ struct BuildingChatView: View {
             }
             .overlay(alignment: .leading) {
                 Image(systemName: ready ? "arrowshape.turn.up.left.fill" : "arrowshape.turn.up.left")
-                    .font(.system(size: 15, weight: .semibold)).foregroundStyle(SE.royalInk)
+                    .font(.sizedSymbol(15, .semibold)).foregroundStyle(SE.royalInk)
                     .opacity(Double(min(max((pull ?? 0) - 24, 0) / 24, 1))).scaleEffect(ready ? 1.1 : 0.8)
                     .offset(x: -6)
                     .animation(.spring(response: 0.25, dampingFraction: 0.7), value: ready)
@@ -486,7 +501,7 @@ struct BuildingChatView: View {
                              : String(localized: "Replied to \(to)")
         return VStack(alignment: m.mine ? .trailing : .leading, spacing: 3) {
             Label(caption, systemImage: "arrowshape.turn.up.left.fill")
-                .font(.se(12)).foregroundStyle(SE.ink3).labelStyle(.titleAndIcon).imageScale(.small)
+                .font(.sized(12)).foregroundStyle(SE.ink3).labelStyle(.titleAndIcon).imageScale(.small)
             Button {
                 guard let original else { return }
                 withAnimation { proxy.scrollTo(q.id, anchor: .center) }
@@ -497,7 +512,7 @@ struct BuildingChatView: View {
                     Task { try? await Task.sleep(for: .seconds(1.6)); if flash == key { withAnimation(.easeOut(duration: 0.4)) { flash = nil } } }
                 }
             } label: {
-                Text(q.t).font(.se(15)).foregroundStyle(SE.ink2).lineLimit(2).multilineTextAlignment(.leading)
+                Text(q.t).font(.sized(15)).foregroundStyle(SE.ink2).lineLimit(2).multilineTextAlignment(.leading)
                     .padding(.horizontal, 12).padding(.vertical, 7)
                     .background(SE.line.opacity(0.35), in: RoundedRectangle(cornerRadius: 16))
             }
@@ -513,8 +528,8 @@ struct BuildingChatView: View {
         let emojis = rs.map(\.emoji).filter { seen.insert($0).inserted }.prefix(3)
         return Button { reactionsOf = m } label: {
             HStack(spacing: 2) {
-                Text(emojis.joined()).font(.system(size: 13))
-                if rs.count > 1 { Text("\(rs.count)").font(.se(12, .semibold)).foregroundStyle(SE.ink2) }
+                Text(emojis.joined()).font(.sizedSymbol(13))
+                if rs.count > 1 { Text("\(rs.count)").font(.sized(12, .semibold, upTo: 1.6)).foregroundStyle(SE.ink2) }
             }
             .padding(.horizontal, 6).padding(.vertical, 3)
             .background(Capsule().fill(SE.surface))
@@ -528,12 +543,12 @@ struct BuildingChatView: View {
     /// Someone is writing: their bubble shows up before their message does.
     private var typingBubble: some View {
         HStack(alignment: .bottom, spacing: 8) {
-            Avatar(name: chat.typing.first ?? "").frame(width: 28, height: 28)
+            Avatar(name: chat.typing.first ?? "")
             VStack(alignment: .leading, spacing: 4) {
                 TypingDots()
                     .padding(.horizontal, 14).padding(.vertical, 12)
                     .background(SE.surface, in: RoundedRectangle(cornerRadius: 20))
-                Text(ChatLayout.typingLine(chat.typing)).font(.se(12.5)).foregroundStyle(SE.ink3)
+                Text(ChatLayout.typingLine(chat.typing)).font(.sized(12.5)).foregroundStyle(SE.ink3)
             }
             Spacer(minLength: 0)
         }
@@ -580,21 +595,21 @@ struct BuildingChatView: View {
         HStack(alignment: .center, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(r.mine ? String(localized: "Replying to yourself") : String(localized: "Replying to \(r.name)"))
-                    .font(.se(13, .semibold)).foregroundStyle(SE.ink)
+                    .font(.sized(13, .semibold)).foregroundStyle(SE.ink)
                 if let line = replyLine {
                     // One line of the message, shown as the piece that was pulled out.
-                    Text(line).font(.se(14)).foregroundStyle(SE.ink).lineLimit(2)
+                    Text(line).font(.sized(14)).foregroundStyle(SE.ink).lineLimit(2)
                         .padding(.horizontal, 11).padding(.vertical, 5)
                         .background(SE.line.opacity(0.4), in: RoundedRectangle(cornerRadius: 14))
                         .padding(.top, 2)
                         .accessibilityIdentifier("chat-reply-line")
                 } else {
-                    Text(r.text ?? "").font(.se(13)).foregroundStyle(SE.ink3).lineLimit(1)
+                    Text(r.text ?? "").font(.sized(13)).foregroundStyle(SE.ink3).lineLimit(1)
                 }
             }
             Spacer(minLength: 8)
             Button { withAnimation { endReply() } } label: {
-                Image(systemName: "xmark").font(.system(size: 14, weight: .semibold)).foregroundStyle(SE.ink2).padding(6)
+                Image(systemName: "xmark").font(.sizedSymbol(14, .semibold)).foregroundStyle(SE.ink2).padding(6)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "Cancel reply"))
@@ -612,7 +627,7 @@ struct BuildingChatView: View {
         let empty = draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         return HStack(alignment: .bottom, spacing: 8) {
             TextField(String(localized: "Message..."), text: $draft, axis: .vertical)
-                .lineLimit(1...5).font(.se(17)).focused($typing)
+                .lineLimit(1...5).font(.sized(17)).focused($typing)
                 .padding(.leading, 16).padding(.vertical, 10)
                 .onChange(of: draft) { _, d in chat.userTyped(d) }
                 .accessibilityIdentifier("chat-input")
@@ -625,8 +640,8 @@ struct BuildingChatView: View {
                         sending = false
                     }
                 } label: {
-                    Image(systemName: "arrow.up").font(.system(size: 16, weight: .bold)).foregroundStyle(.white)
-                        .frame(width: 34, height: 34).background(Circle().fill(SE.royal))
+                    Image(systemName: "arrow.up").font(.sizedSymbol(16, .bold, upTo: 1.4)).foregroundStyle(.white)
+                        .frame(width: TextSize.shared.length(34, upTo: 1.4), height: TextSize.shared.length(34, upTo: 1.4)).background(Circle().fill(SE.royal))
                 }
                 .buttonStyle(.plain).padding(4)
                 .disabled(sending)
@@ -664,10 +679,12 @@ private struct BottomTracker: ViewModifier {
 /// A neighbor's initials in a circle, beside their last bubble.
 struct Avatar: View {
     let name: String
+    /// Grows with the phone's text size, up to a point: it marks who spoke, the name says it.
+    @MainActor static var side: CGFloat { TextSize.shared.length(28, upTo: 1.6) }
     var body: some View {
         Text(ChatLayout.initials(name))
-            .font(.se(11, .bold)).foregroundStyle(SE.royalInk)
-            .frame(width: 28, height: 28)
+            .font(.sized(11, .bold, upTo: 1.6)).foregroundStyle(SE.royalInk)
+            .frame(width: Self.side, height: Self.side)
             .background(Circle().fill(SE.royalInk.opacity(0.13)))
             .accessibilityHidden(true)
     }
@@ -695,7 +712,9 @@ struct MessageMenu: View {
             let m = target.message
             let mine = chat.reactions(on: m.id).first(where: \.mine)?.emoji
             let origin = g.frame(in: .global).origin
-            let menuHeight = CGFloat(actions.count) * 46 + 16
+            // Rows and the card grow with the phone's text size, to a point that still fits a phone.
+            let rowH = TextSize.shared.length(44, upTo: 1.5)
+            let menuHeight = CGFloat(actions.count) * (rowH + 2) + TextSize.shared.length(16, upTo: 1.5)
             let bubbleH = min(max(target.frame.height, 40), 220)
             let need = 60 + bubbleH + 10 + menuHeight + (more ? 110 : 0)
             let wantTop = target.frame == .zero ? (g.size.height - need) / 2 : target.frame.minY - origin.y - 60
@@ -710,26 +729,27 @@ struct MessageMenu: View {
                 VStack(alignment: m.mine ? .trailing : .leading, spacing: 10) {
                     emojiBar(m, current: mine)
                     Text(m.text ?? String(localized: "Sent before this phone joined, so it can't be read here"))
-                        .font(.se(17)).foregroundStyle(m.mine && m.text != nil ? .white : SE.ink).lineLimit(8)
+                        .font(.sized(17, upTo: 1.6)).foregroundStyle(m.mine && m.text != nil ? .white : SE.ink)
+                        .lineLimit(TextSize.shared.isAccessibility ? 4 : 8)
                         .padding(.horizontal, 14).padding(.vertical, 9)
                         .background(m.mine && m.text != nil ? SE.royal : SE.surface, in: RoundedRectangle(cornerRadius: 20))
                         .frame(maxWidth: 300, alignment: m.mine ? .trailing : .leading)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(m.at.formatted(.dateTime.weekday(.abbreviated).hour().minute()).uppercased())
-                            .font(.se(12, .semibold)).foregroundStyle(SE.ink3).padding(.horizontal, 16).padding(.vertical, 8)
+                            .font(.sized(12, .semibold, upTo: 1.5)).foregroundStyle(SE.ink3).padding(.horizontal, 16).padding(.vertical, 8)
                         ForEach(actions) { a in
                             Button(role: a.role) { close(); a.run() } label: {
-                                Label(a.title, systemImage: a.icon).font(.se(16))
+                                Label(a.title, systemImage: a.icon).font(.sized(16, upTo: 1.5)).lineLimit(1).minimumScaleFactor(0.7)
                                     .foregroundStyle(a.role == .destructive ? SE.badInk : SE.ink)
                                     .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(.horizontal, 16).frame(height: 44).contentShape(Rectangle())
+                                    .padding(.horizontal, 16).frame(height: rowH).contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier(a.id)
                         }
                     }
                     .padding(.bottom, 6)
-                    .frame(width: 240)
+                    .frame(width: min(TextSize.shared.length(240, upTo: 1.5), g.size.width - 32))
                     .background(RoundedRectangle(cornerRadius: 16).fill(SE.surface).shadow(color: .black.opacity(0.15), radius: 14, y: 4))
                 }
                 .padding(.horizontal, 16)
@@ -786,18 +806,18 @@ struct ReactionList: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Reactions").font(.se(17, .bold)).foregroundStyle(SE.ink).padding(.horizontal, 20).padding(.vertical, 16)
+            Text("Reactions").font(.sized(17, .bold)).foregroundStyle(SE.ink).padding(.horizontal, 20).padding(.vertical, 16)
             ScrollView {
                 VStack(spacing: 0) {
                     ForEach(reactions) { r in
                         HStack(spacing: 12) {
                             Avatar(name: r.name)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(r.mine ? String(localized: "You") : r.name).font(.se(16, .semibold)).foregroundStyle(SE.ink)
-                                if r.mine { Text("Tap to remove").font(.se(13)).foregroundStyle(SE.ink3) }
+                                Text(r.mine ? String(localized: "You") : r.name).font(.sized(16, .semibold)).foregroundStyle(SE.ink)
+                                if r.mine { Text("Tap to remove").font(.sized(13)).foregroundStyle(SE.ink3) }
                             }
                             Spacer()
-                            Text(r.emoji).font(.system(size: 24))
+                            Text(r.emoji).font(.sizedSymbol(24))
                         }
                         .padding(.horizontal, 20).padding(.vertical, 8)
                         .contentShape(Rectangle())
@@ -965,13 +985,15 @@ struct MessageDetail: View {
     let onBlock: () -> Void
 
     var body: some View {
+        // Scrolls, because at the larger text sizes it is taller than its sheet.
+        ScrollView {
         VStack(alignment: .leading, spacing: 14) {
-            Text(message.mine ? String(localized: "You") : message.name).font(.se(20, .bold)).foregroundStyle(SE.ink)
+            Text(message.mine ? String(localized: "You") : message.name).font(.sized(20, .bold)).foregroundStyle(SE.ink)
             if let t = message.text {
-                Text(t).font(.se(17)).foregroundStyle(SE.ink).textSelection(.enabled)
+                Text(t).font(.sized(17)).foregroundStyle(SE.ink).textSelection(.enabled)
             } else {
                 Text("This phone joined after the message was sent, or it was sent to an older key. Only devices in the chat at the time can read it.")
-                    .font(.se(15)).foregroundStyle(SE.ink2)
+                    .font(.sized(15)).foregroundStyle(SE.ink2)
             }
             VStack(alignment: .leading, spacing: 8) {
                 row(String(localized: "Sent"), message.at.formatted(date: .complete, time: .shortened))
@@ -980,7 +1002,7 @@ struct MessageDetail: View {
             }
             if let t = message.text {
                 Button { UIPasteboard.general.string = t } label: { Label(String(localized: "Copy"), systemImage: "doc.on.doc") }
-                    .font(.se(16, .semibold)).foregroundStyle(SE.royalInk)
+                    .font(.sized(16, .semibold)).foregroundStyle(SE.royalInk)
             }
             if !message.mine {
                 HStack(spacing: 18) {
@@ -988,20 +1010,24 @@ struct MessageDetail: View {
                         .accessibilityIdentifier("chat-detail-report")
                     Button(role: .destructive, action: onBlock) { Label(String(localized: "Block \(message.name)"), systemImage: "hand.raised") }
                 }
-                .font(.se(16, .semibold))
+                .font(.sized(16, .semibold))
             }
-            Spacer(minLength: 0)
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .scrollBounceBehavior(.basedOnSize)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("chat-detail")
     }
 
     private func row(_ label: String, _ value: String) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(label).font(.se(14, .semibold)).foregroundStyle(SE.ink3).frame(width: 70, alignment: .leading)
-            Text(value).font(.se(15)).foregroundStyle(SE.ink2)
+        // Label beside its value; above it once the text is too big for a 70 pt column.
+        let layout = TextSize.shared.isAccessibility ? AnyLayout(VStackLayout(alignment: .leading, spacing: 1)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+        return layout {
+            Text(label).font(.sized(14, .semibold)).foregroundStyle(SE.ink3)
+                .frame(width: TextSize.shared.isAccessibility ? nil : TextSize.shared.length(70, upTo: 1.3), alignment: .leading)
+            Text(value).font(.sized(15)).foregroundStyle(SE.ink2)
         }
     }
 }

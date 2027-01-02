@@ -387,6 +387,27 @@ final class ChatLayoutTests: XCTestCase {
         XCTAssertEqual(out.height, 24, accuracy: 0.5, "without growing taller than the line")
     }
 
+    // The chat's type follows the phone's text size (owner, 2027-01-01).
+    func testTextGrowsAndShrinksWithThePhonesTextSize() {
+        XCTAssertEqual(TextSize.points(17, at: .large), 17, "the default setting changes nothing")
+        XCTAssertEqual(TextSize.points(17, at: .extraSmall), 14, "Apple's Body at the smallest setting")
+        XCTAssertEqual(TextSize.points(17, at: .extraExtraExtraLarge), 23)
+        XCTAssertEqual(TextSize.points(17, at: .accessibilityExtraExtraExtraLarge), 53, "and at the largest accessibility setting")
+        let all: [UIContentSizeCategory] = [.extraSmall, .small, .medium, .large, .extraLarge, .extraExtraLarge, .extraExtraExtraLarge,
+                                            .accessibilityMedium, .accessibilityLarge, .accessibilityExtraLarge,
+                                            .accessibilityExtraExtraLarge, .accessibilityExtraExtraExtraLarge]
+        let sizes = all.map { TextSize.points(17, at: $0) }
+        XCTAssertEqual(sizes, sizes.sorted(), "each step up is no smaller than the one before")
+        XCTAssertEqual(Set(sizes).count, sizes.count, "and every step is a different size")
+    }
+
+    func testThingsInAFixedSpaceStopGrowing() {
+        // Initials in a circle, an icon in a button: bigger, but only so far.
+        XCTAssertEqual(TextSize.points(11, at: .accessibilityExtraExtraExtraLarge, upTo: 1.6), 18)
+        XCTAssertEqual(TextSize.points(11, at: .large, upTo: 1.6), 11)
+        XCTAssertEqual(TextSize.points(11, at: .extraSmall, upTo: 1.6), 9, "a cap never stops text getting smaller")
+    }
+
     func testInitialsAndTypingLine() {
         XCTAssertEqual(ChatLayout.initials("Maria, 4B"), "M4")
         XCTAssertEqual(ChatLayout.initials("devon"), "D")
